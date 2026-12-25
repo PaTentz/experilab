@@ -21,6 +21,7 @@ const FALLING := 0.6      ## how much of the stream it feels from below
 const OPENS := Vector2(2.0, 2.0)   ## m/s: falling, the water also goes outward from her head, most in the middle of a strand, and back down round its end: it opens and curls, each strand its own way
 const SLIDES := 1.0        ## m/s: hair thrown over her face slides off it again, round the side it belongs to
 const AS_ONE := 60.0       ## m/s2: in the air gravity slows and pulls down all of her, her hair too: up to this much of a change goes through both at once. (Only her, and it's flung over her head at the top of every jump)
+const LANDS := 0.85        ## how much of that goes through a cloth at once as she lands (it would be pulled straight down like a rod)
 const FLUNG := Vector2(2.2, 12.0)   ## m/s: how hard a sudden change of how fast she goes flings it: forward past her as she stops (x), back behind her as she's off (y). The rest of that change it goes along with
 const FORGETS := 5.0       ## 1/s: ...and how soon it can be flung as hard again
 const TOGETHER := Vector2(0.8, 2.2)   ## m/s of stream: from y on all of it flows as one, in long waves down to its ends; under x every strand sways its own way
@@ -125,10 +126,14 @@ func _works(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) 
 	if delta > 0.0:
 		var speed := (from.origin - _from.origin) / delta
 		delta = minf(delta, 0.1)
+		var as_one := 0.0
 		if _floor == -INF:   # (in the air)
-			var as_one := Vector3(0.0, clampf(speed.y - _speed.y, -AS_ONE * delta, AS_ONE * delta), 0.0)
+			as_one = clampf(speed.y - _speed.y, -AS_ONE * delta, AS_ONE * delta)
+		elif not lies_on_her:
+			as_one = maxf(speed.y - _speed.y, 0.0) * LANDS
+		if as_one != 0.0:
 			for i in _goes.size():
-				_goes[i] += as_one
+				_goes[i].y += as_one
 		_flung += Vector3(speed.x - _speed.x, 0.0, speed.z - _speed.z)
 		var flat := Vector3(speed.x, 0.0, speed.z)
 		var ahead := flat.normalized() if flat.length() > 1.0 else Vector3.ZERO

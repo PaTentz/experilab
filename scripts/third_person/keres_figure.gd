@@ -113,7 +113,7 @@ func _follow(delta: float) -> void:
 ## Standing, she comes out of a wide stance a foot at a time: the one with further to go first, the other one stands till that is there.
 func _one_foot_first() -> void:
 	var s := _s
-	var stands := not _fresh and _now.size() == BodyPose.PARTS and s.on_floor and not s.sliding and not s.lying and not s.mantle and s.dash < 0.5 and _striding <= 0.0 \
+	var stands := not _fresh and _now.size() == BodyPose.PARTS and s.on_floor and not s.sliding and not s.lying and not _doing.dead and not s.mantle and s.dash < 0.5 and _striding <= 0.0 \
 			and not (s.act in ["swing", "punch"] and s.act_t < s.act_length) and Vector2(s.velocity.x, s.velocity.z).length() < 0.5
 	if not stands:
 		_goes_first = -1

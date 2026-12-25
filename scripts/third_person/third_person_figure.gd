@@ -888,7 +888,9 @@ func _put_feet(runs: bool, delta: float) -> void:
 	for i in 2:
 		var was := _foot[i]
 		_foot[i] = _now[BodyPose.FOOT_R + i].lerp(stride.foot[i], k)
-		if delta > 0.0:
+		if _fresh:   # (put there, he didn't step there)
+			_foot_goes[i] = Vector3.ZERO
+		elif delta > 0.0:
 			_foot_goes[i] = (_foot[i] - was) / delta
 	var toes := _now[BodyPose.TOES]
 	_toe = Vector2(lerpf(toes.x, stride.toe[0], k), lerpf(toes.y, stride.toe[1], k))
@@ -1178,10 +1180,11 @@ func _blade() -> Transform3D:
 	var out := rest
 	var guards := _s.guard
 	var up := _his(_doing.guard_at if _doing.guard_at != null else _path.guard(0))
-	if guards:   # (held up it hangs a little)
-		up = Transform3D(Basis(Vector3.BACK, 0.035 * sin(_clock * 2.3 + 0.8)) * up.basis, up.origin + Vector3(0.0, 0.012 * sin(_clock * 2.3 + 0.4), 0.0))
-		if guard_sways > 0.0:   # (running, his whole upper body works under it)
-			up = Transform3D(Basis(Vector3.BACK, 0.10 * _sway * guard_sways) * up.basis, up.origin + Vector3(0.035 * _sway, -0.035 * absf(_sway), 0.02 * _sway) * guard_sways)
+	_guard_hangs = move_toward(_guard_hangs, 1.0 if guards else 0.0, 1.0 if _fresh else _delta / 0.12)
+	if _guard_hangs > 0.0:   # (held up it hangs a little; and running, his whole upper body works under it)
+		var runs := _sway * guard_sways
+		var hangs := Vector3(0.035 * runs, 0.012 * sin(_clock * 2.3 + 0.4) - 0.035 * absf(runs), 0.02 * runs) * _guard_hangs
+		up = Transform3D(Basis(Vector3.BACK, (0.035 * sin(_clock * 2.3 + 0.8) + 0.10 * runs) * _guard_hangs) * up.basis, up.origin + hangs)
 	if guards != _guard_was:
 		_guard_was = guards
 		_spin.start(_blade_at if guards else up, up if guards else rest, guards, 0.16)
@@ -1216,6 +1219,7 @@ const BACK := 0.14             ## seconds: how quickly the blade goes back when 
 var _cuts := false             ## he was in a cut the last time
 var _broke_off := 9.0          ## seconds since a cut was broken off...
 var _broke_at := Transform3D.IDENTITY   ## ...and where the blade was, seen from his chest
+var _guard_hangs := 0.0              ## 0..1: how much of that his guard has (none while something knocks it about, and it comes back by and by)
 var _knocked_for := -1.0       ## seconds something has been knocking the blade about (below 0: nothing does)
 
 
@@ -1233,6 +1237,7 @@ func _knocked(guards: bool) -> Transform3D:
 		_goes_round = _blade_at.basis.get_rotation_quaternion()
 		_spin.stop(guards)
 	_knocked_for += _delta
+	_guard_hangs = 0.0
 	_cuts = false
 	_broke_off = 9.0
 	_blade_at = _into_cut(_his(_doing.blade) if guards else _on_its_line(_doing.blade), smoothstep(0.0, 0.035, _knocked_for))

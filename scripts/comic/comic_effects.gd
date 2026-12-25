@@ -12,7 +12,7 @@ const STAR := 1.1                                        ## the black star behin
 const DUST := "res://scenes/fx/land_dust.tscn"             ## what you throw up as you land...
 const DRAWN_DUST := "res://scenes/fx/land_dust_drawn.tscn"   ## ...and what it is in the comic: all of this of it
 const DUST_IS: Array[StringName] = [&"mesh", &"amount", &"lifetime", &"explosiveness", &"emission_sphere_radius", &"direction", &"spread", &"flatness", &"gravity", &"initial_velocity_min",
-	&"initial_velocity_max", &"damping_min", &"damping_max", &"scale_amount_min", &"scale_amount_max", &"scale_amount_curve"]
+	&"initial_velocity_max", &"damping_max", &"damping_min", &"scale_amount_min", &"scale_amount_max", &"scale_amount_curve"]   # (damping: the most first. Godot raises it to the least)
 
 var world: ComicWorld
 var _health: Array[WeakRef] = []    # the pieces of health

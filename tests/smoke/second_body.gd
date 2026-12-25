@@ -1038,6 +1038,7 @@ func _alive_checks() -> void:
 	await _spin_checks(p, third, her)
 	await _turn_over_checks(p, third, her)
 	await _feet_checks(p, third, her)
+	await _at_once_checks(p, third, her)
 	await _mode_back()
 
 
@@ -1126,6 +1127,7 @@ func _hit_checks(p, third, her) -> void:
 		"at 0 it doesn't": moved.values()[1][0] == 0.0 and moved.values()[3][0] == 0.0, "back in place": moved.values().all(func(m: Array) -> bool: return m[1] < 0.001)}, moved)
 	await _hold_weapon(p, Weapons.slot_of(&"sword"))
 	await _in_view_checks(p)
+	await _only_looks_checks(p)
 	third.show_from_behind(true)
 	await _frames(10)
 
@@ -1136,7 +1138,7 @@ func _in_view_checks(p) -> void:
 	var cam: Camera3D = p.camera
 	var usual := st.hand_stays_in_view
 	var told := {}
-	for stays: float in [usual, 1.0]:
+	for stays: float in [usual, 1.0, 0.0]:
 		st.hand_stays_in_view = stays
 		var out := {}
 		_put(p, OPEN)
@@ -1158,7 +1160,49 @@ func _in_view_checks(p) -> void:
 		await _frames(40)
 	st.hand_stays_in_view = usual
 	_check_all("first person: after each slash your hand stays in the picture, and Hand Stays In View at 1 it goes where the slash takes it", {"three slashes": told[usual].size() == 3 and told[1.0].size() == 3,
+		"at 0 it's in the middle": told[0.0].size() == 3 and told[0.0].values().all(func(c: Array) -> bool: return c[1].x < 0.12 and c[1].y < 0.12),
 		"in it": told[usual].values().all(func(c: Array) -> bool: return c[1].x < 0.95 and c[1].y < 0.95), "at 1 it left": told[1.0].values().any(func(c: Array) -> bool: return c[1].x > 1.0 or c[1].y > 1.0)}, told)
+
+
+# How long a slash takes to get going (Far Windup) doesn't go by what is only for the eye; a hit on the way back to rest turns the sword by its jolt and no further.
+func _only_looks_checks(p) -> void:
+	var st: BladeStats = p.sword.st
+	var view: SwordView = p.sword.view
+	var was := _set_for_now([[st, "quick_cut", true], [st, "far_windup", 0.5]])
+	var takes := []
+	for from: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.LEFT]:
+		_put(p, OPEN)
+		await _frames(60)
+		if from != Vector3.ZERO:
+			_is_hit(p, from)
+		await _frames(4)
+		var off := view._motion._hit_at.length()
+		Input.action_press("fire")
+		await _frames(1)
+		Input.action_release("fire")
+		await _frames(1)
+		takes.append([snappedf(p.sword.swing.windup, 0.0001), snappedf(off, 0.001)])
+		await _frames(50)
+	_check_all("first person: a hit that knocks your sword doesn't change when the slash after it lands", {"it was knocked": takes[0][1] < 0.001 and takes[1][1] > 0.03 and takes[2][1] > 0.03, "a way to go": takes[0][0] > 0.001,
+		"the same": absf(takes[0][0] - takes[1][0]) < 0.0005 and absf(takes[0][0] - takes[2][0]) < 0.0005}, {"wind-up, knocked": takes})
+	_set_for_now(was)
+	var ways := []
+	var jolt := [0.0]
+	for hit: bool in [false, true]:
+		var way: Array[Quaternion] = []
+		await _plays(p, OPEN, [[20, "fire", true], [23, "fire", false]], 70, func(_f: int) -> void:
+			if p.sword.swing.on() or p.sword.since_end >= st.recover_time:
+				return
+			if hit and way.is_empty():
+				_is_hit(p, Vector3.RIGHT)
+			way.append(view._plain.basis.get_rotation_quaternion())
+			jolt[0] = maxf(jolt[0], view._motion._hit_tilt.length()))
+		ways.append(way)
+	var apart := 0.0
+	for i in mini(ways[0].size(), ways[1].size()):
+		apart = maxf(apart, (ways[0][i] as Quaternion).angle_to(ways[1][i]))
+	_check_all("first person: a hit while the sword comes back to rest turns it by its jolt, it doesn't add up", {"on the way back": ways[0].size() > 6 and ways[1].size() > 6, "hit": jolt[0] > 0.2,
+		"under it the same way back": apart < 0.05}, {"pictures": [ways[0].size(), ways[1].size()], "jolt": jolt[0], "apart": apart})
 
 
 # Running she swings her sword arm, a guard sways with her steps, and on the hook her legs hang apart.
@@ -1254,6 +1298,48 @@ func _feet_checks(p, third, her) -> void:
 			for z: float in [0.05, -0.12]:   # (its heel, its ball)
 				deep.deepest = maxf(deep.deepest, p.global_position.y - (at * (Vector3(0.0, -0.121, z) * 0.93)).y))
 	_check_all("another body: in a slide her boots lie on the floor, not in it", {"she slides": deep.slides > 15, "on it": deep.deepest < 0.03}, deep)
+
+
+# Put somewhere she stands there at once; killed she goes down on both legs; a block as she runs doesn't shake the blade loose; and a gun out of the guard sits right in her hand.
+func _at_once_checks(p, third, her) -> void:
+	var b := {"blocks": 0, "ends": 0, "jump": 0.0, "blade": false, "tip": Vector3.ZERO, "sways": 0.0}
+	await _plays(p, OPEN + Vector3(0, 0, 24), [[0, "move_forward", true], [15, "aim", true]], 150, func(f: int) -> void:
+		if f >= 40 and (f - 40) % 23 == 0:
+			_is_hit(p, -p.global_basis.z)
+		var tip: Vector3 = her._blade_at * Vector3(0.0, 0.95, 0.0)
+		var knocked: bool = her._doing.blade != null
+		b.blocks += int(knocked and not b.blade)
+		if b.blade and not knocked:
+			b.ends += 1
+			b.jump = maxf(b.jump, tip.distance_to(b.tip))
+		b.sways = maxf(b.sways, absf(her._sway) * her.guard_sways)
+		b.blade = knocked
+		b.tip = tip)
+	_check_all("another body: a hit blocked as she runs ends without the blade jumping", {"blocked": b.blocks > 2 and b.ends > 2, "she sways": b.sways > 0.5, "no jump": b.jump < 0.05}, b)
+	_put(p, OPEN)
+	await _frames(40)
+	var feet := her._foot.duplicate() as Array
+	her._foot[0] = Vector3(0.3, 0.0, 0.9)
+	her._foot[1] = Vector3(-0.3, 0.0, 0.9)
+	third.body.fresh()
+	await _frames(1)
+	_check_all("another body: put somewhere, her feet are on the floor at once", {"she stands": feet[0].distance_to(her._foot[0]) < 0.1, "on it": her._lifts.max() < 0.005}, {"feet": [feet, her._foot], "lifts": her._lifts})
+	var was := _set_for_now([[p.sword.st, "hand_grip", BladeStats.HandGrip.REVERSE], [p.sword.st, "guard_look", BladeStats.GuardLook.SPIN]])
+	Input.action_press("aim")
+	await _frames(30)
+	var guards: bool = her._hand_for[0] == &"guard"
+	p.arsenal.switch_to(Weapons.slot_of(&"pistol"))
+	var off := 0.0
+	var gun := 0
+	for i in 30:
+		await _frames(1)
+		if her._path == null and her._hand_for[0] == &"held":
+			gun += 1
+			off = maxf(off, absf(her._other_way))
+	Input.action_release("aim")
+	_set_for_now(was)
+	_check_all("another body: a gun taken out of the guard sits right in her hand", {"she guarded": guards, "then the gun": gun > 5, "never the wrong way round": off == 0.0}, {"guards": guards, "gun": gun, "off": off})
+	await _hold_weapon(p, Weapons.slot_of(&"sword"))
 
 
 # ---------------------------------------------------------------- the hair

@@ -17,6 +17,8 @@ var action: BladeAction        ## the blade action playing (null: none)
 
 var _sword: Sword
 var _path: SwordPath
+var _plain := Transform3D()         ## `pose` without what is only for the eye: the sway, a hit's jolt, and what Hand Stays In View moved it by...
+var _moved := Vector3.ZERO          ## ...that, at the end of the last cut
 var _hand_home := Transform3D()     ## your hand's place on the handle (it moves when the hand lets go)
 var _drawn := Transform3D()         ## the pose as it's drawn: In your hands on top
 var _action_t := 0.0                ## seconds into the action
@@ -38,6 +40,7 @@ class Want:
 	var view := Vector3.ZERO   ## how the view goes along (degrees: pitch, yaw, roll)
 	var cutting := false       ## the blade leaves its arc
 	var recovering := false    ## on its way back to rest after a cut
+	var moved := Vector3.ZERO  ## how much of it is Hand Stays In View
 	var snappy := false        ## follow the pose tightly (a cut, a blade action, the guard going up)
 
 	func hold(p: BladePose) -> void:
@@ -84,6 +87,11 @@ func hold_model() -> void:
 ## The blade as it is held now (before the first frame: at rest).
 func held() -> BladePose:
 	return BladePose.new(pose.origin, pose.basis.y) if _placed() else BladePose.new(SwordPath.POSES.rest_pos, SwordPath.POSES.rest_dir)
+
+
+## ...and without the sway, a hit's jolt and Hand Stays In View: what a slash's timing goes by (Far Windup).
+func held_plain() -> BladePose:
+	return BladePose.new(_plain.origin, _plain.basis.y) if _placed() else held()
 
 
 func _placed() -> bool:
@@ -161,10 +169,12 @@ func draw(delta: float) -> void:
 	_turn_view(want, delta)
 	_sink(delta)
 	var on_line := swing.on() and not swing.held_back() and _path.on_screen_line(swing.cut())
-	_sway(want, on_line, delta)
 	# (Switching: it drops out of view and the next comes up, like a gun.)
 	want.xf.origin += Vector3(0.0, -0.45, 0.1) * _sword.player.arsenal.swap_pose()
-	_follow(want, 1.0 if paused else _pull(want, on_line, delta), on_line, delta)
+	var k := 1.0 if paused else _pull(want, on_line, delta)
+	_plain = _nearer(_plain, want.xf.translated(-want.moved), k)
+	_sway(want, on_line, delta)
+	_follow(want, k, on_line, delta)
 	_glint = move_toward(_glint, 1.0 if _sword.in_reach else 0.0, delta * (14.0 if _sword.in_reach else 6.0))
 	var col := _sword.glow_color().lerp(Color.WHITE, maxf(_flash, _glint * 0.35))
 	_glow(model, col)
@@ -223,6 +233,7 @@ func _want_slash(want: Want) -> void:
 	var kick := _path.view_kick(swing)
 	var from := swing.cuts_from()
 	want.snappy = true
+	_moved = Vector3.ZERO
 	if swing.goes_through():   # dash cut: the blade goes through with you, then flicks
 		var q := swing.dash.place()
 		_end = _path.dash(q)
@@ -247,7 +258,10 @@ func _want_slash(want: Want) -> void:
 			k = 1.0 + _path.follow_through() * sin(clampf((swing.time - till) / maxf(swing.length - till, 0.001), 0.0, 1.0) * PI * 0.5)
 		_end = _path.pose(swing, k)
 		if _path.lines():
-			_end.hand = _in_view(_end.hand, smoothstep(lerpf(from, till, 0.5), till + 0.04, swing.time))
+			var hand := _in_view(_end.hand, smoothstep(lerpf(from, till, 0.5), till + 0.04, swing.time))
+			_moved = hand - _end.hand
+			_end.hand = hand
+			want.moved = _moved
 		want.hold(_end)
 		want.cutting = swing.time <= till + 0.03
 		if swing.time <= till + 0.04:
@@ -261,14 +275,16 @@ func _in_view(at: Vector3, k: float) -> Vector3:
 		return at
 	var cam := _sword.player.camera
 	var moved := Vector3(st.view_right, -st.view_down, -st.view_forward)
-	var p := at + moved
+	var rolled := Basis() if _path.on_screen_line(_sword.swing.cut()) else Basis(Vector3.BACK, -deg_to_rad(st.view_roll))   # (as shown() turns it)
+	var p := rolled * (at + moved)
 	p.z = minf(p.z, -HAND_AHEAD)
 	var tall := tan(deg_to_rad(cam.fov) * 0.5) * -p.z * st.hand_stays_in_view
 	var screen := cam.get_viewport().get_visible_rect().size
 	var wide := tall * screen.x / maxf(screen.y, 1.0)
 	p.x = clampf(p.x, -wide * ACROSS.x, wide)
-	var over := smoothstep(0.0, 1.0, -p.x / (wide * ACROSS.x))   # (reaching over to your left)
-	return at.lerp(Vector3(p.x, clampf(p.y, -tall, tall * lerpf(1.0, ACROSS.y, over)), p.z) - moved, k)
+	var over := smoothstep(0.0, 1.0, -p.x / maxf(wide * ACROSS.x, 0.001))   # (reaching over to your left)
+	p.y = clampf(p.y, -tall, tall * lerpf(1.0, ACROSS.y, over))
+	return at.lerp(rolled.inverse() * p - moved, k)
 
 const HAND_AHEAD := 0.42   ## metres in front of your eyes at least
 const ACROSS := Vector2(0.62, 0.0)   ## on your left it ends that much nearer the middle, and that high at most: the arm that comes after it goes down out of the picture, not up it over your health
@@ -289,6 +305,7 @@ func _want_action(want: Want, delta: float) -> void:
 		action = null
 		if a.recovers:
 			_end = BladePose.new(now.origin, now.basis.y)
+			_moved = Vector3.ZERO
 			_sword.action_over()
 
 
@@ -307,11 +324,12 @@ func _want_recovery(want: Want, rest: BladePose, delta: float) -> void:
 		up = poses.under_dir
 	var dir := _bezier(_end.dir, up, rest.dir, t).normalized()
 	# (It stays as it is in the fist; what its edge still has to turn, it turns evenly on the way up.)
-	var turned := BladePose.pointed(pose.basis, dir)
+	var turned := BladePose.pointed(_plain.basis, dir)   # (without the sway: with it, it would add up from frame to frame)
 	if t > 0.35:
 		var off := turned.x.signed_angle_to(BladePose.pointed(want.xf.basis, dir).x, dir)
 		turned = Basis(dir, off * clampf(delta / maxf(time - since, delta + 0.0001), 0.0, 1.0)) * turned
 	want.xf = Transform3D(turned, _bezier(_end.hand, mid, rest.hand, t))
+	want.moved = _moved * (1.0 - t)
 	want.recovering = true
 
 
@@ -400,9 +418,15 @@ func _pull(want: Want, on_line: bool, delta: float) -> float:
 	return 1.0 - exp(-speed * delta)
 
 
+func _nearer(from: Transform3D, to: Transform3D, k: float) -> Transform3D:
+	if from == Transform3D():   # (not placed yet)
+		return to
+	return Transform3D(from.basis.slerp(to.basis.orthonormalized(), k).orthonormalized(), from.origin.lerp(to.origin, k))
+
+
 func _follow(want: Want, k: float, on_line: bool, delta: float) -> void:
 	var was := pose
-	pose = Transform3D(pose.basis.slerp(want.xf.basis.orthonormalized(), k).orthonormalized(), pose.origin.lerp(want.xf.origin, k)) if _placed() else want.xf
+	pose = _nearer(pose, want.xf, k)
 	_on_line = lerpf(_on_line, 1.0 if on_line else 0.0, k)
 	_drawn = shown(pose, _edge_roll(was, pose, delta), _on_line)
 	pivot.transform = _drawn

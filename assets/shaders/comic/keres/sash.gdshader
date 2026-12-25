@@ -60,6 +60,7 @@ void fragment() {
 		float dot_wide = max(length(dFdx(VERTEX)), length(dFdy(VERTEX))), true_edge = edge * dot_wide / max(length(vec2(dFdx(edge), dFdy(edge))), 0.00001);
 		float wide = 0.0036 * (0.35 + 0.65 * abs(sin(cloth.y * 9.0 + x * 5.0 + cloth.z)));
 		float thin = (1.0 - smoothstep(max(wide, dot_wide) - dot_wide * 0.6, max(wide, dot_wide) + dot_wide * 0.6, true_edge)) * clamp(wide / dot_wide * 1.4, 0.25, 1.0);
+		thin *= smoothstep(4.0, 10.0, sizes.y / dot_wide);   // (seen from its edge it would be nothing but that line)
 		c = mix(c, worn, thin);
 		left = max(left, thin);
 	}

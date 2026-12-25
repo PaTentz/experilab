@@ -409,7 +409,8 @@ func _windup(of: SwordSwing) -> float:
 		return 0.0
 	var reach := path.blade_len * 0.7
 	var start := path.pose(of, path.wound_up())
-	var far := (of.from.hand + of.from.dir.normalized() * reach).distance_to(start.point(reach))
+	var now := view.held_plain()
+	var far := (now.hand + now.dir.normalized() * reach).distance_to(start.point(reach))
 	return clampf((far - NEAR_START) * WINDUP_PACE, 0.0, st.far_windup)
 
 

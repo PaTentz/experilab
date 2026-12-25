@@ -94,11 +94,15 @@ func _switch_checks() -> void:
 	await process_frame
 	_check("comic: the Blade's hall comes in two, by a switch", bare == ComicLook.SCREEN and _last_pass().resource_path == ComicLook.SCREEN_ARENA, [bare, _last_pass().resource_path])
 	var cloud: Mesh = _p().land_dust.mesh
+	var plain: Node = (load(ComicEffects.DUST) as PackedScene).instantiate()
 	_lab("comic_look", false)
 	for i in 4:
 		await process_frame
 	var left := _not_the_same(before, _all_and_shapes())
 	_check("comic: what you throw up as you land is a drawn cloud, and white cubes again without the comic", cloud is SphereMesh and _p().land_dust.mesh is BoxMesh and _p().land_dust.amount == 20, [cloud, _p().land_dust.mesh, _p().land_dust.amount])
+	var other := ComicEffects.DUST_IS.filter(func(what: StringName) -> bool: return not what in [&"mesh", &"scale_amount_curve"] and _p().land_dust.get(what) != plain.get(what))
+	_check("comic: ...and flies as it did, in everything", other.is_empty() and ComicEffects.DUST_IS.size() > 10, other)
+	plain.free()
 	_check("comic: switched off again, every single thing is as it was", not ComicLook.on and _last_pass() == null and left.is_empty() and before.size() > 400, [before.size(), left.slice(0, 8)])
 	# there and back a few times: nothing adds up
 	for i in 3:

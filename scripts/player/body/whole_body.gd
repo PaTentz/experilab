@@ -156,6 +156,7 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 	_def = def if model != null else null
 	_model = model
 	_carry = def.carry_now() if _def != null else ONE_HAND
+	_new_in_hand = true
 	_path = null
 	if _def != null and _def.blade != null:
 		_path = SwordPath.new()
@@ -586,11 +587,15 @@ func _in_figure(at: Transform3D) -> Transform3D:
 func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3, what: StringName, delta: float) -> void:
 	var takes_round := stays_on and i == 0 and what in [&"held", &"guard"]
 	if _hand_for[i] != what:
-		if takes_round and _hand_for[i] in [&"held", &"guard"]:
+		if takes_round and not _new_in_hand and _hand_for[i] in [&"held", &"guard"]:
 			_other_way = wrapf(_other_way + PI, -PI, PI)
 		_hand_for[i] = what
 		_hand_from[i] = _hand_at[i]
 		_hand_k[i] = 1.0 if _fresh else 0.0
+	if i == 0:
+		if _new_in_hand or _fresh:   # (another weapon, or he was put here: he has it the right way round)
+			_other_way = 0.0
+		_new_in_hand = false
 	_hand_k[i] = minf(_hand_k[i] + delta / (0.05 if what == &"punch" else 0.12), 1.0)
 	var hand := _shown_hand(i, pose)
 	var left := i == 1
@@ -677,6 +682,7 @@ func _settled(_i: int, at: Transform3D, _what: StringName, _delta: float) -> Tra
 var _short_by := Vector3.ZERO
 var stays_on := false         ## his sword hand never leaves the handle: taking it the other way round, it goes round on it (KeresFigure)
 var _other_way := 0.0         ## ...how far (radians) it still has to go round
+var _new_in_hand := true      ## he has just been given what he holds
 
 
 func _shoulder(i: int) -> Vector3:

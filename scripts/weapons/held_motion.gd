@@ -147,6 +147,7 @@ func tick(delta: float) -> void:
 	# Spring there (heavier: softer spring, so it follows later and settles later).
 	var k := spring / sqrt(maxf(weight, 0.1))
 	var damp := 2.0 * k * (1.0 - 0.6 * bounce)
+	var hit_k := HIT_SPRING / sqrt(maxf(weight, 0.1))
 	var left := minf(delta, 0.1)
 	while left > 0.0:   # (small steps: stays steady at any frame rate)
 		var dt := minf(left, 1.0 / 120.0)
@@ -155,14 +156,14 @@ func tick(delta: float) -> void:
 		_at += _pv * dt
 		_rv += ((r - _tilt) * k * k - _rv * damp) * dt
 		_tilt += _rv * dt
-		_hit_pv -= (_hit_at * HIT_SPRING + _hit_pv * HIT_SETTLES) * HIT_SPRING * dt
+		_hit_pv -= (_hit_at * hit_k + _hit_pv * HIT_SETTLES) * hit_k * dt
 		_hit_at += _hit_pv * dt
-		_hit_rv -= (_hit_tilt * HIT_SPRING + _hit_rv * HIT_SETTLES) * HIT_SPRING * dt
+		_hit_rv -= (_hit_tilt * hit_k + _hit_rv * HIT_SETTLES) * hit_k * dt
 		_hit_tilt += _hit_rv * dt
 	offset = _at + _hit_at
 	turn = _tilt + _hit_tilt
 
-const HIT_SPRING := 16.0    ## how fast it's back in place after a hit
+const HIT_SPRING := 16.0    ## how fast it's back in place after a hit (a weapon of weight 1)
 const HIT_SETTLES := 1.58   ## (2 = it doesn't swing past)
 
 
