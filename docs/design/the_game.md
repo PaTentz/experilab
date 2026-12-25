@@ -146,3 +146,19 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **User:** "i m not sure i accurately understand how you mean the "ate" verb"
 **What Claude means by it:** only the feeding from their text: she kills, and KERES pulls out of the body what it can use. No mouth, no chewing. In you it becomes strength and is used up. In the older versions (Claude's proposal) it isn't used up: it stays in their bodies, which grow with everyone they kill, bones, meat and arms of the dead. Better words from now on: "feeds", "takes".
 **Asked by Claude:** do they like that the older ones keep everything they take?
+
+**User (do they like that the older versions keep everything they take?):** "eh kinda like it for now. i havent thought of something better. unless you have"
+**So: kinda liked, for now.** Its weak spot (Claude's): if all of them keep everything, they all end up the same big heap of dead.
+**Claude's better version (nothing agreed): each older one takes only ONE thing, one line of their own list, and it went too far.** Keres9 is the first who got the whole list right.
+
+| Line in their text | The version that takes only that |
+|---|---|
+| Energy to sustain her | not thought up yet |
+| Regeneration | she can't stop healing: every wound grows shut with more flesh than before. She is the one as big as a house |
+| Physical performance | burnt down to nearly nothing, bones and tendons, and faster than you |
+| Combat | not thought up yet |
+| Weapons and equipment | takes only what they fought with: a body made of a thousand weapons |
+
+- **Why it's better:** each looks different and fights different, and you see at once what she takes.
+- **Worst:** a boss each is a lot of bosses, and they are big ones to make. Two or three would do; the others you find dead.
+**Asked by Claude:** is that better than all of them keeping everything?
