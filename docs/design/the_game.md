@@ -169,3 +169,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Back to the feeding.** Looked up: when somebody dies, red pieces fall on the floor by the body, come to you only from about 4 m, and are gone after 6 s. That doesn't fit "By herself".
 **Claude's proposal (nothing agreed):** what she takes comes to her by itself from anywhere, and goes into her arms; that's when the red light in them gets stronger. Worst: killing from far away feeds her as well as close up.
 **Asked by Claude:** does it come to her from anywhere?
+
+**User (should what she takes fly to her from anywhere?):** "there should be a max range where you can absorb i think"
+**Theirs: a max range for absorbing.** Not from anywhere, then; inside the range it still comes by itself.
+**Claude's pick (nothing agreed): 15 m.** The sword reaches 3, a dash carries her 9, the hall of Endless is 72 wide. So close fights feed her without a thought, and after a shot across the hall she has to go in. Out of range it lies there for 6 s as today: get within 15 m in time and it still comes.
+- It's a setting already: Lab > Health & style > Rip it out (health from enemies) > Pickup Distance, 4 today. Today the pieces only come when she isn't at full health, and only heal.
+- **To settle:** the style rank goes up with every kill, from any distance (one from far even pays extra). If the rank is how fed she is, a kill out of range would feed her all the same.
+**Asked by Claude:** 15 m?
