@@ -598,3 +598,7 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 **To keep in mind:** in one try of Endless they wanted "No, just play better", so hands would grow in the game, not in a try.
 **Near (memory):** Devil May Cry 5, Nero's arms to swap; Skyrim, what you use gets better. A hand that changes any weapon it holds: none known.
 **Asked by Claude:** weapons learn shapes, hands change whatever they hold: like that?
+
+**User (2026-12-25/26), on the two kinds of upgrades and the three hands:** "are you sure about these?" Then: "i just hadnt completely understood your approach"
+**So no verdict on the hands yet.** Claude said: sure only that a hand's upgrade should change whatever it holds; the three hands, blades as knuckles (against their "her hands dont need to be blades") and growing by use (it pushes you to one weapon, they want to try many) are not. Upgrades for her hands wait until two weapons at once can be played.
+**Order so far:** her bare hands, two weapons at once, the cut bullet, then upgrades.
