@@ -69,8 +69,14 @@ static func mark_view(n: Node) -> void:
 static func _mark(g: GeometryInstance3D) -> void:
 	g.layers |= Layers.HANDS
 	g.add_to_group(IN_HANDS)
-	g.transparency = 1.0 - hands_opacity
+	see_through(g)
 	draw_in_front(g)
+
+
+## As solid as the Lab says (Weapon Opacity).
+static func see_through(g: GeometryInstance3D) -> void:
+	g.transparency = 1.0 - hands_opacity
+	g.set_instance_shader_parameter(&"fading", 1.0 - hands_opacity)   # (the inside of Keres's plates would shine through them)
 
 
 ## Up against a wall or an enemy, what's in your hands would sink into it. So it's drawn as if it were nearer than

@@ -1,4 +1,6 @@
-# The player's body
+# The player's body: the hunter
+
+Since 2026-12-25 the main character is Keres (`second_body_talk.md`: her words, her looks, her arms). The hunter stays as a choice: Lab > Camera & controls > Your body > Who. What's under "What you see of yourself" is true for both, but for the legs, which are only his.
 
 **User:** "i would like the player to feel like the player has a body", with a picture: a thin dark hunter, a mask with red slit eyes, blades swept back off the head, a
 high pointed collar, a huge torn black coat, red inside, thin mechanical arms and legs, a red sword low, a gun raised, the moon behind.
@@ -57,9 +59,9 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - It has to look like him in `looks_front_side_back.jpg` (the user, 2026-12-19, about the first try: "what part exactly of what you've made, resembles that?"): smooth dark thighs with nothing
   added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The boot bends at the ankle (two bones), so its shaft stays round the shin. The coat blows back as you go and lifts when you
   fall (`assets/shaders/player_coat.gdshader`, moved by `body_legs.gd`).
-- Lab > Camera & controls > Your body: Arms, Legs, Legs In Slide. Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
+- Lab > Camera & controls > Your body: Who, Hand Size (only with Keres), Arms, Legs and Legs In Slide (only with the hunter). Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
 - The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).
 
-`scenes/player/body/` holds the arms, the legs and the whole (`player_body.tscn`, on the Player); shoulders, elbows and the poses' numbers are there. Scripts: `scripts/player/body/`.
+`scenes/player/body/` holds the arms (`arms_hunter.tscn`, `arms_keres.tscn`: three each), the legs and the whole (`player_body.tscn`, on the Player); shoulders, elbows and the poses' numbers are there. Scripts: `scripts/player/body/`.
 The models are his own parts with finer hands: `bash tools/bodies/player/view.sh <folder>` makes them anew into `assets/models/player/`. Colours: `assets/materials/player/` (lighter than in
 the pictures of the whole body: those have studio lights, in the game he'd be a black hole).

@@ -1,16 +1,10 @@
 class_name ThirdPersonBody
 extends Node3D
-## You, seen from behind (ThirdPerson): the hunter (ThirdPersonFigure), told each frame what your player does. His feet are free from where you look: he runs
+## You, seen from behind (ThirdPerson): the hunter (ThirdPersonFigure) or Keres (KeresFigure; "he" in here is the one you play), told each frame what your player does. His feet are free from where you look: he runs
 ## the way he goes, and turns to the crosshair when he cuts, guards, punches or throws the hook; with a gun in his hand he always does. What hits him or his
 ## blade throws him that way. With him go the arc his sword leaves (ThirdPersonArc) and what a dash leaves behind (ThirdPersonGhosts).
 
 @export_group("Him")
-@export_enum("The hunter", "Ash") var who := 0:   ## who you play, seen in third person: the hunter, or Ash (a trial: her own armour, hair and moves; what she can do is the same)
-	set(v):
-		var was := who
-		who = clampi(v, 0, BODIES.size() - 1)
-		if who != was and him != null:
-			_become()
 @export var glow := Color(1.0, 0.045, 0.03)   ## the colour of his eyes, his lights and the inside of his coat
 @export_range(0.0, 3.0, 0.05) var light_on_him := 1.0   ## how bright the two small lights are that fall on him alone. More = he stands out of the dark, 0 = he's as dark as the place
 @export_range(1.0, 40.0, 0.5) var turn_speed := ThirdPersonFacing.TURN_SPEED   ## how quickly he turns the way he runs. More = at once, less = he swings round
@@ -39,6 +33,11 @@ static var here: ThirdPersonBody   ## the one in this game: friends online (Remo
 
 var player: Player
 var him: ThirdPersonFigure
+var who: int:              ## who you play (PlayerBody: Camera & controls > Your body)
+	get:
+		return player.looks.who if player != null else PlayerBody.KERES
+	set(v):
+		player.looks.who = v
 var see_through := 0.0      ## 0..1 (ThirdPersonCamera: it's very near him)
 var turned := ThirdPersonFacing.new()
 var facing: float:          ## the way he faces (radians, as a yaw)
@@ -49,7 +48,7 @@ var fell := 0.0             ## (killed in the air) how many metres he has droppe
 var knocks := 0             ## (tests) how many times something threw him
 
 const FIGURE: PackedScene = preload("res://scenes/third_person/third_person_figure.tscn")
-const BODIES: Array[String] = ["res://scenes/third_person/third_person_figure.tscn", "res://scenes/third_person/ash.tscn"]   ## (as `who` counts them)
+const BODIES: Array[String] = ["res://scenes/third_person/third_person_figure.tscn", "res://scenes/third_person/keres.tscn"]   ## (as `who` counts them)
 const DRAG_SPARKS: SparkLook = preload("res://resources/third_person/drag_sparks.tres")
 const FLASH_SIZE := 1.6   ## how much bigger the flash at his barrel is than the one in your own view
 
@@ -74,6 +73,7 @@ var _seen := -1.0
 
 func _init() -> void:
 	LabKnobs.join(self)
+	process_physics_priority = 70
 	process_priority = 70   # (after your weapons, the hook's launcher (50) and your own arms (60): the chain is moved into his hand last)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
@@ -90,6 +90,9 @@ func _exit_tree() -> void:
 
 func setup(p: Player) -> void:
 	player = p
+	if not p.looks.became.is_connected(_become):
+		p.looks.became.connect(_become)
+	_conditions = ConditionLook.new()
 	_become()
 	arcs = ThirdPersonArc.new()
 	add_child(arcs)
@@ -97,7 +100,6 @@ func setup(p: Player) -> void:
 	add_child(left_behind)
 	light = ThirdPersonLight.new()
 	add_child(light)
-	_conditions = ConditionLook.new()
 	_flash = MeshInstance3D.new()
 	visible = false
 	p.landed.connect(func(fall: float) -> void: him.landed(fall))
@@ -126,9 +128,9 @@ func setup(p: Player) -> void:
 	add_child(_flash)
 
 
-## (Lab) That colour is painted on the hunter only: Ash has her own.
+## (Lab) That colour is painted on the hunter only: Keres has her own.
 func lab_needs() -> Dictionary:
-	return {"glow": {"who": [0]}}
+	return {"glow": {"Your body/who": [PlayerBody.HUNTER]}}
 
 
 ## The body of the one you play (`who`), in the place of the one before.
@@ -146,6 +148,7 @@ func _become() -> void:
 	him.size = player.eye_stand / WholeBody.EYES   # (his eyes where yours are)
 	add_child(him)
 	him.paint(glow)
+	_conditions.coated = who == 0   # (round her it is a pill she swims in)
 	ThirdPersonLight.see(him)
 
 
@@ -258,6 +261,19 @@ func _act(kind: String, step := 0, move := "", steer := Vector3.ZERO) -> void:
 	turned.attacks(_state.act_length + stays_turned)
 
 
+## Your keys as they were when your speed was made, and how fast it grows: read as you see it, in between two steps, they'd push against a speed that hasn't
+## heard of them yet.
+func _physics_process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var speed := Vector2(player.velocity.x, player.velocity.z).length()
+	_state.keys = player.keys_way()
+	_state.gains = (speed - _speed) / delta
+	_speed = speed
+
+var _speed := 0.0   ## m/s over the floor, a step ago
+
+
 func _process(delta: float) -> void:
 	if not visible or player == null or not is_instance_valid(player):
 		return
@@ -271,6 +287,8 @@ func _process(delta: float) -> void:
 	him.snappiness = snappiness
 	him.looseness = looseness
 	him.bounce = bounce
+	if him is KeresFigure:
+		(him as KeresFigure).hand_size = player.looks.hand_size
 	_what_he_does(delta)
 	_face(delta)
 	him.rotation.y = facing
@@ -393,9 +411,11 @@ func _what_he_does(delta: float) -> void:
 	var by := p.held_handler()
 	_off_floor = 0.0 if p.is_on_floor() else _off_floor + delta
 	s.velocity = p.velocity
+	s.strolls = p.walk_speed if p.sprint_mode and not p.sprinting else 0.0
+	s.swims = p.swim.swimming() and not s.pulled
 	_hit_ago += delta
 	var hops := _hit_ago < 0.30 and absf(p.velocity.y) <= p.hurt_knockback * 0.3 + 0.4   # (a hit lifts him a hand's breadth: his feet stay down)
-	s.on_floor = _off_floor < (0.30 if hops else 0.05) and not p.mantle.active()   # (a bump in the floor is no jump)
+	s.on_floor = _off_floor < (0.30 if hops else 0.05) and not p.mantle.active() and not (s.swims and him.swims_free)   # (a bump in the floor is no jump)
 	s.low = p.is_low()
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))
@@ -434,6 +454,7 @@ func _what_he_does(delta: float) -> void:
 ## Which way he faces: to the crosshair while he does something to it, else the way he goes; standing still he stays as he is.
 func _face(delta: float) -> void:
 	var look := _look()
+	_state.faces = him.faces(_state)
 	turned.go(delta, _state, look.x, look.y, aims_a_gun(), player.is_dashing(), turn_speed, aim_turn_speed)
 
 
@@ -457,15 +478,15 @@ func _cutting() -> bool:
 	return _state.swing == null or _state.act_t <= _state.swing.cuts_till() + 0.04
 
 
-## Sliding, the tip of his sword drags along the floor behind him.
+## Sliding (Keres as she brakes, too), the tip of his sword drags along the floor behind him.
 func _drag(delta: float) -> void:
 	_drag_wait -= delta
 	var sword := _held() as SwordModel
 	player.slide_sparks.visible = not drag_sparks or sword == null   # (the ones under your own feet: his sword makes them here)
-	if not drag_sparks or not _state.sliding or sword == null or _drag_wait > 0.0 or player.velocity.length() < 6.0 or not player.is_on_floor():
+	if not drag_sparks or not him.drags_blade() or sword == null or _drag_wait > 0.0 or player.velocity.length() < 6.0 or not player.is_on_floor():
 		return
 	var tip := sword.global_transform * Vector3(0.0, sword.length * 0.97, 0.0)
-	if tip.y > global_position.y + 0.22:
+	if tip.y > global_position.y + him.drags_below:
 		return
 	_drag_wait = 0.03
 	Fx.spray(DRAG_SPARKS, Vector3(tip.x, global_position.y + 0.03, tip.z), -player.velocity.normalized(), [], Fx.effects_opacity)
@@ -500,5 +521,5 @@ func _fade() -> void:
 	for g in _faded:
 		if is_instance_valid(g):
 			g.transparency = see_through
-			if him is AshFigure:
+			if him is KeresFigure:
 				g.set_instance_shader_parameter(&"fading", see_through)   # (the warm inside of her plates would show through her back)

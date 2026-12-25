@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/body/keres_arm_right.tscn" id="right"]
+[ext_resource type="PackedScene" path="res://scenes/player/body/keres_arm_left.tscn" id="left"]
+
+[node name="Arms" type="Node3D"]
+editor_description = "Keres's arms as you see them yourself: the one that holds the weapon, the one that punches and the one with the hook."
+
+[node name="WeaponArm" parent="." instance=ExtResource("right")]
+
+[node name="PunchArm" parent="." instance=ExtResource("left")]
+fore_turns = false
+
+[node name="HookArm" parent="." instance=ExtResource("left")]

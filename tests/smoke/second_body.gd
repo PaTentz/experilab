@@ -1,5 +1,5 @@
 extends "res://tests/helpers/suite.gd"
-## A second body to play in third person (Ash, a trial; docs/design/second_body_talk.md): she's picked in the Lab, does all he does, and her hair moves by itself.
+## Keres, who you play (docs/design/second_body_talk.md), in third person: the hunter is picked in the Lab instead of her; she does all he does, and her hair moves by itself.
 
 const PLACE := 40   # resources/modes/third_person.tres: its own small place, always from behind
 const OPEN := Vector3(0, 0.1, 40)   # room all round in that place
@@ -9,6 +9,8 @@ func sections() -> Array:
 	return [
 		section("secondbody", "Third person, another body: picked in the Lab and back, nothing left of the one before, her own shape and poses", func() -> void: await _body_checks()).on_main(),
 		section("secondmoves", "Third person, another body: every movement works with her too, those switched off now as well, and a cut hits when his does", func() -> void: await _move_checks()).on_main(),
+		section("secondsoft", "Third person, another body: moves of her own for the settings where speed isn't yours at once (braking, turning round, walking, up and down), and her hands", func() -> void: await _soft_checks()),
+		section("secondmore", "Third person, another body: hit in the air, turned round in it, dragged by the hook, off an edge in a slide, in water, Sprint Mode's walk, sparks as she brakes; the same with more pictures than steps", func() -> void: await _more_checks()),
 		section("secondhair", "Third person, her hair: hangs at rest, trails, settles, stays out of her, the same at any frame rate", func() -> void: await _hair_checks()),
 	]
 
@@ -27,6 +29,15 @@ func _into_place():
 	return third
 
 
+func _press_f5() -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F5
+	key.keycode = KEY_F5
+	key.pressed = true
+	root.push_input(key)
+	await _frames(3)
+
+
 # ---------------------------------------------------------------- the body
 
 ## Every mesh he's made of: his body, his hands, his coat (what he carries is the player's, whoever he plays: the weapon, the hook's launcher).
@@ -42,23 +53,36 @@ func _body_checks() -> void:
 	var lab = root.get_node("Lab")
 	var third = await _into_place()
 	var p = _p()
+	var loose := func() -> Array:   # (from behind her your first-person arms aren't drawn, whoever you've become)
+		return p.looks.get_node("Arms").find_children("*", "GeometryInstance3D", true, false).filter(func(g: Node) -> bool: return g.layers != third.UNSEEN)
+	lab.set_value("Your body", "who", 0)
+	var at_once: Array = loose.call()   # (the Lab has the game stopped: not a frame later)
+	await _frames(20)
 	var hunter = third.body.him
+	var stray := {"him, at once": at_once, "him": loose.call()}
 	var his: Array = _shapes(hunter)
 	var plain: bool = third.body.who == 0 and hunter.get_script() == load("res://scripts/third_person/third_person_figure.gd") and hunter.soft().is_empty()
-	lab.set_value("Third person", "who", 1)
+	lab.set_value("Your body", "who", 1)
+	stray["her, at once"] = loose.call()
 	await _frames(20)
 	var her = third.body.him
 	var hers: Array = _shapes(her)
+	stray["her"] = loose.call()
+	await _press_f5()
+	var drawn: int = loose.call().size()
+	await _press_f5()
+	_check_all("another body: picked while you look from behind, no first-person arm of the new one hangs in the picture; in first person they're all there",
+		{"none": stray.values().all(func(a: Array) -> bool: return a.is_empty()), "all there": drawn == p.looks.get_node("Arms").find_children("*", "GeometryInstance3D", true, false).size() and drawn > 10}, {"seen": stray, "in first person": drawn})
 	var sword: Array = her.held.get_children().filter(func(n: Node) -> bool: return n is SwordModel and n.visible)
-	_check_all("another body: he's who you play until you pick her in the Lab; she comes at once with the sword in her hand, he's gone", {"him first": plain, "her": her is AshFigure and her.visible,
+	_check_all("another body: him picked in the Lab, then back to her, and she's there at once with the sword in her hand, he's gone", {"him": plain, "her": her is KeresFigure and her.visible,
 		"he's gone": not is_instance_valid(hunter), "one body": third.body.find_children("*", "ThirdPersonFigure", false, false).size() == 1, "sword": sword.size() == 1,
 		"as high as your eyes": absf(her.size - p.eye_stand / WholeBody.EYES) < 0.001}, {"shapes": [his.size(), hers.size()], "swords": sword.size()})
 	_check("another body: nothing you see on her is made from a shape of his", hers.size() >= 5 and hers.all(func(m: Mesh) -> bool: return not his.has(m)), [his.size(), hers.size(),
 		hers.filter(func(m: Mesh) -> bool: return his.has(m)).map(func(m: Mesh) -> String: return m.resource_path)])
 	# Her poses are her own; one she doesn't have is his.
-	var folder := DirAccess.get_files_at("res://resources/third_person/ash/poses")
+	var folder := DirAccess.get_files_at("res://resources/third_person/keres/poses")
 	var known := DirAccess.get_files_at("res://resources/third_person/poses")
-	var strays: Array = Array(folder).filter(func(f: String) -> bool: return not known.has(f) and not AshFigure.MORE.has(StringName(f.get_basename())))
+	var strays: Array = Array(folder).filter(func(f: String) -> bool: return not known.has(f) and not KeresFigure.MORE.has(StringName(f.get_basename())))
 	var figure = load("res://scenes/third_person/third_person_figure.tscn").instantiate()
 	root.add_child(figure)
 	var same: Array = known.duplicate()
@@ -74,7 +98,7 @@ func _body_checks() -> void:
 	third.body.see_through = 0.6
 	third.body._fade()
 	var faded: bool = soft.all(func(s) -> bool: return absf(s.transparency - 0.6) < 0.01)
-	var plates: Array = her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m.is_visible_in_tree() and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0 and m.mesh.surface_get_material(0) == load("res://assets/materials/ash/body.tres"))
+	var plates: Array = her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m.is_visible_in_tree() and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0 and m.mesh.surface_get_material(0) == load("res://assets/materials/keres/body.tres"))
 	var no_insides: bool = plates.size() >= 3 and plates.all(func(m: Node) -> bool: return m.get_instance_shader_parameter(&"fading") > 0.0)
 	third.body.see_through = 0.0
 	third.body._fade()
@@ -90,7 +114,7 @@ func _body_checks() -> void:
 		return g.skin == her.ghost_look and Vector3(g.parts[0].get_instance_shader_parameter(&"going")).dot(-p.global_basis.z) > 0.9)
 	var her_arc: Shader = her.arc_shader
 	var arc_hers: Shader = await _arc_of_a_cut(p, third)
-	lab.set_value("Third person", "who", null)
+	lab.set_value("Your body", "who", 0)
 	await _frames(20)
 	var back = third.body.him
 	var none: bool = third.body.left_behind._ghosts.is_empty()
@@ -101,6 +125,7 @@ func _body_checks() -> void:
 		{"left": left_hers})
 	var arc_his: Shader = await _arc_of_a_cut(p, third)
 	_check_all("another body: the arc of her cut is the drawn one, his the glowing one", {"hers": arc_hers != null and arc_hers == her_arc, "his": arc_his == ThirdPersonArc.SHADER}, {"hers": arc_hers, "his": arc_his})
+	lab.set_value("Your body", "who", null)
 
 
 ## What the arc of a cut is drawn with (null: there was none).
@@ -157,7 +182,7 @@ func _move_checks() -> void:
 	var p = _p()
 	var hits := {}
 	for who: int in [0, 1]:
-		lab.set_value("Third person", "who", who)
+		lab.set_value("Your body", "who", who)
 		await _frames(20)
 		hits[who] = await _cut_lands(p)
 	_check("another body: her cut hits the moment his does", hits[0] > 0 and hits[0] == hits[1], hits)
@@ -206,7 +231,7 @@ func _move_checks() -> void:
 		p.head.rotation.x = 0.0
 		p.rotation.y = 0.0
 		await _until(func() -> bool: return p.is_on_floor() and not p.slam.active(), 120)
-		_check_all("another body: %s, with her" % what, {"it happened": seen.it > 2, "she's whole": whole, "not stretched out of shape": worst["taller or longer"] <= AshFigure.MOST},
+		_check_all("another body: %s, with her" % what, {"it happened": seen.it > 2, "she's whole": whole, "not stretched out of shape": worst["taller or longer"] <= KeresFigure.MOST},
 			{"seen": seen, "worst": worst})
 	await _shot_checks(p, third)
 	await _small_checks(p, third)
@@ -233,7 +258,7 @@ func _move_checks() -> void:
 		livelier = maxf(livelier, absf(her.stretch.x))
 		await _frames(1)
 	_check_all("another body: how lively she is can be turned down to nothing", {"she landed": landed, "stiff at 0": most < 0.001, "no turn": her.flips == before, "she squashes as she is": livelier > 0.03}, {"at 0": most, "as she is": livelier})
-	lab.set_value("Third person", "who", null)
+	lab.set_value("Your body", "who", null)
 	await _mode_back()
 
 
@@ -316,7 +341,7 @@ func _small_checks(p, third) -> void:
 	# Her arms hang long at her sides, no gorilla arms: the elbows near under the shoulders.
 	var stood := []
 	var arms := []
-	for at: float in [1.0, AshFigure.CALM_AFTER + 0.4]:   # (before she plays with the sword)
+	for at: float in [1.0, KeresFigure.CALM_AFTER + 0.4]:   # (before she plays with the sword)
 		_put(p, OPEN)
 		await _frames(30)
 		third.body._state.busy = at
@@ -347,7 +372,7 @@ func _small_checks(p, third) -> void:
 	for at: float in [-1.0, 0.6]:   # (first: she sets off with the sword at rest)
 		_put(p, OPEN)
 		await _frames(30)
-		third.body._state.busy = AshFigure.CALM_AFTER + 1.6 + at if at > 0.0 else 0.0
+		third.body._state.busy = KeresFigure.CALM_AFTER + 1.6 + at if at > 0.0 else 0.0
 		await _frames(1)
 		var played: float = her._plays
 		var was: Quaternion = her._blade_at.basis.get_rotation_quaternion()
@@ -365,7 +390,7 @@ func _small_checks(p, third) -> void:
 		"it doesn't jump": jumped[1][1] < 60.0}, {"[seconds into it, most degrees in a frame, after]": jumped})
 	# Her hand is on the edge as she climbs, the one made for that side.
 	var open: Mesh = (her.get_node("Figure/HandL/Open/Mesh") as MeshInstance3D).mesh
-	_check("another body: her open left hand is a left one", open == load("res://assets/models/ash/hand_open_l.res") and (her.get_node("Figure/HandL/Open/Mesh") as Node3D).global_basis.determinant() > 0.0, open.resource_path)
+	_check("another body: her open left hand is a left one", open == load("res://assets/models/keres/hand_open_l.res") and (her.get_node("Figure/HandL/Open/Mesh") as Node3D).global_basis.determinant() > 0.0, open.resource_path)
 	var mantle: Object = p.mantle
 	var on := [mantle.mantle_enabled, mantle.mantle_from_ground]
 	mantle.mantle_enabled = true
@@ -414,6 +439,477 @@ func _cut_lands(p) -> int:
 	return n if hit[0] > 0 else 0
 
 
+# ---------------------------------------------------------------- moves you only see with other settings than now
+
+## Those things set, given back at the end: [[object, name, value]].
+func _set_for_now(what: Array) -> Array:
+	var was := what.map(func(w: Array) -> Array: return [w[0], w[1], w[0].get(w[1])])
+	for w: Array in what:
+		w[0].set(w[1], w[2])
+	return was
+
+
+## She runs, then the keys change (`then`: the one held from there on, "" = none). What the figure did each frame after that: [speed, how far the way it goes is off from
+## the way it faces (degrees), hips up, its feet step, how far the two feet moved over the floor in that frame (m)].
+func _runs_then(p, third, then: String, frames: int) -> Array:
+	var him = third.body.him
+	_put(p, OPEN)
+	p.rotation.y = 0.0
+	await _frames(30)
+	Input.action_press("move_forward")
+	await _frames(50)
+	Input.action_release("move_forward")
+	if then != "":
+		Input.action_press(then)
+	var out := []
+	for i in frames:
+		await _frames(1)
+		var flat := Vector3(p.velocity.x, 0.0, p.velocity.z)
+		var off := rad_to_deg(flat.angle_to(-him.global_basis.z)) if flat.length() > 0.5 else 0.0
+		out.append([flat.length(), off, him._now[BodyPose.HIPS_AT].y, him._steps, him._foot[0].z - him._foot[1].z])
+	if then != "":
+		Input.action_release(then)
+	await _frames(30)
+	return out
+
+
+func _soft_checks() -> void:
+	var lab = root.get_node("Lab")
+	var third = await _into_place()
+	var p = _p()
+	lab.set_value("Your body", "who", 1)
+	await _frames(20)
+	var her = third.body.him
+	var soft := [[p, "instant_ground", false], [p, "run_speed", 10.0], [p, "ground_accel", 20.0], [p, "ground_decel", 14.0]]
+	# Let go of the keys she slides on: braced and low, no steps, till she stands.
+	var was := _set_for_now(soft)
+	var stops := await _runs_then(p, third, "", 90)
+	var slides: Array = stops.slice(12).filter(func(v: Array) -> bool: return v[0] > 1.5)
+	_check_all("another body: with a soft stop she brakes: she slides on braced and low, her feet planted, then stands up", {"she does slide on": slides.size() > 15, "no steps": slides.all(func(v: Array) -> bool: return v[3] < 0.05),
+		"low": slides.all(func(v: Array) -> bool: return v[2] < 0.72), "one foot far ahead": slides.all(func(v: Array) -> bool: return v[4] > 0.6), "she stands again": stops[-1][0] < 0.1 and stops[-1][2] > 0.95},
+		{"frames": slides.size(), "hips": [slides[0][2], stops[-1][2]], "feet apart": slides[0][4]})
+	# Keys right against her run: she's round at once and slides on backwards, then runs off.
+	var turns := await _runs_then(p, third, "move_back", 70)
+	var backwards: Array = turns.filter(func(v: Array) -> bool: return v[0] > 1.5 and v[1] > 150.0)
+	_check_all("another body: turning right round with a soft start she whips round, slides on backwards low on one hand, and runs off", {"backwards for a while": backwards.size() > 8, "no steps": backwards.slice(8).all(func(v: Array) -> bool: return v[3] < 0.05),
+		"low": backwards.slice(8).all(func(v: Array) -> bool: return v[2] < 0.72), "off she goes": turns[-1][0] > 6.0 and turns[-1][1] < 10.0 and turns[-1][3] > 0.9}, {"frames": backwards.size(), "at the end": turns[-1]})
+	# The hunter goes on as he did: he runs the way he goes.
+	lab.set_value("Your body", "who", 0)
+	await _frames(10)
+	var his := await _runs_then(p, third, "move_back", 70)
+	_check_all("another body: the hunter's braking and turning stay as they were", {"he keeps stepping": his.slice(5, 20).all(func(v: Array) -> bool: return v[3] > 0.9 and v[1] < 20.0)}, {"his": his.slice(5, 8)})
+	lab.set_value("Your body", "who", 1)
+	await _frames(10)
+	her = third.body.him
+	# All her speed at once (as it's set now): none of that, however she goes.
+	p.instant_ground = true
+	var slipped := [0]
+	for then: String in ["", "move_back", "move_right"]:
+		_put(p, OPEN)
+		await _frames(20)
+		Input.action_press("move_forward")
+		await _frames(30)
+		Input.action_release("move_forward")
+		if then != "":
+			Input.action_press(then)
+		for i in 30:
+			await _frames(1)
+			slipped[0] += int(her._slips)
+		if then != "":
+			Input.action_release(then)
+	_check("another body: with all her speed at once she never slides on", slipped[0] == 0, slipped)
+	# Slow, she walks: tall, her hips rolling with her steps, long slow strides.
+	var tall := []
+	for speed: float in [2.5, 10.0]:
+		p.run_speed = speed
+		_put(p, OPEN)
+		await _frames(30)
+		Input.action_press("move_forward")
+		await _frames(40)
+		var low := INF
+		var roll := [INF, -INF]
+		for i in 50:
+			await _frames(1)
+			low = minf(low, her._now[BodyPose.HIPS_AT].y)
+			roll = [minf(roll[0], her._now[BodyPose.HIPS].z), maxf(roll[1], her._now[BodyPose.HIPS].z)]
+		Input.action_release("move_forward")
+		tall.append([low, rad_to_deg(roll[1] - roll[0]), her._walk])
+		await _frames(20)
+	_check_all("another body: slow enough she walks, tall and from the hips, and at her run she runs", {"she walks": tall[0][2] > 0.95 and tall[1][2] < 0.01, "tall": tall[0][0] > 0.92 and tall[1][0] < 0.9, "her hips roll": tall[0][1] > 6.0 and tall[1][1] < 3.0},
+		{"[lowest hips, how far they roll (degrees), walking]": tall})
+	_set_for_now(was)
+	await _up_and_down_checks(p, third)
+	await _hand_checks(p, third)
+	lab.set_value("Your body", "who", null)
+	await _mode_back()
+
+
+## What can happen to her on top of that.
+func _more_checks() -> void:
+	var lab = root.get_node("Lab")
+	var third = await _into_place()
+	var p = _p()
+	lab.set_value("Your body", "who", 1)
+	await _frames(20)
+	var her = third.body.him
+	await _more_pictures(p, her)
+	await _braking_checks(p, third, her)
+	await _air_checks(p, her)
+	await _chain_and_edge_checks(p, her)
+	await _water_checks(p, her)
+	lab.set_value("Your body", "who", null)
+	await _mode_back()
+
+
+func _flat_of(p) -> Vector3:
+	return Vector3(p.velocity.x, 0.0, p.velocity.z)
+
+
+## Three pictures for every step of the game (180 against 60), a key pressed or let go between two steps: her speed answers only at the next one.
+func _more_pictures(p, her) -> void:
+	var ticks := Engine.physics_ticks_per_second
+	var seen := {}
+	for soft: bool in [false, true]:
+		var was := _set_for_now([[p, "instant_ground", not soft], [p, "run_speed", 10.0], [p, "ground_accel", 20.0], [p, "ground_decel", 14.0]])
+		_put(p, OPEN)
+		p.rotation.y = 0.0
+		await _frames(30)
+		Engine.physics_ticks_per_second = 20
+		await _frames(4)
+		var slid := 0
+		var digs := 0.0
+		var fast := 0
+		var late := 0
+		for turn in 12:
+			Input.action_release(["move_back", "move_forward"][turn % 2])
+			Input.action_press(["move_forward", "move_back"][turn % 2])
+			for i in 14 + turn % 3:   # (not always at the same moment between two steps)
+				await process_frame
+				slid += int(her._slips)
+				digs = maxf(digs, her._digs)
+				fast += int(p.velocity.length() > 8.0)
+				late += int(p.velocity.dot(p.keys_way()) < 0.0)
+		Input.action_release("move_back")
+		Engine.physics_ticks_per_second = ticks
+		seen[soft] = {"slid on": slid, "leaned into it": digs, "fast": fast, "keys ahead of her speed": late}
+		_set_for_now(was)
+		await _frames(30)
+	_check_all("another body: with more pictures than steps she never brakes or leans for a speed that is hers at once, and does for a soft one", {"never at once": seen[false]["slid on"] == 0 and seen[false]["leaned into it"] < 0.05, "it was fast": seen[false]["fast"] > 60,
+		"the keys were ahead": seen[false]["keys ahead of her speed"] > 3, "soft she does": seen[true]["slid on"] > 5 and seen[true]["leaned into it"] > 0.5}, seen)
+
+
+func _braking_checks(p, third, her) -> void:
+	var was := _set_for_now([[p, "instant_ground", false], [p, "run_speed", 10.0], [p, "ground_accel", 20.0], [p, "ground_decel", 14.0]])
+	# Braking, the sword drags over the floor: sparks. A hit in the middle of it takes her first, then she slides on.
+	for hit: bool in [false, true]:
+		_put(p, OPEN)
+		p.rotation.y = 0.0
+		await _frames(30)
+		Input.action_press("move_forward")
+		await _frames(50)
+		Input.action_release("move_forward")
+		var sparks := 0
+		var over_her := 0
+		var both := 0
+		var bent := 0.0
+		var back := -INF
+		for i in 40:
+			await _frames(1)
+			if hit and i == 14:
+				p.invulnerable = false
+				bent = her._now[BodyPose.CHEST].x
+				p.take_hit(20.0, Vector3.BACK, "test melee")
+			sparks += int(her._slips and third.body._drag_wait > 0.02)
+			if hit and i > 14 and her._thrown < 0.1:
+				over_her += 1
+				both += int(her._slips)
+			if hit and i > 14 and i < 30:
+				back = maxf(back, her._now[BodyPose.CHEST].x)
+		p.health = p.max_health
+		if hit:
+			_check("another body: hit while she brakes, the blow has her first", over_her > 2 and both == 0 and back > bent + 0.25, {"frames the blow has her": over_her, "braking in them": both, "chest, before and thrown back (radians)": [bent, back]})
+		else:
+			_check("another body: her sword sparks along the floor as she brakes", sparks > 3, sparks)
+		await _frames(40)
+	# Thrown straight sideways she keeps the stance she began in, whichever way she wobbles.
+	_put(p, OPEN)
+	await _frames(20)
+	var stances := 0
+	var slips := 0
+	var before: bool = her._slips_back
+	for i in 24:
+		p.velocity = Vector3(9.0, 0.0, 0.0).rotated(Vector3.UP, 0.12 * sin(i * 2.0))
+		await _frames(1)
+		if her._slips and slips > 0:
+			stances += int(her._slips_back != before)
+		slips += int(her._slips)
+		before = her._slips_back
+	_check("another body: sliding on sideways she doesn't swap her feet back and forth", slips > 15 and stances == 0, {"sliding": slips, "swaps": stances})
+	await _frames(40)
+	_set_for_now(was)
+	# Sprint Mode: what isn't the sprint is a walk, though a fast one.
+	was = _set_for_now([[p, "sprint_mode", true]])
+	var walks := {}
+	for sprints: bool in [false, true]:
+		_put(p, OPEN)
+		await _frames(20)
+		Input.action_press("move_forward")
+		if sprints:
+			Input.action_press("sprint")
+		await _frames(50)
+		walks[sprints] = [her._walk, _flat_of(p).length()]
+		Input.action_release("move_forward")
+		Input.action_release("sprint")
+		await _frames(20)
+	_set_for_now(was)
+	_check("another body: with Sprint Mode on she walks fast, and runs only when she sprints", walks[false][0] > 0.4 and walks[true][0] < 0.05 and walks[true][1] > walks[false][1] + 2.0, {"[walking, m/s]": walks})
+	# Round a bend she lies into it, running and in the air.
+	var bends := {}
+	for high: float in [0.0, 14.0]:
+		_put(p, OPEN + Vector3.UP * high)
+		await _frames(4 if high > 0.0 else 20)
+		Input.action_press("move_forward")
+		p.velocity.z = -12.0
+		await _frames(16)
+		var part: int = BodyPose.TILT if high > 0.0 else BodyPose.CHEST
+		var straight: float = her._now[part].z
+		for i in 16:
+			p.rotation.y += 0.07
+			await _frames(1)
+		bends[high] = [rad_to_deg(her._now[part].z - straight), p.is_on_floor()]
+		Input.action_release("move_forward")
+		p.rotation.y = 0.0
+		await _until(func() -> bool: return p.is_on_floor(), 200)
+	_check("another body: she lies into a bend, running and in the air", bends[0.0][0] > 6.0 and bends[0.0][1] and bends[14.0][0] > 6.0 and not bends[14.0][1], {"[degrees, on the floor]": bends})
+	await _frames(20)
+
+
+## In the air: a hit throws her backwards from it, and your keys against the way she flies turn her round once.
+func _air_checks(p, her) -> void:
+	var out := {}
+	for from: float in [0.0, PI * 0.5]:
+		_put(p, OPEN + Vector3.UP * 14.0)
+		p.rotation.y = 0.0
+		await _frames(12)
+		p.invulnerable = false
+		var way := Basis(Vector3.UP, from) * Vector3.BACK   # (it flies this way: it came from the other side)
+		p.take_hit(20.0, way, "test melee")
+		var folded := 0.0
+		var off := 180.0
+		var flew := 0.0
+		for i in 14:
+			await _frames(1)
+			folded = maxf(folded, minf(her._now[BodyPose.FOOT_R].y, her._now[BodyPose.FOOT_L].y))
+			flew = maxf(flew, _flat_of(p).length())
+			if i == 13:
+				off = rad_to_deg((-her.global_basis.z).angle_to(-way))
+		var in_air: bool = not p.is_on_floor()
+		p.health = p.max_health
+		out[from] = {"legs folded up": folded, "off from it (degrees)": off, "in the air": in_air, "flew": flew}
+		await _until(func() -> bool: return p.is_on_floor(), 200)
+		await _frames(30)
+	_check_all("another body: a hit in the air folds her over it and carries her off backwards, looking at where it came from", {"in the air": out.values().all(func(v: Dictionary) -> bool: return v["in the air"] and v["flew"] > 1.5),
+		"folded": out.values().all(func(v: Dictionary) -> bool: return v["legs folded up"] > 0.15), "looking at it": out.values().all(func(v: Dictionary) -> bool: return v["off from it (degrees)"] < 35.0)}, out)
+	# Forward, then back and to the right: round to that at once, and never back again on the way.
+	_put(p, OPEN + Vector3.UP * 14.0)
+	p.rotation.y = 0.0
+	var was := _set_for_now([[p, "instant_air", false], [p, "air_brake", 63.0]])   # (she flies on against your keys for a while)
+	p.velocity = Vector3(0.0, 0.0, -12.0)
+	Input.action_press("move_forward")
+	await _frames(12)
+	Input.action_release("move_forward")
+	Input.action_press("move_back")
+	Input.action_press("move_right")
+	var keys := Vector3(1.0, 0.0, 1.0).normalized()
+	var offs := []
+	var against := 0
+	for i in 40:
+		await _frames(1)
+		if p.is_on_floor():
+			break
+		against += int(_flat_of(p).dot(keys) < 0.0)
+		offs.append(rad_to_deg((-her.global_basis.z).angle_to(keys)))
+	Input.action_release("move_back")
+	Input.action_release("move_right")
+	_set_for_now(was)
+	var swings := 0.0
+	for i in range(1, offs.size()):
+		swings = maxf(swings, offs[i] - offs[i - 1])
+	_check("another body: pushed back in the air she turns round to it once, and doesn't swing on the way", offs.size() > 20 and against > 5 and offs[0] > 60.0 and offs[-1] < 15.0 and swings < 3.0, {"flew on against it (frames)": against, "off from your keys (degrees)": [offs[0], offs[mini(12, offs.size() - 1)], offs[-1]], "most back in a frame": swings})
+	await _until(func() -> bool: return p.is_on_floor(), 200)
+	await _frames(20)
+
+
+func _chain_and_edge_checks(p, her) -> void:
+	# The hook takes her along the floor: slow, she steps after it leaning back; fast, her heels dig in. (She's told what a hook would tell her: where it really has hold of something, it lifts her.)
+	var seen := {}
+	for speed: float in [3.0, 9.0]:
+		_put(p, OPEN)
+		await _frames(20)
+		var d = ThirdPersonFigure.Doing.new()
+		d.on_floor = true
+		d.pulled = true
+		d.rope = her.global_position + Vector3(0.0, 1.6, -12.0)
+		d.velocity = Vector3(0.0, 0.0, -speed)
+		root.find_child("ThirdPerson", true, false).body.set_process(false)
+		var strides := [INF, -INF]
+		for i in 90:
+			her.stand(d, 1.0 / 60.0)
+			her.reach(1.0 / 60.0)
+			if i > 40:
+				strides = [minf(strides[0], her._foot[0].z), maxf(strides[1], her._foot[0].z)]
+		seen[speed] = {"stepping": her._steps, "chest leans back": her._now[BodyPose.CHEST].x, "her foot goes": strides[1] - strides[0]}
+		root.find_child("ThirdPerson", true, false).body.set_process(true)
+		her.fresh()
+	_check_all("another body: dragged along the floor by the hook she leans back against it, steps after it slowly, and digs her heels in when it's fast", {"steps": seen[3.0]["stepping"] > 0.9 and seen[3.0]["her foot goes"] > 0.2, "digs in": seen[9.0]["stepping"] < 0.05,
+		"leans back": seen.values().all(func(v: Dictionary) -> bool: return v["chest leans back"] > 0.05)}, seen)
+	# Sliding off an edge she isn't sitting on the floor any more.
+	var board := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(6.0, 0.5, 6.0)
+	board.add_child(shape)
+	board.collision_layer = 1
+	root.add_child(board)
+	board.global_position = OPEN + Vector3.UP * 16.0
+	_put(p, OPEN + Vector3.UP * 16.4)
+	p.rotation.y = 0.0
+	await _frames(20)
+	Input.action_press("move_forward")
+	await _frames(4)
+	Input.action_press("slide")
+	var on_it := INF
+	var off_it := -INF
+	var gone := 0
+	for i in 60:
+		await _frames(1)
+		if p.slide.active() and p.is_on_floor():
+			on_it = minf(on_it, her._now[BodyPose.HIPS_AT].y)
+		elif not p.is_on_floor():
+			gone += 1
+			if gone < 40:
+				off_it = maxf(off_it, her._now[BodyPose.HIPS_AT].y)
+	Input.action_release("slide")
+	Input.action_release("move_forward")
+	board.queue_free()
+	_check("another body: slid off an edge, she lets her legs down", on_it < 0.6 and gone > 20 and off_it > on_it + 0.25, {"hips on the board": on_it, "off it": off_it, "frames off it": gone})
+	await _until(func() -> bool: return p.is_on_floor(), 200)
+	await _frames(20)
+
+
+## In water: going somewhere she lies along the way she goes, head first, her hair afloat behind her; staying, she's upright and treads.
+func _water_checks(p, her) -> void:
+	var pool = (load("res://scenes/level_kit/liquids/water.tscn") as PackedScene).instantiate()
+	root.add_child(pool)
+	pool.global_position = OPEN
+	var there: Array[Rect2] = [Rect2(-10, -30, 20, 40)]
+	pool.rects = there
+	pool.top = 6.0
+	pool.depth = 6.0
+	await _frames(4)
+	_put(p, OPEN + Vector3.UP * 4.0)
+	p.rotation.y = 0.0
+	await _frames(70)
+	var swam: bool = p.swim.swimming()
+	var up := func() -> float: return rad_to_deg((her.figure.global_basis * Basis.from_euler(Vector3.ZERO)).y.angle_to(Vector3.UP))
+	var stays: float = up.call()
+	var feet := [INF, -INF]
+	for i in 90:
+		await _frames(1)
+		feet = [minf(feet[0], her._now[BodyPose.FOOT_R].z), maxf(feet[1], her._now[BodyPose.FOOT_R].z)]
+	Input.action_press("move_forward")
+	await _frames(60)
+	var goes: float = up.call()
+	var fast: float = p.velocity.length()
+	var ends := Vector3.ZERO
+	her.hair.finish()
+	var per: int = her.hair.strands.per
+	for i in range(per - 1, her.hair._at.size(), per):
+		ends += her.hair._at[i]
+	ends = ends / (her.hair._at.size() / float(per)) - her.hair.global_position
+	Input.action_release("move_forward")
+	pool.queue_free()
+	_check_all("another body: in water she swims head first the way she goes, her hair out behind her, and treads where she stays", {"she swam": swam and fast > 3.0, "upright": stays < 25.0, "her feet tread": feet[1] - feet[0] > 0.2, "level": goes > 60.0, "hair behind her": ends.z > 0.12},
+		{"lies (degrees)": [stays, goes], "foot goes": feet[1] - feet[0], "m/s": fast, "ends of her hair from her neck": ends})
+	await _frames(20)
+
+
+## Dashing where you look, and up a wall: all of her points the way she goes.
+func _up_and_down_checks(p, third) -> void:
+	var her = third.body.him
+	var was := _set_for_now([[p.dash, "dash_where_you_look", true], [p.dash, "dash_time", 0.3]])
+	var tilts := {}
+	for look: float in [0.7, 0.0, -0.7]:
+		_put(p, Vector3(0, 9, 30))
+		p.head.rotation.x = look
+		await _frames(6)
+		Input.action_press("move_forward")
+		Input.action_press("dash")
+		var most := 0.0
+		var climbs := 0.0
+		for i in 16:
+			await _frames(1)
+			if p.is_dashing() and absf(her._now[BodyPose.TILT].x) > absf(most):
+				most = her._now[BodyPose.TILT].x
+				climbs = p.velocity.y
+		Input.action_release("dash")
+		Input.action_release("move_forward")
+		tilts[look] = [rad_to_deg(most), climbs]
+		await _until(func() -> bool: return p.is_on_floor(), 120)
+	p.head.rotation.x = 0.0
+	_set_for_now(was)
+	_check_all("another body: a dash up or down takes all of her along, a flat one leaves her level", {"up": tilts[0.7][1] > 3.0 and tilts[0.7][0] > 15.0, "down": tilts[-0.7][1] < -3.0 and tilts[-0.7][0] < -15.0, "flat": absf(tilts[0.0][0]) < 8.0},
+		{"[degrees, m/s up]": tilts})
+	was = _set_for_now([[p.wallrun, "wallrun_enabled", true], [p, "jump_height", 3.0]])
+	var on_wall := {}
+	for look: float in [0.7, 0.0]:
+		_put(p, Vector3(-34, 0.1, 22))
+		p.rotation.y = 0.35
+		p.head.rotation.x = look
+		await _frames(20)
+		Input.action_press("move_forward")
+		await _frames(6)
+		Input.action_press("jump")
+		await _frames(8)
+		Input.action_release("jump")
+		var seen := [0, 0.0, 0.0]
+		for i in 60:
+			await _frames(1)
+			if p.wallrun.active() and i > 25:
+				seen = [seen[0] + 1, rad_to_deg(her._now[BodyPose.TILT].x), p.velocity.y]
+		Input.action_release("move_forward")
+		on_wall[look] = seen
+		await _until(func() -> bool: return p.is_on_floor(), 120)
+	p.head.rotation.x = 0.0
+	p.rotation.y = 0.0
+	_set_for_now(was)
+	_check_all("another body: up a wall she runs the way she goes", {"on the wall": on_wall[0.7][0] > 5, "up it": on_wall[0.7][2] > 3.0, "she tilts back": on_wall[0.7][1] > 12.0, "along it she doesn't": on_wall[0.0][0] > 0 and absf(on_wall[0.0][1]) < 12.0},
+		{"[frames, degrees, m/s up]": on_wall})
+
+
+## Her hands can be bigger than her arms ask for: only hers, and what she holds stays in them.
+func _hand_checks(p, third) -> void:
+	var needs: Dictionary = p.looks.lab_needs()
+	var seen := {}
+	var usual: float = p.looks.hand_size
+	for size: float in [1.0, 2.0]:
+		p.looks.hand_size = size
+		_put(p, OPEN)
+		await _frames(60)
+		var her = third.body.him
+		var hand: Node3D = her._shown[0][1]
+		var grip := hand.get_node("Grip") as Node3D
+		var fore: Vector3 = her.bones.get_bone_global_pose(5).origin - her.bones.get_bone_global_pose(4).origin
+		seen[size] = {"hand": hand.basis.get_scale().x, "left": (her._shown[1][1] as Node3D).basis.get_scale().x, "off what she holds": (her.figure.global_transform * her._hand_at[0]).origin.distance_to(hand.to_global(grip.position / size)),
+			"elbow out": absf(fore.x) / fore.length()}
+	p.looks.hand_size = usual
+	await _frames(5)
+	var one: Dictionary = seen[1.0]
+	var two: Dictionary = seen[2.0]
+	_check_all("another body: her hands get as big as they're set, and what she holds stays in them", {"twice as big": absf(two["hand"] / one["hand"] - 2.0) < 0.02 and absf(two["left"] / one["left"] - 2.0) < 0.02,
+		"still in her hand": absf(two["off what she holds"] - one["off what she holds"]) < 0.02, "her elbow stays in": two["elbow out"] < 0.55, "bigger than plain now": usual > 1.2, "the setting shows only with her": needs.get("hand_size") == {"who": [1]}}, seen)
+
+
 # ---------------------------------------------------------------- the hair
 
 ## Her hair on its own, on a head that goes as `way` says (m/s at a time): how it hangs after each part.
@@ -427,7 +923,7 @@ class Head:
 
 	## `what`: "hair", or "sash" (the cloth at her hips), set as she has it.
 	func _init(home: Node, what := "hair") -> void:
-		var hers := (load("res://scenes/third_person/ash.tscn") as PackedScene).instantiate()
+		var hers := (load("res://scenes/third_person/keres.tscn") as PackedScene).instantiate()
 		hair = hers.get_node(what.capitalize())
 		hers.remove_child(hair)
 		hers.free()

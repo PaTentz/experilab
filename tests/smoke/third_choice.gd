@@ -43,6 +43,12 @@ func _into_place():
 	return third
 
 
+func _play_as(who: int, third) -> void:
+	root.get_node("Lab").set_value("Your body", "who", who)
+	await _frames(20)
+	_check("third person: from here on you're %s" % ["the hunter", "Keres"][who], (third.body.him is KeresFigure) == (who == PlayerBody.KERES))
+
+
 # ---------------------------------------------------------------- the choice
 
 func _choice_checks() -> void:
@@ -123,10 +129,13 @@ func _fight_checks() -> void:
 	var p = _p()
 	await _enemy_behind(third, p)
 	await _ring_checks(third, p)
-	await _hit_checks(third, p)
-	await _blade_checks(third, p)
-	await _dead_in_the_air(third, p)
-	await _dead_in_a_slide(third, p)
+	for who: int in [PlayerBody.HUNTER, PlayerBody.KERES]:
+		await _play_as(who, third)
+		await _hit_checks(third, p)
+		await _blade_checks(third, p)
+		await _dead_in_the_air(third, p)
+		await _dead_in_a_slide(third, p)
+	root.get_node("Lab").set_value("Your body", "who", null)
 	await _post_behind(third, p)
 	root.get_node("Settings").reset()
 	await _mode_back()

@@ -72,7 +72,7 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 		WeaponModel.hands_opacity = v
 		if is_inside_tree():
 			for n in get_tree().get_nodes_in_group(WeaponModel.IN_HANDS):
-				(n as GeometryInstance3D).transparency = 1.0 - v
+				WeaponModel.see_through(n as GeometryInstance3D)
 @export var weapon_in_front := true:      ## the weapon and the arm in your hands are drawn in front of everything, so they never sink into a wall or an enemy you stand against. Off: they go into it
 	set(v):
 		weapon_in_front = v

@@ -42,6 +42,11 @@ class Doing:
 	var broken := 0.0             ## 0..1: his guard is broken, his arm thrown out
 	var aims_at: Variant = null   ## (a gun) what it points at, in the world (Vector3)
 	var changing := 0.0           ## he changes weapons: 0..1..0, how far down the one in his hand is
+	var keys: Variant = null      ## the way your movement keys push him (flat, in the world: Vector3; zero: none held down). null: nobody told (a friend online)
+	var gains := 0.0              ## m/s more each second: how fast his speed over the floor grows
+	var strolls := 0.0            ## m/s: the speed he walks at when he isn't sprinting (Sprint Mode; 0: he runs)
+	var swims := false
+	var faces := Vector3.ZERO     ## the way he turns though he goes another way (flat, in the world; zero: he turns the way he goes)
 
 	## He does this now: "swing", "punch", "kick" (a shot).
 	func begins(what: String, cut: SwordSwing = null) -> void:
@@ -340,6 +345,16 @@ func moves_at() -> Vector3:
 	return _doing.velocity if _doing != null else Vector3.ZERO
 
 
+## The way he turns though he goes another way (Doing.faces). The hunter always runs the way he goes.
+func faces(_d: Doing) -> Vector3:
+	return Vector3.ZERO
+
+
+## The tip of his sword goes along the floor.
+func drags_blade() -> bool:
+	return _doing != null and _doing.sliding
+
+
 func flipping() -> bool:
 	return _flip_far != 0.0
 
@@ -505,7 +520,7 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 			_want = BodyPose.mix_some(_want, _pose[&"hook_throw"], 0.8, [BodyPose.CHEST])
 	if d.on_floor and not d.sliding and not d.dead and d.dash < 0.5:
 		var stands := 1.0 - smoothstep(1.0, 6.0, speed)
-		_blend(&"skid", _brake * (1.0 - smoothstep(0.10, 0.26, _braked)))
+		_brakes_in(_brake * (1.0 - smoothstep(0.10, 0.26, _braked)))
 		if _slammed < 0.6:
 			_blend(&"slam_land", (1.0 - smoothstep(0.26, 0.56, _slammed)) if stands > 0.5 else (1.0 - smoothstep(0.03, 0.18, _slammed)))
 		elif _landed < 0.5:
@@ -524,6 +539,11 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 	if _carry.aims and not d.dead:   # (a gun: his chest as that gun is carried)
 		_want[BodyPose.CHEST].y = -deg_to_rad(_carry.chest_turn)
 		_want[BodyPose.CHEST].x *= 0.55
+
+
+## How he stands as he brakes.
+func _brakes_in(k: float) -> void:
+	_blend(&"skid", k)
 
 
 ## Running: into the turns, lower the faster; his hips and knees go where he runs, his chest stays where he faces. Out of a slide, a dash or a slam, and as
@@ -799,6 +819,7 @@ func _step(now_flat: Vector3, delta: float) -> void:
 	_goes = s.velocity if _steps <= 0.0 or _fresh else _goes.lerp(s.velocity, 1.0 - exp(-TURNS_HIS_STEPS * delta))   # (you can turn right round in one frame, legs can't)
 	var flat := global_basis.orthonormalized().inverse() * _goes / size
 	flat.y = 0.0
+	flat = _steps_at(flat)
 	var runs := (s.on_floor or s.wall != 0.0) and not s.sliding and not s.lying and not s.mantle and _climbed > OVER_THE_EDGE * 0.6 and _lunges() < 0.5 and not _doing.dead and s.dash < 0.5 and now_flat.length() > 0.6 and _braked > 0.12
 	if runs and _striding <= 0.0 and not _fresh:   # (his first step is with the foot he has ahead of him)
 		var ahead := (_now[BodyPose.FOOT_R] - _now[BodyPose.FOOT_L]).dot(flat.normalized())
@@ -822,6 +843,11 @@ func _step(now_flat: Vector3, delta: float) -> void:
 	_sway = stride.swing * fast * k
 
 
+## The way and the speed his feet run at.
+func _steps_at(flat: Vector3) -> Vector3:
+	return flat
+
+
 ## Where his feet are. Into a run they come from his pose to the stride; out of it they go on from where they are, as fast as they went, and the springs of
 ## his next pose take them.
 func _put_feet(runs: bool, delta: float) -> void:
@@ -830,8 +856,8 @@ func _put_feet(runs: bool, delta: float) -> void:
 	elif _striding > 0.0:
 		_striding = 0.0
 		for i in 2:
-			_now[BodyPose.FOOT_R + i] = _foot[i]
 			_going[BodyPose.FOOT_R + i] = _foot_goes[i].limit_length(7.0)
+			_now[BodyPose.FOOT_R + i] = _foot[i] + _going[BodyPose.FOOT_R + i] * (delta if feet_go_on else 0.0)   # (this frame too, or they stand still for the blink of it)
 		_now[BodyPose.TOES] = Vector3(_toe.x, _toe.y, _now[BodyPose.TOES].z)
 	var k := smoothstep(0.0, 1.0, _striding)
 	for i in 2:
@@ -842,6 +868,11 @@ func _put_feet(runs: bool, delta: float) -> void:
 	var toes := _now[BodyPose.TOES]
 	_toe = Vector2(lerpf(toes.x, stride.toe[0], k), lerpf(toes.y, stride.toe[1], k))
 
+
+# What another body does otherwise (KeresFigure).
+var feet_go_on := false         ## as a run ends her feet go on in that very frame
+var drags_below := 0.22         ## metres over the floor: the tip of the sword still sparks
+var swims_free := false         ## in water she has no floor under her, also right over the bottom
 
 var _striding := 0.0            ## 0..1: his feet are the stride's
 const TURNS_HIS_STEPS := 15.0   ## 1/s: how quickly his steps go another way

@@ -33,6 +33,7 @@ const TRUNK := Vector3(0.150, 0.0, 0.135)          ## half as wide and half as d
 const SHOULDERS := 0.065   ## ...and how much wider her shoulders
 
 var size := 1.0            ## how big she is
+var afloat := 0.0          ## 0..1: she's really in water: it has no weight at all and floats out behind her
 var floor_at := -INF       ## how high the floor under her feet is, in the world (-INF: she's in the air)
 
 var _at := PackedVector3Array()      ## where every point is, in the world
@@ -48,6 +49,7 @@ var _speed := Vector3.ZERO    ## how fast she went last frame
 var _task := -1               ## the work on it that is going on (-1: none)
 var _size := 1.0              ## (what it goes by, while size and floor_at may change)
 var _floor := -INF
+var _afloat := 0.0
 
 
 func _ready() -> void:
@@ -86,6 +88,7 @@ func flow(from: Transform3D, trunk: Transform3D, delta: float, at_once: bool) ->
 	finish()
 	_size = size
 	_floor = floor_at
+	_afloat = afloat
 	global_transform = Transform3D(Basis.IDENTITY, from.origin)
 	_task = WorkerThreadPool.add_task(_works.bind(from, trunk, delta, at_once), true, "her hair")
 
@@ -133,7 +136,8 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var holds := strands.holds
 	var per := strands.per
 	var fast := speed.length()
-	var felt := -speed / maxf(fast, 0.001) * stream * (1.0 - exp(-fast / maxf(stream, 0.01)))
+	var drawn := stream * (1.0 + 0.5 * _afloat)
+	var felt := -speed / maxf(fast, 0.001) * drawn * (1.0 - exp(-fast / maxf(drawn, 0.01)))
 	if felt.y > 0.0:
 		felt.y *= FALLING   # (falling: it lifts and spreads, it doesn't stand on end)
 	_felt = _felt.lerp(felt, 1.0 - exp(-7.0 * delta))
@@ -143,7 +147,7 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var upward := across.cross(_felt).normalized() if _felt.length() > 0.2 else from.basis.z.normalized()
 	var head_in := from.affine_inverse()
 	var trunk_in := trunk.affine_inverse()
-	var down := Vector3.DOWN * sinks * delta
+	var down := Vector3.DOWN * sinks * (1.0 - _afloat) * delta
 	var straight := 1.0 - exp(-5.0 * delta)
 	var takes_on := 1.0 - exp(-TAKES_ON * delta)
 	var floor_here := _floor + 0.02
@@ -154,7 +158,7 @@ func _move(from: Transform3D, trunk: Transform3D, speed: Vector3, delta: float) 
 	var level := Vector3(across_her.x, 0.0, across_her.z)
 	var up := from.basis.y.normalized().y
 	var hangs := smoothstep(LEVEL.x, LEVEL.y, level.length()) * smoothstep(BOWED.x, BOWED.y, up) * (1.0 - smoothstep(BOWED.z, BOWED.w, up)) if lies_on_her else 0.0
-	hangs *= 1.0 - rises   # (falling it streams up past her, however she leans)
+	hangs *= (1.0 - rises) * (1.0 - _afloat)   # (falling it streams up past her, however she leans)
 	level = level.normalized()
 	var straight_down := Basis(level, Vector3.UP, level.cross(Vector3.UP)) * from.basis.get_scale().x if hangs > 0.0 else from.basis
 	var most_up := speed.y + lerpf(LIFTS.x, LIFTS.y, minf(rises * 3.0, 1.0))

@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/body/arm_right.tscn" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/upper_arm_r.res" id="upper"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/forearm_r.res" id="fore"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_round_r.res" id="round"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_gun_r.res" id="gun"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_open_r.res" id="open"]
+
+[node name="KeresArmRight" instance=ExtResource("1")]
+editor_description = "Keres's right arm as you see it yourself: the hunter's joints, her own armour and hands."
+hand_size = 1.7
+
+[node name="Upper" parent="." index="0"]
+mesh = ExtResource("upper")
+
+[node name="Fore" parent="." index="1"]
+mesh = ExtResource("fore")
+
+[node name="Round" parent="Hands" index="0"]
+mesh = ExtResource("round")
+
+[node name="Grip" parent="Hands/Round" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0222)
+
+[node name="Gun" parent="Hands" index="1"]
+mesh = ExtResource("gun")
+
+[node name="Grip" parent="Hands/Gun" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0257)
+
+[node name="Open" parent="Hands" index="2"]
+mesh = ExtResource("open")
+
+[node name="Grip" parent="Hands/Open" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0222)

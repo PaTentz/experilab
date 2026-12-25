@@ -1,10 +1,20 @@
 class_name PlayerBody
 extends Node3D
-## What you see of yourself (scenes/player/body/player_body.tscn, on the Player): the arm that holds your weapon, the
+## Who you are, and what you see of yourself (scenes/player/body/player_body.tscn, on the Player): the arm that holds your weapon, the
 ## left one that punches and holds the hook, your legs. Looks only: it goes where the weapons, the fist and the hook
 ## already are, after they moved (docs/design/player_body.md). A weapon is held where its scene has a HandHold named "Hand";
 ## one without it has no arm.
 
+signal became   ## you play another one now (`who`)
+
+@export_enum("The hunter", "Keres") var who := KERES:   ## who you play: Keres, or the hunter. Your own arms and, in third person, all of you: how they look and move. What you can do is the same
+	set(v):
+		var was := who
+		who = clampi(v, 0, ARMS.size() - 1)
+		if who != was and is_node_ready():
+			_become()
+			became.emit()
+@export_range(0.5, 2.5, 0.05) var hand_size := 1.7   ## (Keres) how big her hands are next to her arms. More = like a cartoon: you see from far what they do, but what she holds looks smaller in them
 @export var arms := true   ## you see your own arms: one holds your weapon, the left one punches and holds the hook's launcher. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
 @export var legs := false   ## you see your own boots and shins when you look down
 @export var legs_in_slide := false   ## your boots are out in front of you while you slide
@@ -12,13 +22,17 @@ extends Node3D
 var lab_section := "Your body"   ## its section in the Lab (F1)
 var lab_tab := "Camera & controls"   ## the Lab tab that section sits in
 
+const HUNTER := 0
+const KERES := 1
+const ARMS: Array[String] = ["res://scenes/player/body/arms_hunter.tscn", "res://scenes/player/body/arms_keres.tscn"]   ## (as `who` counts them; the scene has hers already)
 const PUNCH_SIZE := 1.9   ## how big the fist is next to the old block's own growing (1 to 1.4)
 
 @onready var player: Player = get_parent() as Player
-@onready var weapon_arm: BodyArm = $WeaponArm
-@onready var punch_arm: BodyArm = $PunchArm
-@onready var hook_arm: BodyArm = $HookArm
 @onready var lower: BodyLegs = $Legs
+
+var weapon_arm: BodyArm
+var punch_arm: BodyArm
+var hook_arm: BodyArm
 
 
 func _init() -> void:
@@ -29,12 +43,44 @@ func _init() -> void:
 	top_level = true   # (like the camera: hanging from the player, the smoothing between his steps moved the arms a second time, and they shook)
 
 
+func _ready() -> void:
+	_take($Arms)
+	if who != KERES:
+		_become()
+
+
+## (Lab) Her hands are the ones that can be bigger. The legs are the hunter's: she has none here.
+func lab_needs() -> Dictionary:
+	return {"hand_size": {"who": [KERES]}, "legs": {"who": [HUNTER]}, "legs_in_slide": {"who": [HUNTER]}}
+
+
+## The arms of the one you play now, in the place of the ones before.
+func _become() -> void:
+	var old := $Arms
+	remove_child(old)
+	old.queue_free()
+	var new := (BackgroundReader.here(ARMS[who]) as PackedScene).instantiate()
+	new.name = "Arms"
+	add_child(new)
+	move_child(new, 0)
+	_take(new)
+
+
+func _take(set_of_arms: Node) -> void:
+	weapon_arm = set_of_arms.get_node("WeaponArm")
+	punch_arm = set_of_arms.get_node("PunchArm")
+	hook_arm = set_of_arms.get_node("HookArm")
+
+
 func _process(delta: float) -> void:
 	if player == null or player.camera == null or player.fist == null:
 		return
 	if get_tree().paused:
 		delta = 0.0
 	global_transform = player.camera.global_transform
+	if who == KERES:
+		for arm: BodyArm in [weapon_arm, punch_arm, hook_arm]:
+			arm.hand_size = hand_size
 	_hold_weapon(delta)
 	_punch(delta)
 	_hold_hook(delta)
@@ -89,7 +135,7 @@ func _punch(delta: float) -> void:
 func _legs(delta: float) -> void:
 	var low := rad_to_deg(player.camera.global_rotation.x) - player.camera.fov * 0.5   # (how far down the bottom of your view looks)
 	var out := player.sliding and legs_in_slide
-	if not (out or (legs and low < -50.0 and not player.sliding) or (legs and player.sliding and low < -70.0)) or player.crawling:
+	if not (out or (legs and low < -50.0 and not player.sliding) or (legs and player.sliding and low < -70.0)) or player.crawling or who != HUNTER:
 		lower.away()
 		return
 	lower.follow(player, delta)

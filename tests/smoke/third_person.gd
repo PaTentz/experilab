@@ -33,6 +33,13 @@ func _press_f5() -> void:
 	await _frames(3)
 
 
+## The hunter: these are his moves (hers: second_body.gd).
+func _as_him(third) -> void:
+	root.get_node("Lab").set_value("Your body", "who", PlayerBody.HUNTER)
+	await _frames(20)
+	_check("third person: these are the hunter's own checks", third.body.him != null and third.body.him.get_script().resource_path.get_file() == "third_person_figure.gd")
+
+
 ## What your first-person hands are drawn with: thing -> [layer, shadow].
 func _hands(p) -> Dictionary:
 	var out := {}
@@ -206,6 +213,7 @@ func _body_checks() -> void:
 		_check("third person: he is there", false)
 		await _mode_back()
 		return
+	await _as_him(third)
 	var p = _p()
 	p.buttons.always_read = true   # (no mouse is caught in a test)
 	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
@@ -231,7 +239,37 @@ func _body_checks() -> void:
 	for i in 2:
 		short = maxf(short, third.body.him.falls_short[i])
 	_check("third person: his hands reach what they hold", short < 0.03, short)
+	await _wades_checks(third.body, p)
+	root.get_node("Lab").set_value("Your body", "who", PlayerBody.KERES)
+	await _frames(20)
+	await _past_him_checks(third.body, p, "third person, Keres")
+	root.get_node("Lab").set_value("Your body", "who", null)
 	await _mode_back()
+
+
+## In water so shallow that he swims with his feet on the bottom: he stands and runs there, as on any floor.
+func _wades_checks(body, p) -> void:
+	var pool = (load("res://scenes/level_kit/liquids/water.tscn") as PackedScene).instantiate()
+	root.add_child(pool)
+	pool.global_position = Vector3(0, 0, 40)
+	var there: Array[Rect2] = [Rect2(-10, -30, 20, 40)]
+	pool.rects = there
+	pool.top = 1.33
+	pool.depth = 1.33
+	await _frames(4)
+	_put(p, Vector3(0, 0.05, 40))
+	p.rotation.y = 0.0
+	await _frames(60)
+	var both := 0
+	var stands := 0
+	for i in 30:
+		await _frames(1)
+		if p.swim.swimming() and p.is_on_floor():
+			both += 1
+			stands += int(body._state.on_floor)
+	pool.queue_free()
+	await _frames(20)
+	_check_all("third person: swimming with his feet on the bottom he stands on it", {"he did": both > 10, "he stands": stands == both}, {"frames": [both, stands]})
 
 
 ## Running at your own speed, the foot that is down stays where it is. Returns how far a hand fell short of what it holds.
@@ -280,7 +318,7 @@ func _cut_checks(body, p) -> void:
 
 
 ## Three cuts in a row, running: on its way back to his side the blade goes round him, not through him.
-func _past_him_checks(body, p) -> void:
+func _past_him_checks(body, p, me := "third person") -> void:
 	_put(p, Vector3(2, 0.1, 44))
 	await _frames(20)
 	Input.action_press("move_forward")
@@ -310,7 +348,7 @@ func _past_him_checks(body, p) -> void:
 	Input.action_release("fire")
 	Input.action_release("move_forward")
 	await _frames(30)
-	_check_all("third person: after a cut the blade goes round him, not through him", {"he cut": made.size() >= 3, "it came back": back > 10, "round him": nearest > 0.09},
+	_check_all(me + ": after a cut the blade goes round the body, not through it", {"he cut": made.size() >= 3, "it came back": back > 10, "round him": nearest > 0.09},
 		{"different cuts": made.size(), "metres from his spine at least": nearest})
 
 

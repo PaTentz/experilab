@@ -1112,6 +1112,8 @@ func _transparency_checks(player) -> void:
 	lab.set_value("Pistol shots", "flash_opacity", null)
 	lab.set_value("Pistol shots", "hit_opacity", null)
 	lab.set_value("FX", "weapon_opacity", 0.3)
+	var plates: Array = player.looks.get_node("Arms").find_children("*", "MeshInstance3D", true, false)
+	_check("fades: Weapon Opacity: you see through Keres's arms without the glowing inside of her plates showing", player.looks.who == PlayerBody.KERES and plates.size() > 10 and plates.all(func(m: Node) -> bool: return is_equal_approx(m.transparency, 0.7) and is_equal_approx(m.get_instance_shader_parameter(&"fading"), 0.7)), plates.size())
 	var hands: Array = get_nodes_in_group("in_your_hands")
 	var fit: bool = hands.all(func(g) -> bool: return absf(g.transparency - 0.7) < 0.01)
 	lab.set_value("FX", "weapon_opacity", null)
@@ -1517,6 +1519,17 @@ func _glint_time_checks(player, at: Vector3) -> void:
 
 ## Your own arms and legs (PlayerBody): the hand is on what it holds, each shows only when it should, and off is the old look.
 func _your_body_checks(player) -> void:
+	await _who_checks(player)
+	for who: int in [PlayerBody.KERES, PlayerBody.HUNTER]:
+		root.get_node("Lab").set_value("Your body", "who", who)
+		await _frames(5)
+		await _arm_checks(player, "your body, %s" % ["the hunter", "Keres"][who])
+	await _leg_checks(player)
+	root.get_node("Lab").set_value("Your body", "who", null)
+	await _frames(5)
+
+
+func _arm_checks(player, me: String) -> void:
 	var W2 = load("res://scripts/weapons/weapons.gd")
 	var body = player.get_node("Body")
 	var off_by := func(arm, hold: Node3D, squeeze: float) -> float:   # (how far the hand is from the grip, on the screen's own scale)
@@ -1542,7 +1555,7 @@ func _your_body_checks(player) -> void:
 		body._process(0.016)
 		var by = player.held_handler()
 		held[id] = [body.weapon_arm.visible, off_by.call(body.weapon_arm, by.hand_hold(), by.view_squeeze())]
-	_check("your body: his hand is on the pistol's and the sword's grip", held.values().all(func(h: Array) -> bool: return h[0] and h[1] < 0.02), held)
+	_check(me + ": his hand is on the pistol's and the sword's grip", held.values().all(func(h: Array) -> bool: return h[0] and h[1] < 0.02), held)
 	# Hand Grip: only the hand turns round, the sword stays where it is.
 	var wrists := {"held": wrist.call(body.weapon_arm, false), "held before": wrist.call(body.weapon_arm, true)}
 	var sw = player.sword
@@ -1555,7 +1568,7 @@ func _your_body_checks(player) -> void:
 		var hand: Node3D = body.weapon_arm.hands.get_node("Round")
 		grips[g] = [snappedf(hand.global_basis.x.normalized().dot(sw.view.pivot.global_basis.y.normalized()), 0.01), off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), sw.view.pivot.transform]
 	sw.st.hand_grip = kept
-	_check("your body: Hand Grip reverse (how it starts) has the thumb at the handle's end, normal has it by the blade; the sword doesn't move",
+	_check(me + ": Hand Grip reverse (how it starts) has the thumb at the handle's end, normal has it by the blade; the sword doesn't move",
 		kept == 1 and grips[0][0] > 0.95 and grips[1][0] < -0.95 and grips[0][1] < 0.02 and grips[1][1] < 0.02 and grips[0][2] == grips[1][2], grips)
 	# Guard Animation, spin: the blade goes round clockwise, the hand lets go of it and catches it across the view (where the other guard holds it), thumb by the blade.
 	var kept_look: int = sw.st.guard_look
@@ -1584,7 +1597,7 @@ func _your_body_checks(player) -> void:
 		body._process(0.016)
 		spun[part] = [snappedf(spun["round"], 0.01), spun["open"], thumb.call(), snappedf(sw.view.pivot.basis.y.normalized().x, 0.01), snappedf(off_by.call(body.weapon_arm, sw.hand_hold(), 1.0), 0.001)]
 		sw.force_guard = false
-	_check("your body: Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and lets go again on the way back",
+	_check(me + ": Guard Animation spin: the guard is up at once, the blade turns clockwise, the hand lets go, catches it lying across with the thumb by the blade, and lets go again on the way back",
 		kept_look == 0 and spun["up at once"] and spun["back"] > -0.1 and spun["up"][0] > 2.5 and spun["up"][1] > 0 and spun["up"][2] > 0.95 and spun["up"][3] < -0.9 and spun["up"][4] < 0.02
 		and absf(spun["down"][0]) < 0.4 and spun["down"][1] > spun["up"][1] and spun["down"][2] < -0.95 and spun["down"][4] < 0.02, spun)
 	# Letting go of the guard is the way up, backwards (the user, 2026-12-22: "it should be somehow, the way it came to the guard backwards. isnt that simpler?").
@@ -1610,7 +1623,7 @@ func _your_body_checks(player) -> void:
 			if sw.view.spin.turning() and (sw.view.spin._k > 0.6 if go else sw.view.spin._k < 0.3):
 				break
 		turned_at.append(snappedf(sw.view.spin._k, 0.01))
-	_check("your body: Guard Animation spin: letting go of the guard is the same way backwards; let go half way, it turns back from there without a jump",
+	_check(me + ": Guard Animation spin: letting go of the guard is the same way backwards; let go half way, it turns back from there without a jump",
 		ways["up"].size() > 3 and ways["down"].size() > 3 and apart < 25.0 and jump < 0.35 and turned_at[0] < 1.0 and turned_at[1] > 0.0, [ways["up"].size(), ways["down"].size(), apart, jump, turned_at])
 	sw.force_guard = false
 	await _frames(40)
@@ -1641,12 +1654,12 @@ func _your_body_checks(player) -> void:
 			sw.force_guard = false
 			sw.guard.reset()
 			await _frames(30)
-	_check("your body: a perfect guard, a broken guard and a dive don't roll the blade in his fist (they rolled it 280 to 980 degrees)",
+	_check(me + ": a perfect guard, a broken guard and a dive don't roll the blade in his fist (they rolled it 280 to 980 degrees)",
 		rolled.values().all(func(r: Array) -> bool: return r[0] and r[1] < 90.0), rolled)
 	sw.st.guard_look = kept_look
 	sw.view._place_hand()
 	body._process(0.016)
-	_check("your body: Guard Animation back to turn: the hand sits where it always did", sw.hand_hold().transform == sw.view._hand_home and sw.hand_hold().pose == &"round" and sw.hand_hold().reverse, sw.hand_hold().transform)
+	_check(me + ": Guard Animation back to turn: the hand sits where it always did", sw.hand_hold().transform == sw.view._hand_home and sw.hand_hold().pose == &"round" and sw.hand_hold().reverse, sw.hand_hold().transform)
 	# In a cut it stays on the handle, wherever the sword goes.
 	player.sword.slash()
 	var worst := 0.0
@@ -1660,7 +1673,7 @@ func _your_body_checks(player) -> void:
 			worst = maxf(worst, off_by.call(body.weapon_arm, player.sword.hand_hold(), player.sword.view_squeeze()))
 			wrists["cut"] = maxf(wrists.get("cut", 0.0), wrist.call(body.weapon_arm, false))
 		moved = maxf(moved, from.distance_to(body.global_transform.affine_inverse() * player.sword.hand_hold().global_position))
-	_check("your body: in a cut the hand stays on the handle", moved > 0.1 and worst < 0.02, [moved, worst])
+	_check(me + ": in a cut the hand stays on the handle", moved > 0.1 and worst < 0.02, [moved, worst])
 	await _frames(40)
 	# The left arm: only for a punch and the hook.
 	body._process(0.016)
@@ -1670,7 +1683,7 @@ func _your_body_checks(player) -> void:
 	await _frames(4)
 	body._process(0.016)
 	wrists["punch"] = wrist.call(body.punch_arm, false)
-	_check("your body: his wrists never bend further than a wrist goes: the sword held, in a cut, the punch",
+	_check(me + ": his wrists never bend further than a wrist goes: the sword held, in a cut, the punch",
 		wrists["held before"] > 1.2 and [wrists["held"], wrists["cut"], wrists["punch"]].max() < 1.02, wrists)
 	var fist := [body.punch_arm.visible, body.punch_arm.hands.get_node("Fist").visible, melee._arm.visible, melee._fist.mesh == null]
 	body.arms = false
@@ -1680,8 +1693,13 @@ func _your_body_checks(player) -> void:
 	body.arms = true
 	await _frames(50)
 	body._process(0.016)
-	_check("your body: the left arm is there only for the punch; Arms off: the plain block arm and no arm on the sword",
+	_check(me + ": the left arm is there only for the punch; Arms off: the plain block arm and no arm on the sword",
 		before == [false, false, false] and fist == [true, true, false, true] and plain == [false, false, true, true] and not body.punch_arm.visible, [before, fist, plain])
+
+
+## Your legs (the hunter's: Keres has none here).
+func _leg_checks(player) -> void:
+	var body = player.get_node("Body")
 	# The legs: looking down, and in a slide; each with its own switch.
 	var legs := func(pitch: float, sliding: bool) -> bool:
 		var was: bool = player.sliding
@@ -1795,6 +1813,65 @@ func _your_body_checks(player) -> void:
 	_check("your body: only a look, nothing solid", body.find_children("*", "CollisionObject3D", true, false).is_empty() and body.find_children("*", "CollisionShape3D", true, false).is_empty())
 	body.legs = start[0]
 	body.legs_in_slide = start[1]
+
+
+## Who you play (Lab > Camera & controls > Your body > Who): your own arms are theirs, at once, and nothing of the other one stays.
+func _who_checks(player) -> void:
+	var lab = root.get_node("Lab")
+	var body: PlayerBody = player.looks
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	await _frames(20)
+	var worn := func() -> Array:   # (the folder of everything your arms are made of)
+		var out := {}
+		for m: Node in body.get_node("Arms").find_children("*", "MeshInstance3D", true, false):
+			if (m as MeshInstance3D).mesh != null:
+				out[(m as MeshInstance3D).mesh.resource_path.get_base_dir().get_file()] = true
+		return out.keys()
+	var starts: int = body.who
+	var first: Array = worn.call()
+	var told := [0]
+	var tell := func() -> void: told[0] += 1
+	body.became.connect(tell)
+	var seen := {}
+	for who: int in [PlayerBody.HUNTER, PlayerBody.HUNTER, PlayerBody.KERES]:
+		lab.set_value("Your body", "who", who)
+		await process_frame
+		await process_frame
+		seen[who] = [worn.call(), body.weapon_arm.visible, body.get_children().filter(func(c: Node) -> bool: return c.has_node("WeaponArm")).size()]
+	body.became.disconnect(tell)
+	_check_all("your body: you're Keres from the start; the hunter in the Lab, and your arms are his at once, and hers again", {"Keres first": starts == PlayerBody.KERES and first == ["keres"],
+		"all his": seen[PlayerBody.HUNTER][0] == ["player"], "all hers": seen[PlayerBody.KERES][0] == ["keres"], "never without an arm": seen.values().all(func(s: Array) -> bool: return s[1]), "one pair": seen.values().all(func(s: Array) -> bool: return s[2] == 1),
+		"told once each time": told[0] == 2}, {"first": first, "seen": seen, "told": told})
+	# What you hold is drawn in front of the world: a hand that isn't would be under the handle it closes round.
+	var behind: Array = body.get_node("Arms").find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool:
+		return not m.is_in_group(WeaponModel.IN_FRONT) or not m.get_property_list().any(func(p: Dictionary) -> bool: return p.name == "instance_shader_parameters/in_front") or m.get_instance_shader_parameter(&"in_front") != WeaponModel.FRONT)   # (it's only listed when what it wears knows it)
+	_check("your body: every piece of her arms is drawn in front of the world like what she holds, so her fingers lie over the handle", behind.is_empty(), behind)
+	# Hand Size: her hand only, and it stays on the handle.
+	var usual: float = body.hand_size
+	var sizes := {}
+	for size: float in [1.0, 2.0]:
+		body.hand_size = size
+		body._process(0.016)
+		var hand: Node3D = body.weapon_arm.hands.get_node("Round")
+		sizes[size] = [hand.basis.get_scale().x, body.weapon_arm.fore.basis.get_scale().x, (hand.get_node("Grip") as Node3D).global_position.distance_to(player.sword.hand_hold().global_position)]
+	body.hand_size = usual
+	var needs: Dictionary = body.lab_needs()
+	_check_all("your body: Hand Size makes her hands bigger, not her arms, and they stay on what they hold; it shows only with her, the legs only with him", {"twice as big": absf(sizes[2.0][0] / sizes[1.0][0] - 2.0) < 0.01, "her arm the same": is_equal_approx(sizes[2.0][1], sizes[1.0][1]),
+		"on the handle": maxf(sizes[1.0][2], sizes[2.0][2]) < 0.02, "with her": needs.get("hand_size") == {"who": [PlayerBody.KERES]}, "with him": needs.get("legs") == {"who": [PlayerBody.HUNTER]} and needs.get("legs_in_slide") == {"who": [PlayerBody.HUNTER]}}, sizes)
+	# She has no legs here, even with his switched on.
+	body.legs = true
+	player.head.rotation.x = -1.3
+	await _frames(3)
+	body._process(0.016)
+	var hers: bool = body.lower.visible
+	lab.set_value("Your body", "who", PlayerBody.HUNTER)
+	await _frames(3)
+	body._process(0.016)
+	_check("your body: legs switched on for him don't show on her", not hers and body.lower.visible, [hers, body.lower.visible])
+	body.legs = false
+	player.head.rotation.x = 0.0
+	lab.set_value("Your body", "who", null)
+	await _frames(5)
 
 
 ## How fast the view widens, comes back and kicks (Camera/FOV): each time does only its own part, and a kick goes as far however long it takes.

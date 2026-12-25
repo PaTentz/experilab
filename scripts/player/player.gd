@@ -135,6 +135,7 @@ var lab_fight := true
 @onready var threat: ThreatReader = $ThreatReader   ## reads your attacks for enemies that try to dodge them
 @onready var items: Items = $Items   ## your belts (X drinks a heal; G throws a throwable, none yet)
 @onready var loadout: Loadout = $Loadout   ## what you carry and how you switch (keys, mouse wheel, the ring)
+@onready var looks: PlayerBody = $Body   ## who you play (Keres, the hunter) and what you see of yourself
 @onready var ammo: Ammo = $Ammo   ## ammo beyond the magazine (a Lab switch: magazines only, own reserve, shared pool)
 @onready var move_feel: MoveFeel = $MoveFeel   ## how your moves feel (shakes, view kicks, speed, wind)
 @onready var fight_feel: FightFeel = $FightFeel   ## how hitting, killing and getting hit feel

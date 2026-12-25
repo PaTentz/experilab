@@ -31,7 +31,7 @@ A place has the look when its file in `resources/modes/` names what is painted f
 - `look`: the painted material it wears instead
 
 What isn't in the list still gets pixels by itself: a plain colour gets a few shades of it, a picture gets fewer pixels, a ribbon of light gets hard edges. So a place can start
-with a short list: its walls and its floor. `resources/pixels/hands.tres`, your arms and weapons, comes along everywhere.
+with a short list: its walls and its floor. `resources/pixels/hands.tres`, the hunter's arms and your weapons, comes along everywhere (Keres's arms aren't painted: `docs/design/second_body_talk.md`).
 
 ## Change what is painted
 

@@ -1,9 +1,9 @@
 shader_type spatial;
-// Ash's hair, drawn as a comic: every lock is a stroke of the brush that lies flat to you however it flies, with a thin ink line where it ends, a few big flat
+// Keres's hair, drawn as a comic: every lock is a stroke of the brush that lies flat to you however it flies, with a thin ink line where it ends, a few big flat
 // shadows, and one black line round all of it. Nothing casts a shadow on it (that would be noise on hair); her own light falls on it as one big form.
 render_mode cull_disabled, ambient_light_disabled, shadows_disabled;
 #include "res://assets/shaders/third_person/strands.gdshaderinc"
-#include "res://assets/shaders/third_person/ash_paint.gdshaderinc"
+#include "res://assets/shaders/third_person/keres_paint.gdshaderinc"
 uniform vec3 deep : source_color = vec3(0.17, 0.145, 0.195);   // between the tails, under everything
 uniform vec3 shade : source_color = vec3(0.36, 0.325, 0.40);   // the shadows on it, and the inside of it
 uniform vec3 pale : source_color = vec3(0.74, 0.715, 0.765);     // its own colour

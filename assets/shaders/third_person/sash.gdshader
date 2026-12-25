@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
-#include "res://assets/shaders/third_person/ash_paint.gdshaderinc"
+#include "res://assets/shaders/third_person/keres_paint.gdshaderinc"
 #include "res://assets/shaders/third_person/strands.gdshaderinc"
 // Torn black cloth, drawn: a few flat folds with an ink line in each, dark wine inside, and an end torn into long points.
 uniform vec3 outside : source_color = vec3(0.135, 0.124, 0.160);

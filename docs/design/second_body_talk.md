@@ -1,6 +1,6 @@
-# A second body to play: Ash (a trial)
+# Keres, the main character
 
-An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a working name.
+She began as an experiment ("just to experiment"). Since 2026-12-25 she is who you play; the hunter (`player_body.md`) can be picked instead. For now on the branch `claude/third-person-fb853b` only.
 
 ## The user's words
 
@@ -21,6 +21,11 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - 2026-12-25, after she stood up straight, the boots not on her yet: "her arms still look like gorilla pose, and where are the boots?"
 - 2026-12-25: "i would like her hands to be bigger (the hands only, not the whole arm). in my mind i am trying to make her appear more "cartoony" in a way, and i think that would fit. what do you think?"
 - 2026-12-25: "i have to remind you that some "types" of movements dont "exist now, because of the current settings, but that doesnt mean they shouldnt have relevant animation if needed (like for example, ground deccel, or stuff like that?)"
+- 2026-12-25 (Claude had been calling her Ash): "SHES NOT ASH, SHE'S KERES"
+- 2026-12-25: "also i see you are always checking her with her HOLDING the weapons, YOU HAVENT checked without her holding anything"
+- 2026-12-25: "also dude, check please how the fuck she holds stuff,because i thought i saw some bullshit......."
+- 2026-12-25: "you can also use the slow motion if it helps with pictures sometimes ;)"
+- 2026-12-25: "(oh now that you mentioned the other guy, i want KERES to be the main character, not the hunter)"
 
 ## What follows from them (mine)
 
@@ -34,14 +39,15 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 
 ## Where she is
 
-- Lab (F1) > Camera & controls > Third person > Him > Who: "Ash". You see her in third person (F5). She fights exactly as he does: same speed, same reach, a cut hits in the same moment.
-- `scenes/third_person/ash.tscn`: her body on the hunter's bones. Its settings in Godot: how lively she is (0 = stiff as a doll), whether she turns right round after a combo, whether she plays with the sword when left standing, and for hair and cloth how heavy and how loose they are.
-- Her colours: `assets/materials/ash/body.tres`, `hair.tres`, `sash.tres`; what a dash leaves behind: `ghost.tres`, `ghost_hair.tres`, `ghost_sash.tres`.
-- Her poses, one file each: `resources/third_person/ash/poses/`.
+- She is who you start as. Lab (F1) > Camera & controls > Your body > Who: Keres / The hunter. In first person you see her arms, in third person (F5) all of her. She fights exactly as he does: same speed, same reach, a cut hits in the same moment.
+- Her arms in first person: `scenes/player/body/arms_keres.tscn` (his: `arms_hunter.tscn`), on the same joints as his, with her own armour and hands. She has no legs there; the two legs settings show only with the hunter.
+- `scenes/third_person/keres.tscn`: her body on the hunter's bones. Its settings in Godot: how lively she is (0 = stiff as a doll), whether she turns right round after a combo, whether she plays with the sword when left standing, and for hair and cloth how heavy and how loose they are.
+- Her colours: `assets/materials/keres/body.tres`, `hair.tres`, `sash.tres`; what a dash leaves behind: `ghost.tres`, `ghost_hair.tres`, `ghost_sash.tres`.
+- Her poses, one file each: `resources/third_person/keres/poses/`.
 
 ## How she's made (mine)
 
-- `tools/bodies/ash/`: her parts are sculpted by scripts (`trunk.js`, `head.js`, `arms.js`, `hands.js`, `legs.js`), laid flat, and then drawn on: ink, flat paint, pale edges. `bash tools/bodies/ash/ash.sh` makes her anew (about 2 minutes), `bash tools/bodies/ash/ash.sh <folder>` only into a folder, to look at with `photo.gd`. Hair and cloth: `hair.js`, `sash.js`, `bash tools/bodies/ash/hair.sh <folder> hair` (or `sash`: only that one; straight into the game).
+- `tools/bodies/keres/`: her parts are sculpted by scripts (`trunk.js`, `head.js`, `arms.js`, `hands.js`, `legs.js`), laid flat, and then drawn on: ink, flat paint, pale edges. `bash tools/bodies/keres/keres.sh` makes her anew (about 2 minutes), `bash tools/bodies/keres/keres.sh <folder>` only into a folder, to look at with `photo.gd`. Hair and cloth: `hair.js`, `sash.js`, `bash tools/bodies/keres/hair.sh <folder> hair` (or `sash`: only that one; straight into the game).
 - Hair and cloth: 23 and 5 strands of points that drag each other along as in thick water (`scripts/third_person/flowing_strands.gd`); the graphics card draws the locks along them.
 - How the look got here: the first body was a black box of small plates ("looks like a robot"). What helped: few big shapes instead of many small ones, pale thighs and arms against black, a narrow waist under a folded chest plate, one big shield at each hip, pale lines only on edges that catch light, hair to one side so her back and neck show.
 - What was hard: in a jump gravity slowed her but not her hair, so it stood up over her head like a mop. Now both slow together, and on her way up it never rises past her faster than 0.7 m/s; only in a real fall it streams up (2.6 m/s).
@@ -58,3 +64,38 @@ An experiment, on the branch `claude/third-person-fb853b` only. "Ash" is a worki
 - Standing she was low, knees out, elbows out ("a gorilla pose"). Now she stands tall: legs nearly straight, feet close, shoulders back, both arms hanging long and close to her; running, the free arm swings at her side and the sword arm trails low behind her. Setting off she doesn't duck to the floor any more.
 - Her thin pointed feet are gone. She wears heavy machine boots after the drawing: a big round steel toe cap, a thick sole on blocks, an own heel block with two bolts, a strap with a square buckle, a roller and a gear at the ankle, a plated shaft with a round disc on its outside, a spring behind that presses together as her foot bends. Left out: the oval window, the small screws, the pin on top.
 - Her shins and forearms are thick torn black shards with light in a few gaps, closer to the first picture; before they were smooth and thin.
+
+## Bigger hands, and moves for settings that are off now (2026-12-25, mine)
+
+- Her hands are 1.7 times as big as her arms ask for (tried 1, 1.5, 1.8 and 2.1: at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person; it only shows with Keres. Only the hands grow, from the wrist.
+- What was missing for settings that are off or different now, turned on one by one and looked at. The hunter has none of these: he goes on as he was.
+  - Instant Ground off, a slow Ground Decel: let go of the keys she turns side on, front boot dug in, the sword's tip dragging sparks behind her, till she stands. Before, she ran on the spot.
+  - Turning right round with a slow Ground Accel: she whips round at once, slides on backwards low with a hand on the floor, and shoots off out of it.
+  - A slow Ground Accel: she leans into it, low, till she has her speed.
+  - Slow enough to walk (Run Speed, Sprint Mode, aiming, a raised guard): a walk of her own, tall and from the hips.
+  - Instant Air off: pushing back against her flight she turns round in it. Turning in the air she leans into the turn (with today's settings too).
+  - Dash Where You Look: all of her points up or down along the dash. A slam that keeps its speed ahead: feet first. Up or down a wall she runs the way she goes.
+  - Thrown by a hit with a soft stop: she skids till she has caught herself, facing where she looked. Hit in the air she is flung: arms and legs trail, then she gathers herself.
+  - Hold To Hang: hanging on the hook she swings a little and her legs drift. Pulled along the floor by the hook with a slow Ground Decel, she is dragged, sitting back against it.
+  - Sprint Mode: without the sprint key she walks at 0.6 of the run, by a walk of her own.
+  - A long Dash Time, a slow slam: she isn't frozen in one pose any more, hair, cloth and body go on working.
+  - A slide off an edge: she stays down in it until she is really falling.
+  - Water: she swims, floats upright and dives, her hair weightless.
+- Looked at and fine as they were: a slide that slowly loses speed, a slow climb, crouched walking.
+
+## How she holds things (2026-12-25, mine)
+
+What was wrong, seen after the user asked:
+- Her fingers were drawn for a small hand; made bigger they left a gap round the sword's handle. They now close round what is really there, at 1.7.
+- The thick front part of a gun has a left hand of its own (`hand_wide`).
+- Empty hands had never been looked at: her right arm just hung there whatever the rest of her did, and in a jump both arms hung from raised elbows like a puppet's. Now every move was looked at with empty hands too.
+
+In first person:
+- The handle was drawn over her fingers: her material didn't know that what's in your hands is drawn in front of the world. The `yourbody` test looks at it now.
+- Her fist is shut: fingertips in the palm, no light through it, and it stops under the crosshair as his does.
+- The hand that tears a heart out (`hand_claw`) has its thumb along the side, above the heart: you see what she holds.
+
+## Not made
+
+- Blood on you (the comic look) shows on the hunter's materials only, not on hers: not asked yet.
+- Big pixels: with the comic look off, the fights in the pixel look (the Blade, and the Pit with Rawhide, the Headsman or the Family Reunion) paint the hunter's arms and the weapons, not her arms: they stay drawn smooth. Not asked yet.

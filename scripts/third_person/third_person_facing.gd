@@ -44,6 +44,8 @@ func go(delta: float, s: ThirdPersonFigure.Doing, look: float, pitch: float, aim
 	elif aims or s.lying:   # (down, he crawls the way he looks)
 		to = look
 		quick = maxf(quick, 60.0) if cuts else quick
+	elif s.faces != Vector3.ZERO:
+		to = atan2(-s.faces.x, -s.faces.z)
 	elif flat.length() > 1.0:
 		to = atan2(-flat.x, -flat.y)
 	if _start:

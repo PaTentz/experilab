@@ -4,11 +4,12 @@ extends RefCounted
 ## and his knee drives it forward again; between two steps he is off the floor. How many steps he makes follows from how far a foot stays down.
 ## In his own space: metres of a man 1.8 m tall, -Z ahead.
 
-const SLOWEST := 1.35   ## strides (two steps) a second, at least...
+const SLOWEST := 1.35   ## strides (two steps) a second, at least (`slowest`)...
 const FASTEST := 3.3    ## ...and at most: past that his feet do slide, but nobody can see it
 
 const GOES_ON := 0.8    ## how much of its speed on the floor a foot still has just off it
 
+var slowest := SLOWEST
 var phase := 0.0        ## 0..1: 0 = his right foot comes down
 var foot := [Vector3.ZERO, Vector3.ZERO]   ## (right, left)
 var toe := [0.0, 0.0]   ## how far his toes point up (radians)
@@ -23,7 +24,7 @@ func go(flat: Vector3, longest: float, lift: float, delta: float) -> void:
 	var way := flat / maxf(speed, 0.001)
 	var fast := smoothstep(2.0, 10.0, speed)
 	var down := lerpf(0.55, 0.27, fast)   # (how much of a stride a foot is on the floor)
-	var rate := clampf(speed * down / longest, SLOWEST, FASTEST)
+	var rate := clampf(speed * down / longest, slowest, FASTEST)
 	phase = fposmod(phase + rate * delta, 1.0)
 	var far := minf(speed * down / rate, longest * 1.15)   # (the floor goes by this far under it)
 	var ahead := far * 0.40

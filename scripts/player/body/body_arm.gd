@@ -7,6 +7,7 @@ extends Node3D
 @export var left := false   ## the left arm (its hands are mirrored)
 @export var shoulder := Vector3(0.2, -0.34, 0.16)   ## where it hangs from, behind the bottom corner of your view
 @export var elbow_way := Vector3(0.55, -0.75, 0.7)   ## the way the elbow points
+@export_range(0.5, 2.5, 0.05) var hand_size := 1.0   ## how big the hand is next to the arm (Keres's are drawn for 1.7: PlayerBody sets it from its Hand Size)
 @export var fore_turns := true   ## the forearm turns with the hand. Off: its blade stays on the elbow's side (the punch: turned with the fist it would cover your view)
 
 const UPPER := 0.300   ## (metres, his own: tools/bodies/player/view.js)
@@ -62,7 +63,7 @@ func reach(grip: Transform3D, pose: StringName, size: float, turns: bool, squeez
 		y = (y - x * y.dot(x)).normalized()
 		_turn = y
 	var hx := -x if left else x
-	var b := Basis(hx, y, hx.cross(y)).scaled_local(Vector3.ONE * size)
+	var b := Basis(hx, y, hx.cross(y)).scaled_local(Vector3.ONE * size * hand_size)
 	hand.transform = Transform3D(b, grip.origin - b * mid)
 	var wrist := hand.position
 	var el := wrist + _forearm(_elbow(wrist, size) - wrist, hand.transform.basis.orthonormalized()) * FORE * size

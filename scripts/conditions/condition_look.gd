@@ -11,6 +11,7 @@ const RING_SHADER := preload("res://assets/shaders/condition_ring.gdshader")   #
 var height := 1.8
 var radius := 0.45
 var named := true    ## their names over the head (you yourself in third person: the HUD has them)
+var coated := true   ## a see-through coat round it (a plain capsule; off for a body it doesn't fit: Keres)
 var _bits := {}      ## ConditionDef -> its particles node
 var _coat: MeshInstance3D
 var _coat_full := 0.0   ## its coat's own strength (its file's)
@@ -85,7 +86,7 @@ func _process(delta: float) -> void:
 ## Its names and coat come up and go away over the Lab's times (meta "on": wanted; "up": how far in).
 func _fade(delta: float) -> void:
 	for n: Node3D in _badges + ([_coat] if _coat != null else []):
-		var on: bool = n.get_meta(&"on", false)
+		var on: bool = n.get_meta(&"on", false) and (coated or n != _coat)
 		var secs := Fx.condition_fade_in if on else Fx.condition_fade_out
 		var up := move_toward(float(n.get_meta(&"up", 0.0)), 1.0 if on else 0.0, delta / secs) if secs > 0.0 else (1.0 if on else 0.0)
 		n.set_meta(&"up", up)

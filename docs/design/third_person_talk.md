@@ -1,6 +1,7 @@
 # Third person
 
 The game from behind him, as a choice: the game starts in first person, and one switch changes it, everywhere. It began as a trial in a small place of its own (2026-12-24).
+Since 2026-12-25 you play Keres unless you pick the hunter (`second_body_talk.md`; Lab > Camera & controls > Your body > Who). "He" in here is the hunter, whom this was made with; the camera, the crosshair and the rules are the same for her.
 
 ## The user's words
 
