@@ -192,4 +192,8 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Other things only where something you do in a fight earns nothing yet.**
 - **Guards keep paying what they pay:** alone with a boss they are most of what you do, and she'd starve.
 - **Worst:** more ways to earn means X comes even more easily, and they're there a fifth of the time already. The ranks would have to cost more.
+
+**User (to Claude's opinion on the style meter):** "yes i agree"
+**In the plan for now:** a weapon change counts only when the new weapon hits right after it; combinations pay the most; other things are added only where the meter misses something she does in a fight.
+Not shown to them yet when they agreed, so still only Claude's: combinations by a rule (each different thing in one chain pays more than the one before), guards keep paying what they pay, the ranks cost more.
 **Asked by Claude:** does a longer chain of different things pay more and more?
