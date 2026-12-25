@@ -120,3 +120,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Assumes** they climb the ranks as fast with a slower start. Nobody played it.
 - **Three settings go together,** or she's faster in the air than on the ground: Run Speed, Air Move Speed, Dash Exit Speed (all 10 today). Being fed has to raise all three. Her haste: the same share on her cuts, base open.
 - Most enemies already run faster than she does (up to 20), so she dashes away from them, as today.
+
+**User (the rank, a base of 8, up to 40% faster at X, as the plan?):** "yeah something like that for now and we 'll see"
+**The plan for now, loosely agreed ("we 'll see"), not built and not to be built until they say so:**
+- She feeds by herself when she kills, and loses the strength again when she stops.
+- How fed she is = the style rank. D is her base, X the most: up to about 40% faster, running and cutting. Base speed about 8 (Run Speed, Air Move Speed and Dash Exit Speed together).
+- You see it on her: more red light breaks through her arms with each rank.
+**Asked by Claude next:** is KERES her, or something living inside her? Claude's pick: it's her. The android is only the body she wears, and there never was anybody else in it. Then she is a weapon that's alive, like the bosses in SENTIENT, from the first minute, and nobody has told you. Worst: "the machine was the living thing" is a known turn (Claude's, nothing agreed).
