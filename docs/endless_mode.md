@@ -9,7 +9,7 @@ you reached is kept. Alone, or online with your party. What was said about it: [
 
 1. The last enemy is dead. A short breath.
 2. What the last ones fired is gone and you have all your health and dashes back. The old blocks slide away, those of another layout come. Never the same layout twice in a row.
-   While a wave goes on everything stands still. (With the setting Parts Move While You Fight on, rust-coloured parts come too that keep moving: lifts, hanging columns, ledges that slide in and out, a beam that turns.)
+   While a wave goes on everything stands still. (With the setting Parts Move While You Fight on, darker parts come too (rust-coloured with the comic off) that keep moving: lifts, hanging columns, ledges that slide in and out, a beam that turns.)
 3. Enemies come in, a few at a time. A light shows the spot first; the enemy is there a second later and can't hurt you before.
 4. All dead: the next wave.
 
@@ -60,6 +60,19 @@ A layout is a scene in `scenes/enemies/rooms/endless/`. Open one in Godot: the o
 4. Put `EnemySpot`s where enemies may come in: slot `ground` on a floor, slot `air` in the open. At least 4 of each, better 10. A yellow triangle on the root says when there are too few.
 5. Add the scene to `layouts` on the `Layouts` node in `scenes/enemies/arenas/endless_arena.tscn`.
 6. `bash tests/run_smoke.sh --only=endlessplace` checks every layout: can walkers get to each spot, is nothing in the way of one, nor of what moves.
+
+## What it's made of
+
+In the [drawn comic](comic_look.md) it's the same stone as the hall of THE NEW ONES: dark bricks and slabs, and paler ones for the blocks that change. With the comic off it's plain grey.
+
+| | In the comic | With the comic off |
+|---|---|---|
+| the hall | `assets/materials/comic/places/endless_hall.tres` | `assets/materials/endless_hall.tres` |
+| the blocks that change | `…/places/endless_block.tres` | `…/endless_block.tres` |
+| those that keep moving | `…/places/endless_moving.tres` | `…/endless_moving.tres` |
+
+Open one in Godot: `low`, `base` and `high` are its three paints, `gets` how strongly the lamps light it, `least` how much light it has where no lamp comes.
+The bricks go by where a thing is in the hall, so neighbours fit together. A block keeps its bricks while it slides.
 
 ## The code
 

@@ -146,3 +146,9 @@ the walls and back in (staircase), a big beam that turns under the ceiling (two 
 **User:** "disable the moving ones for now" and "i dont really need MOVING parts of the arena now. i just need the white changing parts between  waves"
 **Built (2026-12-24):** the moving parts are out: a setting brings them back (Lab > Enemies > Endless mode > Parts Move While You Fight). Eight or nine more white blocks in each layout, out of the side walls and down from the ceiling.
 **Looked up by Claude:** in the same 50 seconds of wave 9 you lose 730 to 980 health standing on a white floor 22 or 32 m up, 1090 to 1220 on the ground: a little safer up there, no hiding place.
+
+## How it looks (2026-12-25)
+
+**User:** "can you check the "place" that the "talk about new enemies" session is checking the enemies. i want the endless arena to look like that (the bricks and that i mean)"
+**Built (2026-12-25):** the hall has that same drawn stone: dark bricks on the walls, slabs on the floor. The parts that change between waves have it too, in a paler stone.
+**Claude's own guess:** the paler stone, so you can still tell what changes from the hall itself. With the comic off the hall is as it was.
