@@ -578,3 +578,23 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 
 **Near:** ULTRAKILL, very near: you punch your own shotgun pellets, a coin splits your shot. Breath of the Wild: rules for kinds of things, not for pairs. Every weapon doing its one thing to whatever the other hand did: none known (memory).
 **Asked by Claude:** guns only in the right hand, everything else in either?
+
+**User (2026-12-25):** "i think i would like to be able to hold weapons whichever hand i want and interchange maybe with a button (lets say b for the time being). (and maybe,,, this is just a possible idea... her hands can be "upgraded" too, or gain something like xp, based on what weapons they use more or whatever. just a REALLY vague thought)"
+- **Decided: any weapon in any hand,** guns too. **A button swaps the two (B for now).** B is the weapon wheel today and the side buttons are the guard now, so the wheel needs another key (Claude's guess: the middle mouse button, free today).
+- **A vague idea of theirs, liked by Claude: her hands get better too,** maybe by what they use most.
+
+**Claude's idea from it (nothing agreed): two kinds of upgrades, easy to tell apart.**
+- **A weapon's upgrade: it learns a new shape** (Q / E goes to it).
+- **A hand's upgrade: everything that hand does changes, whatever it holds.** So the hand itself looks different, and swapping with B is worth something in a fight: the same weapon does something else in the other hand.
+
+| Hand (examples) | Whatever it holds or throws |
+|---|---|
+| Burnt to the bone, still glowing | burns |
+| A mouth in the palm | bites: what it kills feeds you |
+| A second, smaller hand growing out of the wrist | does it once more, a moment later, smaller |
+
+**With the rule of the two hands:** the cannon in the burnt hand fires burning bullets; the sword in the hand with the small second one cuts twice. Shoot, cut: the burning bullet is split twice. That's the rare broken game, out of two plain hands.
+**By use (theirs), Claude's form of it:** no number that goes up; the hand slowly turns into what you use it for, and you see it: the one that always holds the sword grows blades for knuckles. (Her hands "dont need to be blades", they said about her look: so only as something she earns, ask first.)
+**To keep in mind:** in one try of Endless they wanted "No, just play better", so hands would grow in the game, not in a try.
+**Near (memory):** Devil May Cry 5, Nero's arms to swap; Skyrim, what you use gets better. A hand that changes any weapon it holds: none known.
+**Asked by Claude:** weapons learn shapes, hands change whatever they hold: like that?
