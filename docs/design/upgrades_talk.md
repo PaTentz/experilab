@@ -195,3 +195,24 @@ What makes a good one: the hook is one simple thing with many uses. So: one pres
 **There already for SPARE RIB:** shots that raise a pillar, a ledge or a wall out of the floor ([projectiles.md](../projectiles.md), `raises`): you can stand on them, run along them, hide behind them, and one coming up under you lifts you. New: throwing you and them, and that it's yours.
 **Claude's pick:** SPARE RIB: it does three of the four jobs by itself, as the hook does more than one.
 **Asked by Claude:** which one do you want next to the hook?
+
+## 2026-12-25: two hands
+
+**User (no answer yet on the four utility ones):** "wait i wanna discuss more please. i have been thinking the idea of holding two weapons maybe one on right hand one on left hand. or something like that, i havent really thought it through. It's a vague thought"
+
+**What it's for, as Claude sees it (asked, not confirmed):** never having to put the sword away. Today the hand cannon takes its place, and with it the guard.
+Said before (2026-12-22, about his body): "on the right hand the weapons, and on the left hand the grappler obvioiusly, as it is in the game" ([player_body.md](player_body.md)).
+
+**Today:** right arm: the sword or the pistol, one at a time. Left arm: punch, heart, the hook's launcher; else it's off the screen. Left mouse cuts, right mouse guards, F punches, Q is the hook.
+
+**Two ways (Claude's, nothing agreed):**
+- **Sword right, something else left.** Right hand: melee. Left hand: one thing from the other three kinds, you change only that one. You can guard and shoot in the same moment. Near: Dishonored does nearly this (sword always right, powers, pistol and gadgets left), Bloodborne has a gun in the left.
+- **Any two.** Each hand holds what you like, two guns too. Wilder, more pairs. But without the sword there's no guard, and each hand needs its own buttons. Near: Skyrim, Elden Ring.
+
+**Claude's pick:** the first. It gives the four kinds a place, and every left thing meets the sword by itself.
+**Punch and hook stay on their own keys** in both: the left hand does it and takes its thing up again. A Dishonored reviewer's complaint was that powers and crossbow share the one left hand.
+**Weapons too big for one hand** (SPIT ROAST, the sniper) take both: no guard, that's their price.
+**The hard part:** both mouse buttons belong to the sword, so the left hand needs a button of its own, and a good one.
+**Worst thing:** one more thing for your fingers at this speed, and two hands cover more of the picture.
+
+**Asked by Claude:** does the sword always stay on the right, or can it be any two?
