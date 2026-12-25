@@ -93,3 +93,68 @@ From 65 ideas, after a harsh sorting. Bring them in a few at a time, never as a 
 
 **Asked by Claude:** is this (the red lines) the kind of thing you have in your head?
 **Claude's pick for how to go on:** a small table instead of a long list. A few pieces that all work with each other, told as a fight; what they like stays, the rest goes, new ones must work with what's there. At about five they love: the smallest version to play.
+
+## 2026-12-25: a big batch, to judge by
+
+**User:** "I WANT you to show me more ideas, so that i can judge better"
+So the small table waits. No answer yet on the red lines, no verdict on anything above.
+Shown: the best of the pile together with new ones (Claude's, from 58 new ideas, 22 left after sorting). Nothing here is agreed, nothing was tried in the game. "Near" = the nearest other game found in a quick look, or from memory where it says so.
+
+### Weapons shown
+
+| Weapon | What it is | Near | Worst thing | Verdict |
+|---|---|---|---|---|
+| **THE SEVENTH IS HIS** | an old gun: six bullets bend to whoever you look at, the seventh is the devil's and comes back for you with a white glint; guard it and it's yours, as strong as the other six | the old German story; Lobotomy Corporation | the first thing of yours that can hurt you; it must turn round where you see it | none yet |
+| **RED GARDEN** | stab a stake into the floor, all the blood lying there stands up as spikes; that blood is used up | not found | a red floor late in a wave empties the hall with one press; nothing on enemies without blood | none yet |
+| **LOW SUN** | throw a small dying sun, everybody gets a long shadow; cut the shadow and you've cut him; it burns out fast | small games where you step on shadows | cutting a boss from where he can't reach you | none yet |
+| **CATHERINE** | a torture wheel that rolls round the hall, floor, wall, ceiling; each cut makes it faster, who it runs over stays on it | ULTRAKILL's saw blades, Lethal League (memory) | needs a closed hall | none yet |
+| **PAPER CUT** | a knife that cuts the page: everybody on that line comes apart, near or far; a perfect guard earns you one cut | Devil May Cry 5, for the look (memory) | the picture may only slip for a moment, never over a white glint | none yet |
+| **ROCK BOTTOM** | throw a weight into somebody and HE is down: the dead, the blood and you fall to him | Inversion, Half-Life 2 | you can get dizzy | none yet |
+| **SMALL FROM HERE** | who looks small because he's far away IS small: pick him up with two fingers and flick him | Superliminal (a puzzle game) | picking out something tiny at full speed | none yet |
+| **SPIT ROAST** | run through people with a four metre spit, fire the whole row off the front | not found | no guard while you hold it | none yet |
+| **MONKEY SEE** | strings in five necks: they do what you do; dash at a wall and they all hit it | Replay, as enemies, not as a weapon | too strong next to a drop | none yet |
+| **ESCARGOT** | shoots a real slug that eats whoever it hits; call it back fat, shoot it again, bigger | Stranger's Wrath (living ammo) | it eats the dead you wanted to play with | none yet |
+
+### Upgrades shown
+
+| Upgrade | The rule | Near | Worst thing | Verdict |
+|---|---|---|---|---|
+| **SAY THAT AGAIN** | punch him right after a perfect guard and he has to do the same blow again, faster; each one you guard hits him twice as hard, till you stop or miss | the Blade's own rally in phase 2, Furi | you'd always pick his easiest blow | none yet |
+| **COMING THROUGH** | dash INTO a big one as his red blow comes down: in through the belly, out of his back | Tears of the Kingdom (up through a big body) | a dodge never opens a boss today ([boss_kit.md](../boss_kit.md)): this would change that for red blows | none yet |
+| **BITE ME** | your cuts on him turn into mouths; each blow of his you guard or dodge, they bite him; when he hits you they shut | not found | none big | none yet |
+| **HOT POTATO** | from the pile | Sekiro's lightning | getting hit must never pay more than guarding | none yet |
+| **THEY ALL HAVE ONE** | dodge at the last moment and for one slow second you see the thin ten metre thing behind him with its hand in his back; cut the hand off and he drops like a doll | Bloodborne's Amygdala, for the look (memory) | opens a boss without a parry | none yet |
+| **SOMEBODY'S GETTING THIS** | a cut that hits nobody flies on, off the walls, till it hits somebody | Enter the Gungeon (Orbital Bullets) | swinging at nothing could become the best way to play; needs an end | none yet |
+| **TWO FOR ONE** | cut something of yours while it flies and it's two | ULTRAKILL's coin, Isaac's Parasite | needs a most at once | none yet |
+| **STILL KICKING** | from the pile | not found | nothing against a boss alone | none yet |
+| **HAVE A HEART** | from the pile | tearing hearts out is Mortal Kombat; saving them up: not found | the sword is quicker on small ones | none yet |
+| **SYMPATHY PAINS** | from the pile | Dota 2's Warlock | nothing when there's one of each kind | none yet |
+| **CUT AND PASTE** | the hand cannon fires your last cut | not found | none big; needs only the sword and the pistol, both on now | none yet |
+| **FIRING SQUAD** | a perfect guard fires every gun you're not holding: dead arms over your shoulders | not found | one arm today, only the pistol is on | none yet |
+| **THANKS FOR THE LIFT** | the blow you guard throws you the way you're running | not found | throws you away from him just when he's open | none yet |
+| **JUST MARRIED** | from the pile | Titanfall 2's Ion, Katamari | it's behind you till it swings round | none yet |
+| **LITERALLY A RAIL GUN** | the rail gun's shot stays in the air as a rail, with everybody it hit on it; ride it | Sky Rail Pirates (a small one) | the rail gun is off | none yet |
+| **ROOM FOR ONE MORE** | once a fight, when you die, you climb out of the nearest living one; alone with a boss: out of his chest | Die Again | none big | none yet |
+| **ME AGAIN** | from the pile | Corpse Loop, Life Goes On | dying on purpose | none yet |
+| **DEAD ALREADY** | your heart has stopped and you hold it in your hand; blows can't kill you, but hanging still for six seconds does; a perfect guard, a perfect dodge or a kill makes it beat | Post Void, the film Crank (memory) | unfair if his blows cost nothing: each one must take a beat | none yet |
+
+### Combinations shown
+- **EAT YOURSELF** (SAY THAT AGAIN + BITE ME): every round is faster, hits twice as hard and has one mouth more. Breaks a boss; one miss and it's all gone.
+- **TILL DEATH** (COMING THROUGH + JUST MARRIED): out of the Headsman's back and he hangs on behind you; turn hard and he goes through the others. One swing, then he lets go.
+- **THE SAME CUT TWICE** (SOMEBODY'S GETTING THIS + TWO FOR ONE): your missed cut comes back off the wall, you cut the cut, two fly on. Breaks a wave; needs a most at once.
+- **ALL HANDS** (CATHERINE + STILL KICKING): cut the wheel and all the dead on it swing at once. Breaks a wave; every cut uses its dead up.
+- **ALL YOU CAN EAT** (ESCARGOT + TWO FOR ONE): cut the slug as it flies home: two slugs, both hungry. Breaks a big wave; needs a most at once.
+- **ME, MYSELF AND I** (ME AGAIN + STILL KICKING): on try twelve against the Blade eleven dead yous lie there, and each does his last cut once more, into him. Once each a try.
+
+**Claude's five:** COMING THROUGH, STILL KICKING, SAY THAT AGAIN, RED GARDEN, SOMEBODY'S GETTING THIS.
+
+### Kept back from this batch
+CHIPPED, NAILED IT, NEEDLEWORK, BLESS YOU and the rest of the pile above. New: **RAIN CHECK** (his blood gathers over his head; dodge a red blow and it comes down on him), **HEARTBURN** (blood burns like petrol, the fire bow is off), **CUT DOWN TO SIZE** (every perfect guard makes him a head shorter, his sword stays as big; against "the same boss, the same behaviour", so theirs to say).
+More combinations: YO-YO (THANKS FOR THE LIFT + ROCK BOTTOM: guard, fly off, fall back at him), IRON MAIDEN (RAIN CHECK + RED GARDEN), NO LAST STOP (LITERALLY A RAIL GUN + OUT THE OTHER SIDE: the rail goes through the wall and has no end).
+
+**To settle when they like some of them:**
+- About ten ideas hang on the perfect guard and three on the perfect dodge: two or three at once at most, or it has to be clear which goes first.
+- What counts in full on a boss who isn't open? It decides whether shadows, spikes and mouths are worth anything on him.
+- Still thin: something otherworldly or sci-fi to hold in your hand, the hook, and anything about where you hit him.
+
+**Asked by Claude:** which of these do you love?
