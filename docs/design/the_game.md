@@ -142,3 +142,7 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Worst: Alien Resurrection** (memory): Ripley is number 8 there and finds 1 to 7, gone wrong. There they're a sad room she walks through; here they're alive, and big from eating.
 - **Keep away from:** one that looks and fights like you. That's V2 in ULTRAKILL.
 **Asked by Claude:** when you find one, do you fight her? Claude's pick: yes, as bosses.
+
+**User:** "i m not sure i accurately understand how you mean the "ate" verb"
+**What Claude means by it:** only the feeding from their text: she kills, and KERES pulls out of the body what it can use. No mouth, no chewing. In you it becomes strength and is used up. In the older versions (Claude's proposal) it isn't used up: it stays in their bodies, which grow with everyone they kill, bones, meat and arms of the dead. Better words from now on: "feeds", "takes".
+**Asked by Claude:** do they like that the older ones keep everything they take?
