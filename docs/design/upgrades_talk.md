@@ -178,3 +178,95 @@ The kinds are for seeing what's missing, not walls: the best weapons can be two 
 
 **Asked by Claude:** is "let loose" a kind of its own, or part of utility?
 **Next, Claude's pick:** one kind at a time, starting with utility, because there's only the hook.
+
+**User (2026-12-25):** "Yes, their own"
+**Decided:** four kinds: melee, ranged, utility, and things you let loose.
+
+### Utility (Claude's proposal, nothing agreed)
+What makes a good one: the hook is one simple thing with many uses. So: one press, the sword stays in your hand, and you find new uses for it by yourself. Hardly any damage; that's what the other three are for.
+
+| What it does | Example | The rule | Near | Worst thing |
+|---|---|---|---|---|
+| changes the place | **SPARE RIB** | a huge rib shoots out of the floor or wall you point at. Under you: it throws you up. Under them: it throws them. In front of a shot: it blocks it | Overwatch's ice wall (memory), a pillar in Deadlock | too many of them fill the hall; you must never get stuck on one |
+| moves you | **TRADING PLACES** | point at somebody and you swap places; you keep your speed. Jump off a ledge, swap, and he's the one falling | PsychShift, KARMA (small ones) | you suddenly look at the hall from somewhere else, at full speed |
+| moves them | **ROCK BOTTOM** | from the big batch: a weight in somebody, and all that's loose falls to him, you too when you jump | Inversion, Half-Life 2 | you can get dizzy |
+| holds them | **HOLD STILL** | throw a cut-off hand; it crawls to the nearest leg, grabs it and holds on. He can still hit, but he can't come after you | hands as weapons in a few; this one not found | a boss it can only hold for a moment |
+
+**There already for SPARE RIB:** shots that raise a pillar, a ledge or a wall out of the floor ([projectiles.md](../projectiles.md), `raises`): you can stand on them, run along them, hide behind them, and one coming up under you lifts you. New: throwing you and them, and that it's yours.
+**Claude's pick:** SPARE RIB: it does three of the four jobs by itself, as the hook does more than one.
+**Asked by Claude:** which one do you want next to the hook?
+
+## 2026-12-25: two hands
+
+**User (no answer yet on the four utility ones):** "wait i wanna discuss more please. i have been thinking the idea of holding two weapons maybe one on right hand one on left hand. or something like that, i havent really thought it through. It's a vague thought"
+
+**What it's for, as Claude sees it (asked, not confirmed):** never having to put the sword away. Today the hand cannon takes its place, and with it the guard.
+Said before (2026-12-22, about his body): "on the right hand the weapons, and on the left hand the grappler obvioiusly, as it is in the game" ([player_body.md](player_body.md)).
+
+**Today:** right arm: the sword or the pistol, one at a time. Left arm: punch, heart, the hook's launcher; else it's off the screen. Left mouse cuts, right mouse guards, F punches, Q is the hook.
+
+**Two ways (Claude's, nothing agreed):**
+- **Sword right, something else left.** Right hand: melee. Left hand: one thing from the other three kinds, you change only that one. You can guard and shoot in the same moment. Near: Dishonored does nearly this (sword always right, powers, pistol and gadgets left), Bloodborne has a gun in the left.
+- **Any two.** Each hand holds what you like, two guns too. Wilder, more pairs. But without the sword there's no guard, and each hand needs its own buttons. Near: Skyrim, Elden Ring.
+
+**Claude's pick:** the first. It gives the four kinds a place, and every left thing meets the sword by itself.
+**Punch and hook stay on their own keys** in both: the left hand does it and takes its thing up again. A Dishonored reviewer's complaint was that powers and crossbow share the one left hand.
+**Weapons too big for one hand** (SPIT ROAST, the sniper) take both: no guard, that's their price.
+**The hard part:** both mouse buttons belong to the sword, so the left hand needs a button of its own, and a good one.
+**Worst thing:** one more thing for your fingers at this speed, and two hands cover more of the picture.
+
+**Asked by Claude:** does the sword always stay on the right, or can it be any two?
+
+**User (2026-12-25):** "maybe i wanted both ways somehow? i dont know. it weird holding a gun in the left hand 😕 that's what i was thinking"
+So: no gun in the left hand.
+
+**THE SWAP (Claude's idea to get both, nothing agreed):** the gun is always right, the sword is always with you, and they change hands.
+- **Sword out:** right hand, as today. The left is free for the punch, the hook and what you throw.
+- **Gun out:** the gun comes into the right hand, the sword goes over into the left, the blade pointing back along the arm (he holds it that way round already). Left mouse shoots, right mouse still guards. So no new button.
+- **Utility and let loose** aren't held: the left arm throws them, as it does with the hook.
+- **New:** a guard with the left arm, and how the sword changes hands. The gun's right mouse (charged beam, tossed bullet) needs another place, for example holding left mouse.
+- **Worst thing:** with a gun and a guard at the same time you could stay far away and be safe. Going back to the sword must stay worth it: the big cuts are only there with the sword in the right hand. And a long blade on the left covers some of the picture.
+- **Near:** Metal Gear Solid 3, Snake's pistol and knife together. With a sword and a full guard: not looked for.
+
+**Asked by Claude:** shall I make a still picture of gun right, sword left, before anything else? (nothing in the game changes)
+
+**User (2026-12-25), on THE SWAP:** "i know about these stuf you said "whats wrong with it" thats why i m discussing so that we may come up with something imaginative i dont know!"
+So: in this talk no lists of what's wrong. They see that themselves; bring an idea that turns it into something. THE SWAP: no yes, not imaginative enough.
+
+### Three wilder ways (Claude's, nothing agreed), none with a gun in the left hand
+**OFF THE LEASH.** Grows out of their own SENTIENT idea ([the_game.md](the_game.md)): the weapons are alive. You hold one; the ones you don't hold are loose in the hall and fight their own way. So every weapon is two: how it is in your hand, and what it does when you let it go.
+- The hand cannon, loose: a fat mean dog. Runs along with you, jumps on somebody's back and fires from there.
+- The sword, loose: picks the biggest one and duels him by itself. Right mouse, and it throws itself in front of the next blow: the guard is always there, also with the gun in your hand.
+- Changing weapons: you let one go and call the other; it flies through everybody in between into your hand.
+- Every new weapon makes the pack bigger. Upgrades are about how they get on: one loads itself with another, one is jealous, two go for the same one together.
+- "Let loose" is then what every weapon can do, as well as a kind of its own.
+
+**LEFTY.** Your left hand has a mouth in the palm. It doesn't hold the gun, it ate it. Same key as the punch: close it bites, far it spits what it ate. It has room for two things and mixes them: the hand cannon and the tick, and it shoots ticks. It eats the hearts you tear out too. (And a clue, if he turns out to be a sentient himself.)
+
+**JUGGLING.** You never put a weapon away, you throw it up. While it's in the air it spins and shoots all round, or cuts; you fight on with the other one and it drops back into your hand. Hit the flying gun with the sword and it fires everything it has at once. More weapons, more of them in the air. Near their own tossed bullet (2026-12-16).
+
+**Claude's pick:** OFF THE LEASH.
+**Near:** OFF THE LEASH: High on Life has living guns that talk, but you hold them; Astral Chain a beast on a chain (memory). LEFTY: Kirby 64 mixes two powers, Vampire Hunter D has a hand with a face (memory). JUGGLING: Go Gun, a small one where you throw your gun and it goes on shooting. Left out: arms torn off bosses that hold their weapon for you (ULTRAKILL gives you a boss's arm, Severed too).
+**Asked by Claude:** which one do they want to go on with?
+
+**User (2026-12-25), on the three wilder ways:** "interesting but let's think more. one detail i forgot to mention, is that maybe the parry comes somehow else. for example dash, is always there, parry could be always there also. these are still vague thoughts"
+So: "interesting" (no yes). The parry could be something you always have, not the sword's.
+
+**What that opens (Claude's, nothing agreed):** nobody has to hold the sword to be safe any more. So any two weapons are fine, and no weapon needs a guard of its own. It takes the reason away for most of what was said above about the sword staying in your hand (the four kinds stay).
+
+**The parry was already always there once:** the punch can parry; it's off in their tuning. Their words then (2026-12-17): "i hardly used it because it doesnt feel satisfying man... i dont even rememeber i have it. it doesnt feel really vital to the gameplay" ([weapon_looks.md](weapon_looks.md), "The parry").
+The sword's perfect guard is what they really use: 1,477 perfect ones and 582 plain ones in the 40 newest recordings. So an always-there parry has to matter every time, or it's forgotten again.
+
+**1. SAME PARRY, DIFFERENT MONSTER (Claude's):** one parry, one timing, always. What you hold decides what becomes of his blow:
+- **Sword:** it stays in the blade, your next cut is his blow (HOLD THIS, from the first five).
+- **Hand cannon:** the barrel swallows it, your next shot fires it: the Headsman's swing flies across the hall.
+- **The tick:** it drinks the blow and is fat at once.
+- **CATHERINE (the wheel):** the blow goes into the wheel, and off she goes.
+- **Two weapons in your hands:** both get it, and that's the pair: sword and cannon, the shot flies and swings.
+So you learn one thing and every new weapon gives it a new end. The pairs come from the parry, which they do 13 times a minute.
+
+**2. WHITE: GO IN. RED: GET OUT (Claude's, the wilder half):** the parry IS the dash. Dash into a white one as it glints and you crash into his blow and parry it; from a red one you dash away. One button, and the two colours already say which.
+Then right mouse is free: left mouse is one hand, right mouse the other. (Holding your guard up would be gone.)
+**Near:** Sekiro: step into a thrust and you stamp on the blade (memory). Steelrising: the counter depends on the weapon. The dash as the parry with the two colours: not found in a quick look.
+
+**Asked by Claude:** is the parry the dash into him, or a button of its own?
