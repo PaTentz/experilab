@@ -57,7 +57,7 @@ const STEEL_SPARKS: Array[Color] = [Color.WHITE, Color(1.0, 0.8, 0.45)]   ## ...
 @export_range(0, 400) var max_body_pieces := 48   ## the most pieces of broken bodies lying around at once; the oldest goes first. More = messier fights, a bit slower
 
 @export_group("Dead bodies and blood")
-@export_range(1, 40) var max_dead_bodies := 10   ## the most dead bodies you can go on hitting at once (enemies with Dead Body on); one more, and the oldest sinks away. More = fuller floors, slower
+@export_range(1, 40) var max_dead_bodies := 10   ## the most dead bodies you can go on hitting at once (enemies with Dead Body on); one more, and the oldest that lies on the floor sinks away. More = fuller floors, slower
 @export_range(50, 5000, 10) var max_blood_drops := 1000   ## the most drops of blood in the air at once; with more, the oldest are gone before they land. More = a big mess gets bigger, slower
 @export var blood_marks := true   ## blood stays where it lands, on floors and walls (it goes along with one that moves). Off: it only flies
 @export_range(1, 2000) var max_blood_marks := 500   ## the most small marks of blood at once; the oldest goes when a new one comes. More = a redder place. With blood that stays on (World > Comic look, or Pixel look) at least 6000: it stays till the try ends

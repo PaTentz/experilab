@@ -12,6 +12,8 @@ func sections() -> Array:
 		section("deadweapons", "Each weapon does its own to a dead body, and the living come first", func() -> void: await _weapon_checks(_p())).on_main(),
 		section("deadagain", "The same fight again: no dead bodies and no blood of the last try", func() -> void: await _again_checks()).on_main(),
 		section("deadsettings", "The dead body's settings each do what they say", func() -> void: await _settings_checks(_p())),
+		section("deadafter", "What a dead one still does before it lies there: it runs on without its head, round what's in its way, till it's over or you hit it", func() -> void: await _after_death_checks(_p())),
+		section("deadbounce", "A dead body that bounces", func() -> void: await _bounce_checks(_p())),
 	]
 
 
@@ -511,6 +513,13 @@ func _settings_checks(player) -> void:
 	for i in 3:
 		three.append(await _dead_one(player, Vector3(0, 1.6, 0), 50))
 	_check("Max Dead Bodies: one more than that, and the oldest sinks away", _bodies() == [three[1], three[2]], _bodies().size())
+	await _until(func() -> bool: return three[2].is_down, 200)
+	for p in three[1].pieces:   # (the oldest flies again: the one after it lies there, so that one goes)
+		p.linear_velocity = Vector3.UP * 25.0
+	await _frames(20)
+	var flies: bool = not three[1].is_down and three[2].is_down
+	var fourth = await _dead_one(player, Vector3(0, 1.6, 0), 5)
+	_check("Max Dead Bodies: one that still flies stays, the oldest that lies there goes", flies and _bodies() == [three[1], fourth], [flies, _bodies().map(func(x) -> int: return three.find(x))])
 	fx.max_dead_bodies = most
 	await _no_bodies()
 	look.blood = 0.0
@@ -709,3 +718,218 @@ func _settings_checks(player) -> void:
 		look.set(k, was[k])
 	floor_box.queue_free()
 	await _no_bodies()
+
+
+# ---------------------------------------------------------------- after its death
+
+## A Rawhide that does something after its death, with these settings, `gap` metres in front of you, looking at you. [it, that]
+func _with_an_act(player, settings: Dictionary, gap := 8.0) -> Array:
+	var f = await _beast_at(player, RAWHIDE, HERE, gap)
+	var act: Node = load("res://scripts/enemies/special/after_death.gd").new()
+	act.name = "AfterDeath"
+	act.loses = PackedStringArray(["Head"])
+	for k: String in settings:
+		act.set(k, settings[k])
+	f.add_child(act)
+	f.health.health = 0.05
+	return [f, act]
+
+
+## Killed by a shot of yours: its body.
+func _shot_dead(player, f):
+	_fire_bullet(player, f.global_position + Vector3(0, 1.6, 3), Vector3.FORWARD, 10.0)
+	await _until(func() -> bool: return f.health.is_dead, 30)
+	await _until(func() -> bool: return not _bodies().is_empty(), 60)
+	return _bodies().back() if not _bodies().is_empty() else null
+
+
+func _head_of(b):
+	var them: Array = b.pieces.filter(func(p) -> bool: return p.called == "Head")
+	return them[0] if not them.is_empty() else null
+
+
+func _after_death_checks(player) -> void:
+	var floor_box = _test_box(HERE + Vector3(0, -0.5, 0), Vector3(120, 1, 120))
+	player.invulnerable = true
+	await _no_bodies()
+
+	# It runs on without its head, its body on its feet, then it falls.
+	var two: Array = await _with_an_act(player, {"seconds": 1.0, "runs": 8.0, "wanders": 0.0})
+	var f = two[0]
+	var b = await _shot_dead(player, f)
+	if b == null or not two[1].on:
+		_check("after death: Rawhide runs on when he's shot dead", false, [b != null, two[1].on])
+		floor_box.queue_free()
+		return
+	var from: Vector3 = b.first.middle()
+	var head = _head_of(b)
+	var off: bool = head != null and head.on == null
+	var lowest := INF
+	var apart := 0.0
+	var ticks := 0
+	while is_instance_valid(f) and two[1].on and ticks < 200:
+		await physics_frame
+		ticks += 1
+		lowest = minf(lowest, b.first.middle().y - HERE.y)
+		if is_instance_valid(f) and two[1].on:
+			apart = maxf(apart, b.first.global_position.distance_to(b.first.made_of.global_position))
+	var ran: float = Vector2(b.first.middle().x - from.x, b.first.middle().z - from.z).length()
+	var fast: float = b.first.linear_velocity.length()
+	_check_all("after death: shot dead, his head comes off and he runs on for about the time it says, his body where his rig is, and falls going as fast as he ran",
+		{"his head is off": off, "it lasted": ticks > 40 and ticks < 80, "he ran": ran > 4.5 and ran < 11.0, "on his feet": lowest > from.y - HERE.y - 0.6, "with his rig": apart < 0.3, "still going": fast > 4.0},
+		{"ticks": ticks, "ran": snappedf(ran, 0.1), "lowest": snappedf(lowest, 0.01), "apart": snappedf(apart, 0.01), "fast": snappedf(fast, 0.1)})
+	await _frames(90)
+	var gone: bool = not is_instance_valid(f)
+	_check("after death: then he's a dead body like any other: he lies there, and the living one is gone",
+		gone and is_instance_valid(b) and b.pieces.all(func(p) -> bool: return not p.freeze) and b.first.middle().y - HERE.y < 1.1, [gone, snappedf(b.first.middle().y - HERE.y, 0.01)])
+	var under := INF
+	b.sink()
+	for i in 400:
+		await physics_frame
+		if not is_instance_valid(b):
+			break
+		under = minf(under, b.first.middle().y - HERE.y)
+	_check("after death: left alone he sinks all the way into the floor, as the others do", under < -0.2 and not is_instance_valid(b), [snappedf(under, 0.01), is_instance_valid(b)])
+
+	# A hit of yours on him while he runs ends it at once, and counts.
+	await _no_bodies()
+	two = await _with_an_act(player, {"seconds": 6.0, "runs": 5.0})
+	f = two[0]
+	b = await _shot_dead(player, f)
+	await _frames(20)
+	var ran_then: bool = two[1].on
+	var had: float = b.hits
+	_shoot(player, b.first)
+	await _frames(3)
+	_check("after death: a shot at him while he runs ends it, and it's a hit on his dead body", ran_then and not is_instance_valid(f) and b.hits >= had + 0.9 and not b.first.freeze, [ran_then, is_instance_valid(f), had, b.hits])
+
+	# A wall: he goes round it another way. One bump too many and he falls.
+	await _no_bodies()
+	var wall = _test_box(HERE + Vector3(0, 3, -14), Vector3(60, 6, 1))
+	two = await _with_an_act(player, {"seconds": 5.0, "runs": 9.0, "wanders": 0.0, "bumps": 1}, 10.0)
+	f = two[0]
+	f.rotation.y = 0.0   # (at the wall behind him)
+	f.velocity = Vector3.ZERO
+	b = await _shot_dead(player, f)
+	two[1]._way = Vector3.FORWARD
+	var least := INF
+	while is_instance_valid(f) and two[1]._bumped < 1:
+		await physics_frame
+		least = minf(least, b.first.middle().z - HERE.z)
+	var turned: bool = is_instance_valid(f) and two[1].on and two[1]._way.z > 0.0
+	if turned:
+		two[1]._way = Vector3.FORWARD   # (at it again)
+		for i in 200:
+			await physics_frame
+			if not is_instance_valid(f):
+				break
+	await _frames(40)
+	_check("after death: into a wall he turns off it, the second time (one bump allowed) he falls there, and nothing of him is in the wall",
+		turned and not is_instance_valid(f) and b.pieces.all(func(p) -> bool: return p.middle().z > HERE.z - 13.6), [turned, snappedf(least, 0.1), b.pieces.map(func(p) -> float: return snappedf(p.middle().z - HERE.z, 0.1))])
+	wall.queue_free()
+
+	# Something low in his way: up to 85 cm he runs up onto it, any higher is a wall. He's never inside it.
+	var low := {}
+	for high: float in [0.6, 0.8, 0.88, 0.95, 1.0, 1.1]:
+		await _no_bodies()
+		var block = _test_box(HERE + Vector3(0, high * 0.5, -14), Vector3(60, high, 8))
+		two = await _with_an_act(player, {"seconds": 1.6, "runs": 9.0, "wanders": 0.0, "bumps": 0}, 6.0)
+		f = two[0]
+		b = await _shot_dead(player, f)
+		two[1]._way = Vector3.FORWARD
+		var inside := false
+		var up := 0.0
+		for i in 200:
+			await physics_frame
+			if not is_instance_valid(f) or not two[1].on:
+				break
+			var at: Vector3 = f.global_position - HERE
+			inside = inside or (at.z < -10.05 and at.z > -17.95 and at.y < high - 0.02)
+			up = maxf(up, at.y)
+		low[high] = [not inside and (absf(up - high) < 0.02 if high < 0.85 else up < 0.1), snappedf(up, 0.01)]
+		block.queue_free()
+	_check("after death: a low block: he runs up onto it, or bumps into it, and never runs into the inside of it", low.values().all(func(r: Array) -> bool: return r[0]), low)
+
+	# Another one in his way: he knocks it aside, and it loses nothing.
+	await _no_bodies()
+	two = await _with_an_act(player, {"seconds": 5.0, "runs": 9.0, "wanders": 0.0, "shoves": 1.5}, 20.0)
+	f = two[0]
+	var other = _spawn_fighter(HERE + Vector3(0, 0, -14), {}, "res://scenes/enemies/milk_teeth.tscn")
+	await _frames(3)
+	other.brain_on = false
+	var stood: Vector3 = other.global_position
+	var whole: float = other.health.health
+	b = await _shot_dead(player, f)
+	two[1]._way = (stood - f.global_position).normalized()
+	await _until(func() -> bool: return not is_instance_valid(f) or two[1]._bumped > 0, 200)
+	var bumped: bool = is_instance_valid(f) and two[1]._bumped > 0
+	await _frames(30)
+	var moved: float = other.global_position.distance_to(stood)
+	_check("after death: he bumps into another one: it's knocked aside, not hurt, and he runs on", bumped and moved > 0.5 and is_equal_approx(other.health.health, whole), [bumped, snappedf(moved, 0.01), other.health.health, whole])
+	other.queue_free()
+
+	# Over an edge he runs out into the air and falls.
+	await _no_bodies()
+	two = await _with_an_act(player, {"seconds": 8.0, "runs": 14.0, "wanders": 0.0}, 50.0)
+	f = two[0]
+	b = await _shot_dead(player, f)
+	two[1]._way = Vector3.FORWARD
+	for i in 400:   # (not _until: he's gone when it's over, and a lambda can't hold on to that)
+		await physics_frame
+		if not is_instance_valid(f):
+			break
+	await _frames(30)
+	_check("after death: over an edge he falls", is_instance_valid(b) and b.first.middle().y < HERE.y - 0.5 and b.first.middle().z < HERE.z - 59.0, [is_instance_valid(b), b.first.middle() - HERE if is_instance_valid(b) else null])
+
+	# Switched off, or killed another way than it says: he goes limp as ever.
+	var others := {}
+	for how: String in ["off", "a fist", "a cut it isn't for"]:
+		await _no_bodies()
+		two = await _with_an_act(player, {"enabled": how != "off", "after_cut": false, "runs": 8.0})
+		f = two[0]
+		var blow = load("res://scripts/combat/strike.gd").new()
+		if how == "a fist":
+			blow.throws = Vector3.FORWARD * 10.0
+		elif how == "a cut it isn't for":
+			blow.cut = load("res://scripts/combat/blade_cut.gd").make(_combat().center(f), Vector3.UP, Vector3.RIGHT, Color.WHITE)
+		_combat().strike(f, &"punch" if how != "off" else &"hit", 10.0, _combat().center(f), blow)
+		await _until(func() -> bool: return not _bodies().is_empty(), 60)
+		others[how] = is_instance_valid(two[1]) and not two[1].on and not _bodies().is_empty()
+	_check_all("after death: off, or after a death it isn't for, he goes limp as ever", others, others)
+	await _no_bodies()
+
+	# The place is cleared while he runs: nothing is left.
+	two = await _with_an_act(player, {"seconds": 6.0, "runs": 5.0})
+	f = two[0]
+	b = await _shot_dead(player, f)
+	await _frames(10)
+	var was_on: bool = two[1].on
+	root.get_node("Fx").clear()
+	await _frames(5)
+	_check("after death: everything is cleared away while he runs: he's gone too", was_on and not is_instance_valid(f) and not is_instance_valid(b), [was_on, is_instance_valid(f), is_instance_valid(b)])
+	floor_box.queue_free()
+
+
+func _bounce_checks(player) -> void:
+	var floor_box = _test_box(HERE + Vector3(0, -0.5, 0), Vector3(120, 1, 120))
+	player.invulnerable = true
+	var look: Resource = DIES.body
+	var was: float = look.bounce
+	var ups := {}
+	for much: float in [0.0, 0.9]:
+		look.bounce = much
+		await _no_bodies()
+		var b = await _dead_one(player, Vector3(0, 1.6, 0), 0)
+		for p in b.pieces:
+			p.linear_velocity = Vector3.UP * 8.0
+		await _frames(50)
+		await _until(func() -> bool: return b.first.linear_velocity.y > -0.5, 200)   # (down)
+		var up := 0.0
+		for i in 60:
+			await physics_frame
+			up = maxf(up, b.first.linear_velocity.y)
+		ups[much] = snappedf(up, 0.1)
+	look.bounce = was
+	_check("dead body: with Bounce it hops up again where it lands, without it lies there", ups[0.9] > ups[0.0] + 1.5 and ups[0.0] < 2.0, ups)
+	await _no_bodies()
+	floor_box.queue_free()

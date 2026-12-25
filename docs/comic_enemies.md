@@ -3,10 +3,10 @@
 How the new enemies are made: black ink, flat paint, few colours. The fight itself is the same as for every enemy: [boss_kit.md](boss_kit.md). This page is only what is
 different, with Sidekick as the example (`scenes/enemies/sidekick.tscn`; every file of it has his name).
 
-They come in the endless mode ([endless_mode.md](endless_mode.md)). One at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
+The ten come in the endless mode ([endless_mode.md](endless_mode.md)), the three small ones not yet. One kind at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
 The whole game is drawn like that too ([comic_look.md](comic_look.md)). With that switched off these enemies stay drawn: flat paint and ink with a black line round them.
 
-## The ten there are
+## The ones there are
 
 What each one is and how it fights: its `about` and `hurt` in `resources/enemies/NAME/NAME.tres`. What is special in how it's made:
 
@@ -23,9 +23,18 @@ What each one is and how it fights: its `about` and `hurt` in `resources/enemies
 | `windbag` | `BagMover`: hops; cut while full, it flies about; nails sent back take off him at most `own_nails_most` in one go | its nails (`windbag_nails.gd`) |
 | `scapegoat` | `ScapegoatMover`: keeps away from you, runs when you come | `ScapegoatBears`: takes your hits on the others |
 
-Two things in the shared kit that came with them:
+The small ones, to kill for fun: one blow kills them, they come in crowds, and the best of each is how it dies. A try (2026-12-25): only in the hall where you choose who you fight.
+
+| | Gets around by | Of its own |
+|---|---|---|
+| `headless_chicken` | `HeadlessChickenMover`: runs at you, on past you, and comes again; you run: he cuts you off | dead by a cut or a shot he runs on without his head (`AfterDeath`); his rig feels about with his arms, and goes soft in the knees at the end |
+| `jack` | `HopMover`: only hops, never a step | `JackBounces`: whatever is left of him goes on bouncing, each time lower; a hit of yours sends it up again |
+| `big_mouth` | `BigMouthMover`: waddles to a place where it sees you, plants its feet and stays; spits only from there | its lump sent back flies into the mouth it came from (`big_mouth_lump.gd`) and it chokes on it (`AfterDeath`, only after its own shot); dead, it loses teeth with every hit (`BigMouthTeeth`) |
+
+Three things in the shared kit that came with all of them:
 
 - **Another one takes the hit** (`Fighter.bears`): asked before a hit costs an enemy anything. Who answers yes has taken it: `HitResult.borne` is set and the one you hit felt nothing.
+- **It isn't done yet** (`AfterDeath`): dead, and still running, or kicking. [boss_kit.md](boss_kit.md), "Feel and dying".
 - **A mover with a way of its own** often doesn't use all of its `FighterDef`'s "Moving" settings: list those in `unused`, and the Lab doesn't show them.
 
 ## The look
@@ -62,6 +71,7 @@ Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_in
 - `scenes/enemies/NAME.tscn`: all of it together. `scripts/fx/effect_book.gd`: one line, so its death is in the Lab.
 - `resources/lineups/NAME.tres`: who comes in with it in the hall; listed in `scenes/enemies/arenas/pick_arena.tscn`.
 - `tests/smoke/NAME.gd`, on `tests/helpers/comic_suite.gd`.
+- Its blood isn't red? The comic look paints every drop of `Fx.bleed` red: set `blood` to 0 in its Dead body and throw drops of its own (`BigMouthDrops`).
 
 ## What each has to do
 

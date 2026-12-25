@@ -274,6 +274,7 @@ func pop() -> void:
 	if ended:
 		return
 	ended = true
+	ended_at = global_position
 	puff_popped(global_position, shown_color(), radius)
 	queue_free()
 
@@ -333,6 +334,7 @@ func absorb() -> void:
 	if ended:
 		return
 	ended = true
+	ended_at = global_position
 	super()
 
 

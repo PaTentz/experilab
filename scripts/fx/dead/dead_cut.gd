@@ -40,6 +40,7 @@ static func start(b: DeadBody, pieces: Array[DeadPiece], plane_: Plane, cut: Bla
 	for p in pieces:
 		if p.cutting or p.is_small():
 			continue
+		p.unbent()
 		var own := p.global_transform.affine_inverse() * plane_
 		var before := c._todo.size()
 		for i in p.skins.size():

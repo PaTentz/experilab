@@ -287,6 +287,7 @@ The `Mover` child decides. All of them are in scripts/enemies/movers/:
 |---|---|
 | `WalkMover` | walks, with the level's navigation, round corners and up ramps |
 | `TallMover` | walks, one much taller than the others: round what hangs too low for it (`needs_room`), a little off the walls (`keeps_off`) |
+| `HopMover` | only gets around in hops: a moment on the floor, then a jump the way it wants to go, a little to one side, then the other. How far one goes: Walk Speed and the two times. Attacks start from the floor. `gathers()` tells its rig how soon it goes up |
 | `FlyMover` | flies at a height over where it heads; `berth` keeps it off the walls. Knocked down, it falls |
 | `WalkFlyMover` | walks and flies. Its child `Air`, a `FlyMover`, says how it flies |
 | `BurrowMover` | goes under the floor. There, only slams and blasts reach it |
@@ -319,7 +320,7 @@ enemies asks it. Nobody searches the scene tree.
   `at_once` on an `Encounter` or a `FightArena` if that is more. The ones that wait stand further back.
 - **Shooters** are counted apart: a move that only shoots waits for the other shooters, never for the ones up close, and they don't wait for it.
   Each counts as one. How many: Lab > Enemies > All enemies > Max Shooters At Once. `take_turns` still goes for its kind (the Choir shoots one at a time).
-- **Turns**: `take_turns` lets only that many of one kind wind up at once.
+- **Turns**: `take_turns` lets only that many of one kind wind up at once. One that runs at you and on past you asks twice, as it sets off and as it winds up, and the second time is mostly told no, right in front of you: count the others from the moment they set off (`HeadlessChickenMover.allows`).
 - **Packs**: one that sees you calls the others near it (`joins_pack`).
 - Between their attacks normal enemies think ten times a second, not every tick. Turning, reflexes and attacks don't wait for it. Bosses think
   every tick.
@@ -372,7 +373,7 @@ are the arena's: `FightArena.retry`, `FightRecords`.
 
 - Killed by a blade, a body falls in two along the cut (`BodyCutter`). Killed by a fist, it flies off whole (`ThrownBody`). Nothing to set. The body has to be
   made of simple closed shapes. Lab > Hits & kills > When you kill.
-- **A body that stays**, to go on hitting (`DeadBody`): give its `KillLook` file a `body` (`DeadBodyLook`). Today only Rawhide has one. It goes limp, every hit of yours throws
+- **A body that stays**, to go on hitting (`DeadBody`): give its `KillLook` file a `body` (`DeadBodyLook`). Rawhide and everybody drawn as a comic have one. It goes limp, every hit of yours throws
   blood and takes something off it, then it's opened up, and the last hit bursts it. Its other ways of dying are then not used (but for the cut and the throw of the blow that killed it). Lab > Enemies > its
   name > How it dies > Dead body; what all of them share (how many at once, how long blood stays): Lab > Hits & kills > When you kill.
   - Every `BodyPart` with a mesh becomes a piece with that part's shape; what has none (a hand, a jaw) rides on the piece it hangs from. No parts: it falls as one piece.
@@ -381,7 +382,13 @@ are the arena's: `FightArena.retry`, `FightRecords`.
   - What can hit one: `DeadBodies` (`shot`, `in_reach`, `slammed`, `blasted`). A new weapon calls one of these after it's done with the living; whatever explodes and hurts calls `blasted`
     (`Fx.explosion` is only the look).
   - Its blood is `Fx.bleed`: any enemy can bleed with it. It stays where it lands, and goes along with a floor that moves.
-  - Test: `--only=deadbody,deadweapons,deadsettings,deadagain`. What it costs: `tests/perf/dead_bodies.gd`.
+  - `bounce`: it hops on where it lands, each time a bit lower. What flaps bounces badly: the fewer pieces the better (`JackRig` makes him one before he's cut).
+  - Many dead at once are made a few frames after each other (`FighterDeath.BODIES_A_FRAME`), so a blast into a crowd doesn't hang the picture.
+  - Test: `--only=deadbody,deadweapons,deadsettings,deadagain,deadafter,deadbounce`. What it costs: `tests/perf/dead_bodies.gd`.
+- **It isn't done yet** (`AfterDeath`, a node of that name under the fighter; its body has to be one that stays): dead, it still does something for a moment before it lies there. It runs on (`runs`),
+  a part of it comes off first (`loses`: the head), or it does an animation where it is. After which death: your blade, a shot, its own shot sent back. It counts as dead from your hit on and hurts nobody;
+  any hit of yours on it ends it. Its rig and its AnimationPlayer go on working meanwhile (its rig mustn't stop at `died`), the dead body's pieces follow them.
+  `AfterDeath.of(fighter).left()` tells the rig how many seconds it still goes on: for knees that go soft, kicks that get slower.
 - Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead, so they don't stutter.
 - Music: `music` on its `FighterDef`, or on a phase.
 

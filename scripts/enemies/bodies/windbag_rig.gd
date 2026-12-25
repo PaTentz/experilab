@@ -37,8 +37,8 @@ extends Node3D
 @export_range(0, 60) var spills := 26
 ## A nail that spills out flies this far at most, metres. Then it's gone.
 @export_range(1.0, 200.0, 1.0) var spilled_far := 40.0
-## ...and this many seconds at most.
-@export_range(0.5, 10.0, 0.5) var spilled_long := 3.0
+## ...and this many seconds at most. Less = those that fall from high up are gone before they land.
+@export_range(0.5, 10.0, 0.5) var spilled_long := 6.0
 
 @export_group("Flying off")
 ## Popped he loses a nail this often, seconds. These hurt nobody. Less = a thicker trail of nails; 0 = none.

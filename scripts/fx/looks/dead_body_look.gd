@@ -45,6 +45,8 @@ extends Resource
 @export_range(1.0, 100.0, 0.5) var splat_at := 13.0
 ## How fast it falls: 1 = like a thrown stone, 2 = twice as heavy.
 @export_range(0.1, 6.0, 0.1) var gravity := 2.0
+## How much it bounces off the floor and the walls. 0 = it drops and lies there, 0.8 = it hops on and on, each time a bit lower.
+@export_range(0.0, 1.0, 0.01) var bounce := 0.0
 
 @export_group("Blood")
 ## How much blood every hit throws: 1 = as it comes, 2 = twice as much, 0 = no blood at all, no stains either. (How many drops fit in the air at once: Hits & kills > When you kill, Max Blood Drops.)
