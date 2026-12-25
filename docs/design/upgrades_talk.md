@@ -310,21 +310,22 @@ That's what could break the game, rarely, and by playing well: ten perfect guard
 **User (2026-12-25):** "also i dont want to think about enemies now. i wanna focus on weapooooons!"
 So: weapons only, no enemy names in the examples.
 
-### Two of each kind: what it is, how it feels, its own parry (Claude's, nothing agreed)
+**User (2026-12-25):** "i m still not sure about the approach that each weapon has its own parry though"
+**So the parry is open: not sure, not out.** Left out of the weapon talk till there are weapons they love. (Tried on paper, if it comes back: the hook's claw grabs his arm and you swing round onto his back; the rib shoots up between you and his weapon is stuck; MIDWIFE's jaws shut on the arm that comes and it's yours.)
 
-| Kind | Weapon | What it is | How it feels | Its parry |
-|---|---|---|---|---|
-| Melee | **Sword** (there) | the one they know | fast, light, sharp | blade on blade, he lies open |
-| Melee | **MIDWIFE** | birth forceps as long as you are; rip an arm or a leg off and hit with it, as long as it is, so far you reach | heavy and crunchy, two hands | the jaws snap shut on the arm that comes at you, and now it's yours |
-| Ranged | **Hand cannon** (there) | one click, one boom | kicks like a horse | you shoot the blow away, from far off too |
-| Ranged | **ESCARGOT** | a wet shotgun that fires a real slug; it eats, you call it back, it's bigger | slow, fat and disgusting: plop, then chewing | the slug swallows his arm up to the shoulder |
-| Utility | **The hook** (there) | throw, catch, fly | like a rubber band | the claw grabs his arm and you swing right round him, onto his back |
-| Utility | **SPARE RIB** | a huge rib shoots out of the floor or wall where you point | one flick of the hand, and the hall cracks open | it shoots up between you, and his weapon is stuck in it |
-| Let loose | **FREELOADER** | the tick: sits on him, gets fat with every hit you land, cut it open | like throwing a wet ball | he hits the tick, now it sits on him |
-| Let loose | **CATHERINE** | the torture wheel that rolls round the hall; hit it and it's faster | like a spinning top as big as you | he hits the wheel and starts it for you |
+### Two new ones of each kind: what it is, how it feels (Claude's, nothing agreed)
 
-The punch stays beside all of them: its parry catches his arm and tears something out.
-**Claude's pick:** MIDWIFE, because her parry gives you the weapon.
-**Near:** MIDWIFE: Splatterhouse (torn-off arms). ESCARGOT: Stranger's Wrath (living ammo). CATHERINE: Bloodborne's wheel, which you hold; ULTRAKILL's saw blades. FREELOADER: ULTRAKILL's drill. SPARE RIB: Overwatch's ice wall (memory).
-**Open:** which one parries when you have two, and how the hook's parry is pressed.
+| Kind | Weapon | What you do | How it feels |
+|---|---|---|---|
+| Melee | **MIDWIFE** | birth forceps as long as you are: grab, rip an arm or a leg off, hit with it; as long as it is, so far you reach; after a few blows it's mush and you need a new one | heavy, crunchy, two hands |
+| Melee | **SPIT ROAST** | hold and run: who's in the way is on it; let go and the row flies off the front | like a train, heavier with each one |
+| Ranged | **ESCARGOT** | fires a real slug, it eats, you call it back, it's bigger | plop, chewing, and a wet slap when it's back in the barrel |
+| Ranged | **BLESS YOU** | a giant nose: sniff up teeth, bones and blood, sneeze them out; the sneeze throws you back | it tickles, builds up, and then the whole hall gets it |
+| Utility | **SPARE RIB** | a huge rib shoots out of the floor or wall where you point: up you go, up they go, or it's a wall | one flick, and the hall cracks open |
+| Utility | **ROCK BOTTOM** | throw a weight into somebody or something: that's down now, everything loose falls there, you too when you jump | the drop in a lift, in any direction you like |
+| Let loose | **FREELOADER** | the tick: throw it on somebody, go on fighting, it gets fat, cut it open | a wet ball that comes back as a water balloon |
+| Let loose | **CATHERINE** | the torture wheel: send it off, it rolls round floor, wall and ceiling; hit it as it comes past and it's faster | hitting a spinning top as big as you |
+
+**Claude's pick:** MIDWIFE: it's never the same weapon twice.
+**Near:** MIDWIFE: Splatterhouse. ESCARGOT: Stranger's Wrath. BLESS YOU: Ratchet & Clank's Suck Cannon. CATHERINE: Bloodborne's wheel, which you hold; ULTRAKILL's saw blades. FREELOADER: ULTRAKILL's drill. SPARE RIB: Overwatch's ice wall (memory). ROCK BOTTOM: Inversion. SPIT ROAST: not found.
 **Asked by Claude:** which one do they want in their hand first?
