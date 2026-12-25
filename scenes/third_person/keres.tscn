@@ -11,6 +11,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_round_r.res" id="round_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_gun_r.res" id="gun_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_open_r.res" id="open_r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_fist_r.res" id="fist_r"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_open_l.res" id="open_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_round_l.res" id="round_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_fist_l.res" id="fist_l"]
@@ -57,6 +58,14 @@ mesh = ExtResource("gun_r")
 
 [node name="Grip" parent="Figure/HandR/Gun" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0257)
+
+[node name="Fist" type="MeshInstance3D" parent="Figure/HandR" index="3"]
+editor_description = "Running with nothing in it."
+visible = false
+mesh = ExtResource("fist_r")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandR/Fist" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -0.02)
 
 [node name="Round" parent="Figure/HandL" index="0"]
 mesh = ExtResource("round_l")

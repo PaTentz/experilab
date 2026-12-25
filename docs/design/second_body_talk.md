@@ -122,7 +122,7 @@ The user: "are you sure there is nothing else to do to her? her animations, her 
 - Jump: going up, at the top and coming down are three poses. The leg in front is the one that was in front in the run. In it both legs show from behind too.
 - Hair: it streams out behind her in one piece as she runs, isn't thrown over her head at the top of a jump, and stays out of her face.
 - A hit goes through all of her, standing, running, in a slide and in the air. In first person it knocks the sword or the gun in your hand.
-- Running, the sword arm swings with her steps. On the hook her legs hang apart.
+- On the hook her legs hang apart.
 - A slash that goes all round her turns her with it in the air and in a slide, never on her feet.
 - No arm, leg, hand or sword turns over from one picture to the next. Out of a wide stance she steps a foot at a time. In a slide her boots lie on the floor, not in it.
 - The cloth at her hip is curved round it: no thin line from any side.
@@ -140,6 +140,18 @@ The `secondalive` test holds all of this.
 "Do I put Keres into the main game now?" The user: "Put her in".
 
 - The black line round her (body, hair, cloth, her cut) goes by Lab (F1) > World > Comic look > Comic Line You, like everything of yours; her landing dust by Comic Line Flying. Her shaders say so (`assets/shaders/comic/keres/`).
+
+## Her arms and her black hair (2026-12-26, the user's)
+
+"i played and there is something wrong with the hair man....", "also dude.. the fucking arms, elbows and shoulders... what the fuck is that movement.......", "the wrists are crap too...."
+
+- **Hair:** something close behind her pushes the camera near her, she goes see-through, and see-through she was drawn after the comic's last pass: only her black outline was left. Now her shaders paint her themselves while she's see-through (`fading`, `by_itself()` in `assets/shaders/comic/keres/paint.gdshaderinc`), body, hair and cloth.
+- **Arms:** her hands went from place to place in straight lines, right past her shoulders, so the arm folded up and threw its elbow out and over; leaning into a run, "elbow behind her" was up in the air. Now each hand goes round its shoulder in an arc (`Arc` in `scripts/third_person/keres_figure.gd`) and never nearer to it than an arm folds there; the elbow turns along with the arm (`_elbow_way`).
+- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm trails nearly straight behind her and swings from the shoulder too.
+- In a cut and in the guard the free arm is flung out to balance her. Its hand goes on from the forearm and bends back a little; it doesn't hang off it like a claw.
+- Measured at their settings, 60 and 180 pictures a second, 30 moves: an elbow thrown out over its hand: up to 80% of a move before, now none in most and 22% at most (her sword arm streaming back in a dash). An arm folded right up: 32% before (cuts), now 5% at most.
+
+The `secondarms` test holds it (it fails on the arms from before).
 
 ## Not made
 

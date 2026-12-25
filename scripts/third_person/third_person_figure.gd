@@ -1043,6 +1043,11 @@ class Joint:
 		return (had - line * had.dot(line)).normalized()
 
 
+	## Where it is with the line there, not going anywhere.
+	func now(base: Basis, line: Vector3) -> Vector3:
+		return _had(base, line)
+
+
 	## Right there, unless that is further round than `most` (radians): so far, then.
 	func go_at_most(base: Basis, line: Vector3, to: Vector3, most: float, at_once: bool) -> Vector3:
 		var best := to - line * to.dot(line)
@@ -1172,9 +1177,7 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 
 ## The blade: at rest where the pose has it, in a cut on the cut's own line (the one that hits), in the guard across him.
 func _blade() -> Transform3D:
-	var goes := maxf(-_sway, 0.0)
-	var at := _now[BodyPose.SWORD_AT] + Vector3(0.0, sword_swings.z * goes - 0.02 * absf(_sway), sword_swings.y * maxf(_sway, 0.0) - sword_swings.x * goes)
-	var rest := _held_at(at, _now[BodyPose.SWORD_POINTS], _now[BodyPose.SWORD_EDGE])
+	var rest := _held_at(_sword_hand(), _now[BodyPose.SWORD_POINTS], _now[BodyPose.SWORD_EDGE])
 	if _path == null:
 		return rest
 	var out := rest
@@ -1213,6 +1216,12 @@ func _blade() -> Transform3D:
 		out = _round_him(there, rest, k) if _comes_round else there.interpolate_with(rest, k)
 	_blade_at = out
 	return out
+
+
+## Where his sword hand is at rest, seen from his chest: his steps swing it.
+func _sword_hand() -> Vector3:
+	var goes := maxf(-_sway, 0.0)
+	return _now[BodyPose.SWORD_AT] + Vector3(0.0, sword_swings.z * goes - 0.02 * absf(_sway), sword_swings.y * maxf(_sway, 0.0) - sword_swings.x * goes)
 
 
 const BACK := 0.14             ## seconds: how quickly the blade goes back when something else breaks off a cut
@@ -1330,11 +1339,14 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 	var out := elbow - middle
 	if out.length() < 0.005:   # (stretched out)
 		return
-	var quick := ELBOW_FOLLOWS.y if what == &"punch" or i == 0 and (_cuts or _doing.blade != null) else ELBOW_FOLLOWS.x
-	var now := _elbows[i].go(_chest.basis, arm, out, quick, delta, _fresh)
+	var now := _elbows[i].go(_chest.basis, arm, out, _elbow_follows(i, what), delta, _fresh)
 	elbow = middle + now * out.length()
 	_put(4 + i * 2, BodyArm.limb(from, elbow, now, 1.0))
 	_put(5 + i * 2, BodyArm.limb(elbow, hand.origin, hand.basis.z, 1.0))
+
+
+func _elbow_follows(i: int, what: StringName) -> float:
+	return ELBOW_FOLLOWS.y if what == &"punch" or i == 0 and (_cuts or _doing.blade != null) else ELBOW_FOLLOWS.x
 
 
 ## His fist round a handle that runs along the grip's X, his wrist on the side of it where his elbow is. It goes round it like his joints do, and it leans in
@@ -1343,14 +1355,18 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 func _round_the_handle(grip: Transform3D, way: Vector3, delta: float) -> Basis:
 	var x := grip.basis.x.normalized()
 	var to := _elbow_at(_shoulder(0), grip.origin, way, 0.0) - grip.origin
-	var y := _fist.go(_chest.basis, x, to, FIST_FOLLOWS, delta, _fresh)
+	var y := _fist.go(_chest.basis, x, to, _fist_follows(), delta, _fresh)
 	var slant := atan2(to.dot(x), maxf(to.dot(y), 0.0))
 	slant = signf(slant) * clampf(absf(slant) - deg_to_rad(BodyArm.SIDEWAYS) * 0.6, 0.0, SLANT)
-	_slant[0] = _near(_slant[0], slant, FIST_FOLLOWS, delta)
+	_slant[0] = _near(_slant[0], slant, _fist_follows(), delta)
 	var z := x.cross(y)
 	return Basis(x.rotated(z, -_slant[0]), y.rotated(z, -_slant[0]), z)
 
 const FIST_FOLLOWS := 24.0   ## 1/s
+
+func _fist_follows() -> float:
+	return FIST_FOLLOWS
+
 var _fist := Joint.new()
 
 
@@ -1400,16 +1416,22 @@ func _left(delta: float) -> void:
 		var to := (figure.global_transform.affine_inverse() * (s.rope as Vector3)) - from
 		_at_hook = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
 	_holds_out = move_toward(_holds_out, 1.0 if s.rope is Vector3 else 0.0, delta / (0.06 if s.rope is Vector3 else 0.16)) if not _fresh else float(s.rope is Vector3)
-	var at := _now[BodyPose.LEFT_AT] + Vector3(-0.02 * absf(_sway), 0.05 * maxf(_sway, 0.0) - 0.05 * maxf(-_sway, 0.0), -0.26 * maxf(_sway, 0.0) + 0.13 * maxf(-_sway, 0.0))
-	var to_hand := at - _chest.basis.inverse() * (from - _half())
-	var folds := maxf(ARM_FOLDED - to_hand.length(), 0.0) / ARM_FOLDED
-	at += Vector3(-1.0, -0.6, 0.0).normalized() * ARM_FOLDED * folds * folds * (3.0 - 2.0 * folds)   # (from behind him to in front of him his hand goes round his shoulder, not through it)
+	var at := _left_hand()
 	var way := _chest.basis * _now[BodyPose.LEFT_POINTS]
 	var rest := Transform3D(_pointing(way.normalized()), _half() + _chest.basis * at)
 	if _out <= 0.0:
 		_hold_nothing(rest, delta)
 		return
 	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * arm_out), smoothstep(0.0, 1.0, _holds_out)), delta)
+
+
+## Where his left hand is, seen from his chest: his steps swing it.
+func _left_hand() -> Vector3:
+	var at := _now[BodyPose.LEFT_AT] + Vector3(-0.02 * absf(_sway), 0.05 * maxf(_sway, 0.0) - 0.05 * maxf(-_sway, 0.0), -0.26 * maxf(_sway, 0.0) + 0.13 * maxf(-_sway, 0.0))
+	var to_hand := at - _chest.basis.inverse() * (_shoulder(1) - _half())
+	var folds := maxf(ARM_FOLDED - to_hand.length(), 0.0) / ARM_FOLDED
+	return at + Vector3(-1.0, -0.6, 0.0).normalized() * ARM_FOLDED * folds * folds * (3.0 - 2.0 * folds)   # (from behind him to in front of him his hand goes round his shoulder, not through it)
+
 
 const ARM_FOLDED := 0.28          ## metres from his shoulder to his hand: nearer his arm doesn't fold
 var _at_hook := Vector3.FORWARD   ## the way to the hook, from his shoulder
