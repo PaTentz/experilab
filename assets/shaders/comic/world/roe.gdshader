@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 1d66e486e04cae66cdac30b49b6b4f8a)
+// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 60959cc7f131dcd12e52cdee33d04642)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 // Eggs you can see into, each with something dark in it that keeps moving. Colour r = 1: the slime they hang in
 // (b = how far along the string), g = light that reaches it.
 #include "res://assets/shaders/noise3.gdshaderinc"
@@ -19,6 +20,7 @@ void vertex() {
 }
 
 
+instance uniform float st_kind : instance_index(15) = 2.0;   // (one he throws flies: ComicWorld)
 instance uniform float burn : instance_index(10) = 0.0;
 instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
@@ -34,4 +36,9 @@ void fragment() {
 	SPECULAR = 0.0;
 	c = mix(c, over.rgb, over.a);
 	EMISSION = c * 0.55 * max(glow, over.a) * (1.0 - ink) * (1.0 - slime * (1.0 - over.a));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(st_kind, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

@@ -116,6 +116,7 @@ func setup(p: Player) -> void:
 	_conditions.named = false
 	_conditions.radius = 0.4
 	add_child(_conditions)
+	_flash.name = &"Flash"   # (the comic knows it by that, as the one in your own hands)
 	_flash.visible = false
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_flash)
@@ -309,7 +310,9 @@ func _barrel() -> void:
 	yours.flash_light.global_position = at.global_position
 	if _flash.visible:
 		_flash.mesh = yours.flash.mesh
-		_flash.material_override = yours.flash.material_override
+		if _flash.material_override != yours.flash.material_override:
+			_flash.material_override = yours.flash.material_override
+			ComicLook.fit(_flash)
 		_flash.transparency = yours.flash.transparency
 		_flash.global_transform = Transform3D(at.global_basis.orthonormalized() * yours.flash.basis * Basis.from_scale(Vector3.ONE * FLASH_SIZE), at.global_position)
 

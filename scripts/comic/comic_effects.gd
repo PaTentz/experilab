@@ -7,9 +7,12 @@ const LOOKS := "res://assets/materials/comic/effects/"
 const HUD := "res://assets/materials/comic/hud.tres"
 const POOLS := "res://assets/textures/comic/blood/"      ## the shape of each pool of the game (tools/comic/pools.gd)
 const SOLID := 0.0005                                    ## what we set as "how see-through": anything else in there is the game's word
+const INKED := {"slash": ComicWorld.Whose.YOURS, "his_slash": ComicWorld.Whose.ENEMY, "shard_ink": ComicWorld.Whose.FLIES, "health_ink": ComicWorld.Whose.FLIES,
+	"splash": ComicWorld.Whose.FLIES, "spray": ComicWorld.Whose.FLIES}   ## what draws its own black line (the last pass sees nothing of what's see-through): as thick as whose
 const STAR := 1.1                                        ## the black star behind a parry glint, how much bigger than it
 
 var world: ComicWorld
+var lines: Array[float] = [1.0, 1.0, 1.0, 1.0]   ## how thick the black line is, for each ComicWorld.Whose (ComicLook)
 var _health: Array[WeakRef] = []    # the pieces of health
 var _sparks: Array[WeakRef] = []
 var _trails: Array[WeakRef] = []    # an enemy's slashes
@@ -18,6 +21,8 @@ var _stars: Array[WeakRef] = []
 var _laid: Array[WeakRef] = []      # the pools of blood: what draws each
 var _pools := {}                    # a pool's picture -> the material it's drawn with
 var _box := BoxMesh.new()
+var _inked := {}                    # the material of each of INKED (kept: read again from its file it would be as thick as always)
+var _others_inked := []             # ...and of what else does: [a weakref to it, whose]
 
 
 ## Is this one of ours? (Then nothing else is done to it.)
@@ -36,12 +41,12 @@ func fit(g: GeometryInstance3D) -> bool:
 		var yours := up != null   # (in your own view)
 		world.soft(g, &"material_override", _look("slash" if yours else "his_slash"))
 		if not yours:
-			_trails.append(weakref(g))
+			_add(_trails, g)
 		return true
 	var over := g as GPUParticles3D
 	if over != null and _are_sparks(over):
 		world.soft(g, &"material_override", _look("shard"))
-		_sparks.append(weakref(g))
+		_add(_sparks, g)
 		return true
 	var m := g as MeshInstance3D
 	if m == null:
@@ -58,13 +63,14 @@ func fit(g: GeometryInstance3D) -> bool:
 		return true
 	if p is RipShard:
 		world.soft(m, &"material_override", _look("health"))
-		_health.append(weakref(m))
+		_add(_health, m)
 		return true
 	if m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial).shader != null \
 			and (m.material_override as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["soft_glow", "soft_bullet"]:
-		_fades.append(weakref(m))
+		_add(_fades, m)
 		if m.name == &"Flash":   # (out of your gun: gold, so white stays for "parry now")
 			m.set_instance_shader_parameter(&"st_warm", 1.0)
+		_line_round(m)
 	return false
 
 
@@ -138,6 +144,34 @@ func _look(name: String) -> ShaderMaterial:
 	return BackgroundReader.here((LOOKS + name + ".tres").simplify_path()) as ShaderMaterial
 
 
+## How thick the black line is that these draw round themselves.
+func draw_lines(as_thick: Array[float]) -> void:
+	lines = as_thick
+	for name: String in INKED:
+		if not _inked.has(name):
+			_inked[name] = _look(name)
+		_inked[name].set_shader_parameter(&"line", lines[INKED[name]])
+	_others_inked = _others_inked.filter(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null)
+	for e: Array in _others_inked:
+		((e[0] as WeakRef).get_ref() as ShaderMaterial).set_shader_parameter(&"line", lines[e[1]])
+	for m in _there(_fades):
+		_line_round(m as GeometryInstance3D)
+
+
+## This one draws its own black line too, and it's `whose` (ComicWorld).
+func inks(m: ShaderMaterial, whose: ComicWorld.Whose) -> void:
+	if m in _inked.values():
+		return
+	if not _others_inked.any(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() == m):
+		_others_inked.append([weakref(m), whose])
+	m.set_shader_parameter(&"line", lines[whose])
+
+
+# A shot, a flash: what flies; the flash out of your gun is yours.
+func _line_round(g: GeometryInstance3D) -> void:
+	g.set_instance_shader_parameter(&"st_line", lines[ComicWorld.Whose.YOURS if g.name == &"Flash" else ComicWorld.Whose.FLIES])
+
+
 func before_picture() -> void:
 	for p in _there(_health):
 		var m := (p as MeshInstance3D).mesh
@@ -159,6 +193,12 @@ func before_picture() -> void:
 		var d := (m as Node).get_parent() as Decal
 		(m as Node3D).scale = d.size.max(Vector3.ONE * 0.01)
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"there", clampf(d.modulate.a / maxf(Fx.effects_opacity, 0.01), 0.0, 1.0))
+
+
+# (it may be looked at again: another place, another gun's flash)
+static func _add(to: Array[WeakRef], n: Node) -> void:
+	if not to.any(func(w: WeakRef) -> bool: return w.get_ref() == n):
+		to.append(weakref(n))
 
 
 # The ones that are still there; the others are forgotten.
@@ -183,3 +223,8 @@ func leave() -> void:
 		(b as Node).queue_free()
 	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars, _laid]:
 		l.clear()
+	for e: Array in _others_inked:   # (the drops of a Big Mouth wear theirs without the comic too)
+		var m := (e[0] as WeakRef).get_ref() as ShaderMaterial
+		if m != null:
+			m.set_shader_parameter(&"line", 1.0)
+	_others_inked.clear()

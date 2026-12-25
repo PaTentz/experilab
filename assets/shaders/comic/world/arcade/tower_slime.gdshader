@@ -1,5 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_slime.gdshader: don't change it here. (made from: e610ca7f9a2268734a44b87565565a71)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_slime.gdshader: don't change it here. (made from: eb73e8ab7f6163b69f833b04e537cc8e)
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
+const float st_kind = KIND_PLACE;
 varying vec3 st_at;
 varying vec3 st_way;
 varying vec3 st_look;
@@ -60,6 +62,8 @@ void fragment() {
 		ALBEDO = st_hue * st_v * st_v;
 		ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;      // (how light its own colour is: the screen's pass takes it out again; over a half = drawn by hand)
 		NORMAL = normalize(mix(st_n, NORMAL, false ? 0.10 : 0.45));
+		st_true = NORMAL;
+		NORMAL = kind_said(st_kind, st_true);
 		METALLIC = 0.0;
 		SPECULAR = 0.0;
 	}
@@ -75,6 +79,6 @@ void vertex() {
 
 
 void light() {
-	float st_s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(NORMAL, LIGHT), 0.0) + st_s * 2.0) / PI;
+	float st_s = pow(max(dot(st_true, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(st_true, LIGHT), 0.0) + st_s * 2.0) / PI;
 }

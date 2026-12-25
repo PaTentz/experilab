@@ -45,5 +45,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * left * max(0.05, max(burn * 0.75, over.a * 0.70));   // (0.05: enough for its own colour to show where no light falls)
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }

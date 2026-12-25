@@ -164,5 +164,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * left * max(0.05, max(burn * 0.75, over.a * 0.70));
-	NORMAL = FRONT_FACING ? n : -n;
+	st_true = normalize(FRONT_FACING ? n : -n);
+	NORMAL = kind_said(KIND_ENEMY, st_true);   // (whose it is: kind.gdshaderinc)
 }

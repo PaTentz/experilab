@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: 048d6aa148733271d7dfcfc433cd1d45)
+// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: 3fcae1c31358d0458fc97ebda9937469)
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 varying vec3 at;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -19,4 +20,9 @@ void fragment() {
 	ALBEDO = c;
 	SPECULAR = 0.0;
 	ROUGHNESS = sqrt(dot(c, vec3(0.3, 0.6, 0.1))) * 0.48;
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_PLACE, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

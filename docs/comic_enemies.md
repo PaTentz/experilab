@@ -60,7 +60,7 @@ Three things in the shared kit that came with all of them:
 3. `bash tools/comic/make.sh NAME` makes the meshes (`assets/models/NAME/`), the sheet (`assets/textures/comic/NAME.png`) and, once, its colours (`assets/materials/comic/NAME.tres`: yours to change in Godot;
    `make.sh NAME paints` writes them again).
 
-Its shader is `drawn_body.gdshader`. What a script can set on each mesh (`set_instance_shader_parameter`): `over` and `burn` (red for "only dodge", white when you hit it, in its own paint so its black lines stay: the game does both, `FighterFeel`), `swell` (metres it swells out by, where the sculpt said `swell`),
+Its shader is `drawn_body.gdshader`. (One of its own, like the sack's `drawn_sack.gdshader`: its last two lines say whose it is, for [the black line round it](comic_look.md#how-thick-the-black-line-is).) What a script can set on each mesh (`set_instance_shader_parameter`): `over` and `burn` (red for "only dodge", white when you hit it, in its own paint so its black lines stay: the game does both, `FighterFeel`), `swell` (metres it swells out by, where the sculpt said `swell`),
 `cuts` (0 to 1: wounds open on it), `shine` (its glow), `floor_y`.
 
 ## Its files

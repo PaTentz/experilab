@@ -14,6 +14,22 @@ talk it came from: [design/art_styles_talk.md](design/art_styles_talk.md). The t
 - The white glint, the crosshair and the ring round it stay clean and sharp. They aren't drawn on.
 - In VERTIGO what the hook grips keeps its purple glow, and ledges and doors their mint line.
 
+## How thick the black line is
+
+Lab > World > Comic look, four sliders (user, 2026-12-25: "they should be specific and should be categorized", "we should work smart and "group" some stuff ;)"). 1 = as drawn, 2 = double, 0 = no line, up to 3. Only the line
+round things changes, and it grows outwards (a house's corners and what is painted on its walls: both ways): the strokes drawn inside them stay, and nobody thin (or red) is eaten by it.
+
+| Slider | What it's round |
+|---|---|
+| **Comic Line You** | you, your weapons, your hook, your slash |
+| **Comic Line Enemies** | enemies, bosses, their bodies and pieces, their slashes, the hanged ones in the Pit, VERTIGO's people |
+| **Comic Line Flying** | shots (theirs and yours), the splash and the spray of blood, sparks, dust, spent shells, the health that flies to you |
+| **Comic Line Places** | houses, walls, floors, pillars, trees; in VERTIGO also what is painted on the walls (windows, signs) |
+
+**Something new is in one of the four by itself:** `ComicWorld.whose_is` goes by what it hangs on (a `Fighter`, a `Projectile`, you; nothing of those = the place). Something that hangs on nobody and is still somebody's says so with
+`metadata/whose` on its node (0 the place, 1 you, 2 an enemy or a person, 3 it flies). **A new shader for something solid must say it too,** or its line comes and goes by luck: include `kind.gdshaderinc`, and end it as `yours/hands.gdshader`
+(always the same one) or `drawn_body.gdshader` (told by the game: `st_kind`) ends. Its `ROUGHNESS` ends below 0.77 or as `KIND_SHINES` (between that is a hall's own paint, which says nothing), and its `light()` goes by `st_true`. The test `comicfiles` finds one that doesn't. Something see-through draws its own black: its `uniform float line` is set by the game. The white edge round a tear or a thread you can send back isn't a black line: no slider changes it.
+
 ## Blood that stays
 
 Who you hurt has a wound where you hit them, and it stays till the try ends: on them, on your sword, your hands and your coat, on the floor and the walls. A cut is a cut, a shot a hole,
@@ -99,7 +115,7 @@ the writer's first line: then the writer leaves it alone (`assets/shaders/comic/
 - `ComicEffects`: what fades in the game shrinks here, so nothing is ever half see-through.
 - Who is burnt away burns in his own drawing: `ComicPieces` hands the fire his sheet and his paints.
 - What shines by itself (the hook's rings, lamps, fire) keeps its colour, and no line is drawn over its light.
-- The last pass, a sheet over the picture: the lines round things, black in the shade.
+- The last pass, a sheet over the picture: the lines round things, black in the shade. Whose a thing is (for its line) it reads out of the direction its side looks: each shader turns that by less than 3 degrees, to one that means "an enemy", "you"... (`kind.gdshaderinc`).
 
 Whoever asks a node for its material gets the comic's while it's on. Ask `ComicLook.own(material)` for the game's.
 

@@ -66,19 +66,21 @@ const SURFACE_END := """
 		ALBEDO = st_out * (1.0 - st_on) * st_left * st_left;
 		EMISSION = st_out * max(st_on, 0.36 * smoothstep(0.10, 0.16, st_g) * st_left * st_left);   // (light that falls on it from something the game paints there: the lava)
 		ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;
-		NORMAL = st_n;
+		st_true = normalize(st_n);
+		NORMAL = kind_said(st_kind, st_true);
 		METALLIC = 0.0;
 		SPECULAR = 0.0;
 	}
 """
 const LIGHT := """
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.70, 1.30, st_hatch);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.70, 1.30, st_hatch);
 }
 """
 # The pond: flat deep water, two tones, pale rings of ripples that drift.
 const WATER := """shader_type spatial;
 render_mode cull_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 varying vec3 at;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -97,6 +99,11 @@ void fragment() {
 	ALBEDO = c;
 	SPECULAR = 0.0;
 	ROUGHNESS = sqrt(dot(c, vec3(0.3, 0.6, 0.1))) * 0.48;
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_PLACE, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }
 """
 # Dirt in the game is soft clouds: here a few patches with an edge.

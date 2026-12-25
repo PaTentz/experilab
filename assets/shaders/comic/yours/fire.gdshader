@@ -1,6 +1,7 @@
 shader_type spatial;
 // What burns in the sword: flat tongues of it, from nearly black to nearly white.
 render_mode unshaded;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 uniform sampler2D stone : repeat_enable, filter_linear_mipmap;
 uniform bool cells = false;
 instance uniform float life = 1.0;
@@ -24,4 +25,6 @@ void fragment() {
 	f = cells ? 0.72 + heat * 0.2 : (f - 0.5) * 2.4 + 0.56 - abs(across) * 0.26 + heat * 0.35;
 	vec3 c = f < 0.36 ? vec3(0.045, 0.002, 0.002) : f < 0.62 ? vec3(0.30, 0.030, 0.006) : f < 0.84 ? vec3(0.62, 0.15, 0.02) : vec3(1.0, 0.72, 0.36);
 	ALBEDO = on < 0.05 ? vec3(0.012, 0.009, 0.011) : c;
+	ROUGHNESS = KIND_SHINES;
+	NORMAL = kind_said(KIND_YOU, normalize(NORMAL));
 }

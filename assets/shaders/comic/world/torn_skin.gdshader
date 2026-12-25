@@ -1,5 +1,6 @@
-// Written by tools/comic/writer from res://assets/shaders/torn_skin.gdshader: don't change it here. (made from: 8f9847aacdb33cd83589dda7196d6f6c)
+// Written by tools/comic/writer from res://assets/shaders/torn_skin.gdshader: don't change it here. (made from: a71acacd960a3550c01f5937105dd015)
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 // Skin stretched over a hole (TornSkin): strips from the rim to the middle, tight against each other while it's
 // whole. Torn, each one bends back round the rim and hangs. UV = across a strip (-1..1) and from the middle (0) to
 // the rim (1); colour = red: a number of its own for each strip.
@@ -74,6 +75,6 @@ void fragment() {
 	float st_k = textureLod(stone, at.xz * 0.17 + 0.3, 4.0).r - 0.5, st_t = texture(stone, at.xz * 0.05 + 0.1).g;
 	ALBEDO = abs(st_k) < 0.014 + 0.05 * st_t * st_t || seam > 0.55 ? vec3(0.0) : vec3(0.050, 0.021, 0.013);
 	ROUGHNESS = 0.16 + 0.35 * fine;
-	SPECULAR = 0.6;
+	NORMAL = kind_said(KIND_PLACE, normalize(NORMAL));
 	vec3 st_no = glow.rgb * power * beat * (1.0 - torn * 0.85) * (seam * 0.9 + (0.02 + 0.05 * rough) * smoothstep(0.0, 0.6, l) * (1.0 - veins));
 }

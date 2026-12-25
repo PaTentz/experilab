@@ -75,5 +75,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * left * max(max(glow[i], i == 0 ? mix(0.05, 0.16, tight) : 0.05), max(burn * 0.75, over.a * 0.70));
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }

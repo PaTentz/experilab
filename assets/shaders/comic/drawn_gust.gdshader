@@ -34,6 +34,7 @@ void fragment() {
 	float r;
 	comic_paint(paint, 1.0, a, r);
 	st_strokes = 0.5;
+	st_true = normalize(NORMAL);
 	ALBEDO = a;
 	ROUGHNESS = r;
 	SPECULAR = 0.0;

@@ -23,7 +23,8 @@ void fragment() {
 	float r;
 	comic_paint(c, 1.0, a, r);
 	st_strokes = 0.5;
-	NORMAL = normalize((VIEW_MATRIX * vec4(up_way, 0.0)).xyz);   // (round, whatever its lumps: the light on it is one clean shape)
+	st_true = normalize((VIEW_MATRIX * vec4(up_way, 0.0)).xyz);   // (round, whatever its lumps: the light on it is one clean shape)
+	NORMAL = kind_said(KIND_FLIES, st_true);
 	ALBEDO = a;
 	ROUGHNESS = r;
 	SPECULAR = 0.0;

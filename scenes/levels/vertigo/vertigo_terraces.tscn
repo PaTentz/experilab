@@ -596,6 +596,7 @@ transform = Transform3D(0.2675, 0, 0.9636, 0, 1, 0, -0.9636, 0, 0.2675, -41, -0.
 material_override = ExtResource("m_street_mouth")
 cast_shadow = 0
 mesh = ExtResource("a_street_mouth")
+metadata/whose = 0
 
 [node name="Lost things 1" type="MeshInstance3D" parent="The breath"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, -41)
@@ -620,6 +621,7 @@ transform = Transform3D(-0.8569, 0, 0.5155, 0, 1, 0, -0.5155, 0, -0.8569, -63, -
 material_override = ExtResource("m_street_mouth")
 cast_shadow = 0
 mesh = ExtResource("a_street_mouth")
+metadata/whose = 0
 
 [node name="Lost things 2" type="MeshInstance3D" parent="The breath"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0, -41)
@@ -644,6 +646,7 @@ transform = Transform3D(-0.7259, 0, -0.6878, 0, 1, 0, 0.6878, 0, -0.7259, -41, -
 material_override = ExtResource("m_street_mouth")
 cast_shadow = 0
 mesh = ExtResource("a_street_mouth")
+metadata/whose = 0
 
 [node name="Lost things 3" type="MeshInstance3D" parent="The breath"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, -63)
@@ -668,6 +671,7 @@ transform = Transform3D(0.4685, 0, -0.8835, 0, 1, 0, 0.8835, 0, 0.4685, -63, -0.
 material_override = ExtResource("m_street_mouth")
 cast_shadow = 0
 mesh = ExtResource("a_street_mouth")
+metadata/whose = 0
 
 [node name="Lost things 4" type="MeshInstance3D" parent="The breath"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63, 0, -63)
