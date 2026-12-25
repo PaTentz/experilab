@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_face.gdshader: don't change it here. (made from: d9f19f82736a9752c49695c7991448a9)
+// Written by tools/comic/writer from res://assets/shaders/cut_face.gdshader: don't change it here. (made from: 9d2885fd5d9051403e044c4dddfc4d7b)
 shader_type spatial;
 // The inside of a body cut in two (BodyCutter): hot at the skin, darker toward the middle, cooling
 // down as `glow` goes to 0. UV.x: 0 in the middle, 1 at the skin.

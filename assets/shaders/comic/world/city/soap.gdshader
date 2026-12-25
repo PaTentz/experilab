@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/soap.gdshader: don't change it here. (made from: e2889a96443e118a3da4274db0332ea9)
+// Written by tools/comic/writer from res://assets/shaders/city/soap.gdshader: don't change it here. (made from: ae714afa75e2b75f3a350b954e22817e)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

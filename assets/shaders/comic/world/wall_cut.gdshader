@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/wall_cut.gdshader: don't change it here. (made from: 189547dc324ab597a6ad5bbb8462ce4b)
+// Written by tools/comic/writer from res://assets/shaders/wall_cut.gdshader: don't change it here. (made from: 4852c465ac1f8b8284e7716af7a526ac)
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://assets/shaders/noise1.gdshaderinc"

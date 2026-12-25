@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("x1")
-color = Color(0.1, 0.062, 0.026, 1)
+color = Color(0.17, 0.018, 0.03, 1)
 normal_hit = 5.0
 inside = Color(0.40, 0.27, 0.15, 1)

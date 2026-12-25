@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/hung_skin.gdshader: don't change it here. (made from: cb8328a743256befae9804cc205f9c2f)
+// Written by tools/comic/writer from res://assets/shaders/city/hung_skin.gdshader: don't change it here. (made from: 75d10125308c487ec76b9bb06c87efb6)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

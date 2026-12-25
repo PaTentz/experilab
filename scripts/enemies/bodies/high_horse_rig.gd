@@ -66,8 +66,6 @@ extends FleshRig
 @export var legs_break_lying := false
 ## The sound of a leg snapping.
 @export var snap_sound: SoundDef
-## The colour of what runs out of a broken leg.
-@export var blood := Color(0.17, 0.018, 0.03)
 
 ## The bones of a leg from its hip down, metres, and how high its fetlock is over the floor (tools/bodies/high_horse.js has the same).
 const BONES := [2.4, 2.8, 2.9, 2.7, 2.1]
@@ -936,7 +934,7 @@ func _break(l: Leg) -> void:
 	l.at = at
 	l.pull = Vector3.UP * 6.0
 	if _set:   # (else it only comes in now, with a leg that broke long ago)
-		Fx.bleed(at, Vector3.UP, 46, 11.0, blood, 0.7, 2.2)
+		_f.bleed(at, Vector3.UP, 46, 11.0, 0.7, 2.2)
 		Sfx.play_def(snap_sound, at)
 
 

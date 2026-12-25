@@ -49,12 +49,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var bounce := 0.0
 
 @export_group("Blood")
-## How much blood every hit throws: 1 = as it comes, 2 = twice as much, 0 = no blood at all, no stains either. (How many drops fit in the air at once: Hits & kills > When you kill, Max Blood Drops.)
+## How much blood every hit throws: 1 = as it comes, 2 = twice as much, 0 = no blood at all, no stains either. (How many drops fit in the air at once: Hits & kills > When you kill, Max Blood Drops.) What colour it is: in its Blood, the same as alive (and one that has none alive has none dead).
 @export_range(0.0, 5.0, 0.1) var blood := 1.0
 ## How much more blood each hit throws than the one before: 0.15 = 15% more every time, 0 = always the same.
 @export_range(0.0, 1.0, 0.01) var more_each_hit := 0.15
-## The colour of its blood. Dark is best: bright red means "only dodge".
-@export var blood_color := Color(0.27, 0.03, 0.035)
 ## How wide the pool under it gets, in metres. 0 = none.
 @export_range(0.0, 12.0, 0.1) var pool_size := 3.2
 ## How wide the stain is where it bursts, in metres (on a wall it splats on: a bit less; where a loose part hits: a third). 0 = none.
@@ -90,7 +88,7 @@ func lab_needs() -> Dictionary:
 	var out := LabKnobs.all_behind(self, {enabled = [true]}, ["gore", "leaves_out", "opened", "guts_from"])   # (these are set in its file, not in the Lab)
 	for setting: String in ["cut_glow_color", "cut_cool_time"]:
 		out[setting]["cut_glow"] = [LabKnobs.SOME]
-	for setting: String in ["more_each_hit", "blood_color", "pool_size", "splash_size"]:
+	for setting: String in ["more_each_hit", "pool_size", "splash_size"]:
 		out[setting]["blood"] = [LabKnobs.SOME]
 	for setting: String in ["pool_size", "splash_size"]:
 		out[setting]["FX/blood_marks"] = [true]

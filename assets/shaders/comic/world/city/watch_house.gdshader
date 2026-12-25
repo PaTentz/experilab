@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/watch_house.gdshader: don't change it here. (made from: c577a610e12caf01279bc9cf89085c3d)
+// Written by tools/comic/writer from res://assets/shaders/city/watch_house.gdshader: don't change it here. (made from: a53a7daab18e4d1cd37b5ec47b58eecd)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

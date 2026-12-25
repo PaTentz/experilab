@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/queue_office.gdshader: don't change it here. (made from: b51cc15677d31c7b107a59b55e25c4ee)
+// Written by tools/comic/writer from res://assets/shaders/city/queue_office.gdshader: don't change it here. (made from: 1da8028a6203f5c61ce247e0b51bcc3d)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

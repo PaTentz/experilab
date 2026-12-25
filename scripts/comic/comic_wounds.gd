@@ -6,7 +6,8 @@ extends Bleeding
 
 const MOST := 24            ## wounds on one piece; from there a new one takes the place of the nearest
 const ROWS := 160           ## pieces with wounds at once; from there the oldest row that nobody wears any more is taken, or the oldest
-const EACH := 4             ## numbers a wound takes in its row, after the first: what shows inside
+const EACH := 4             ## numbers a wound takes in its row, after the first
+const FIRST := 2            ## ... two: what shows inside, and the colour of its blood
 const DEEP := [-0.25, 0.0, 0.2, 0.4]    ## metres behind where it hit, that a cut still reaches a piece
 const RUN_TIME := 2.4       ## seconds blood runs down out of a wound
 const A_PIXEL := 1.0 / 64.0 ## metres (Bleeding._hole counts in those)
@@ -28,7 +29,7 @@ class Row:
 		return worn.any(func(w: WeakRef) -> bool: return w.get_ref() != null)
 
 var texture: ImageTexture
-var _sheet := Image.create(1 + MOST * EACH, ROWS, false, Image.FORMAT_RGBAF)
+var _sheet := Image.create(FIRST + MOST * EACH, ROWS, false, Image.FORMAT_RGBAF)
 var _rows: Array[Row] = []            # the oldest first
 var _of := {}                         # a piece's id -> its Row
 var _running: Array = []              # blood on its way down: [the Row, which wound, how far: 0..1, its down + kind]
@@ -72,7 +73,7 @@ func _process(delta: float) -> void:
 		var d: Array = _running[i]
 		d[2] = minf(d[2] + delta / RUN_TIME, 1.0)
 		var how: Color = d[3]
-		_sheet.set_pixel(4 + d[1] * EACH, (d[0] as Row).at, Color(how.r, how.g, how.b, how.a + (1.0 - pow(1.0 - d[2], 2.5)) * 0.999))   # (slower and slower)
+		_sheet.set_pixel(FIRST + 3 + d[1] * EACH, (d[0] as Row).at, Color(how.r, how.g, how.b, how.a + (1.0 - pow(1.0 - d[2], 2.5)) * 0.999))   # (slower and slower)
 		_changed = true
 		if d[2] >= 1.0:
 			_running.remove_at(i)
@@ -125,9 +126,14 @@ func _hole(f: Fighter, at: Vector3, way: Vector3, big: float, scratch: bool, fis
 		_mark(f, nearest, nearest.global_transform.affine_inverse(), at, across * 0.01, way, (0.10 if scratch else 0.15) if fist else maxf(big, 0.9) * A_PIXEL * 1.5, 6.0 if fist else 2.0, scratch)
 
 
-func _burst(at: Vector3, hard: float) -> void:
+func _burst(at: Vector3, hard: float, color: Color) -> void:
 	if Look.comic.comic_punch_splash > 0.0:
-		BloodSplash.burst(at, 1.25 * Look.comic.comic_punch_splash * sqrt(clampf(hard, 0.3, 3.0)))
+		BloodSplash.burst(at, 1.25 * Look.comic.comic_punch_splash * sqrt(clampf(hard, 0.3, 3.0)), color)
+
+
+func _spray(at: Vector3, along: Vector3, hard: float, color: Color) -> void:
+	if Look.comic.comic_cut_spray > 0.0:
+		BloodSplash.spray(at, along, 2.8 * Look.comic.comic_cut_spray * sqrt(clampf(hard, 0.2, 3.0)), color)
 
 
 # What it's made of now that shows wounds.
@@ -153,7 +159,8 @@ func _paint_of(m: MeshInstance3D) -> ShaderMaterial:
 
 # One more on this piece. All given in the world; `back` takes it into the piece's own space.
 func _mark(f: Fighter, g: GeometryInstance3D, back: Transform3D, mid: Vector3, half: Vector3, into: Vector3, wide: float, kind: float, dry := false) -> void:
-	var r := _row_for(f, g)
+	var r := _row_for(g)
+	_told(r, f.def.wounds)
 	var big := back.basis.x.length()   # (it can be drawn bigger than it was made)
 	mid = back * mid
 	half = back.basis * half
@@ -170,7 +177,7 @@ func _mark(f: Fighter, g: GeometryInstance3D, back: Transform3D, mid: Vector3, h
 	for i in range(_running.size() - 1, -1, -1):
 		if _running[i][0] == r and _running[i][1] == which:
 			_running.remove_at(i)
-	var x := 1 + which * EACH
+	var x := FIRST + which * EACH
 	into = (back.basis * into).normalized()
 	var down := (back.basis * Vector3.DOWN).normalized()
 	down = down - into * down.dot(into)   # (seen the way it was hit; from right above it runs any way)
@@ -186,7 +193,7 @@ func _mark(f: Fighter, g: GeometryInstance3D, back: Transform3D, mid: Vector3, h
 		_tell(w.get_ref() as GeometryInstance3D, Vector2(r.at, r.many))
 
 
-func _row_for(f: Fighter, g: GeometryInstance3D) -> Row:
+func _row_for(g: GeometryInstance3D) -> Row:
 	var id := g.get_instance_id()
 	var paint := _paint_of(g as MeshInstance3D)
 	if not _paints.has(paint):
@@ -201,10 +208,15 @@ func _row_for(f: Fighter, g: GeometryInstance3D) -> Row:
 	r.worn.append(weakref(g))
 	_rows.append(r)
 	_of[id] = r
-	var look := f.def.wounds
+	return r
+
+
+# What its wounds look like inside, and the colour of its blood (each time anew: it can be tuned in the Lab).
+func _told(r: Row, look: WoundLook) -> void:
 	var inside := look.inside.srgb_to_linear()
 	_sheet.set_pixel(0, r.at, Color(inside.r, inside.g, inside.b, 1.0 if look.blood > 0.0 else 0.0))
-	return r
+	var is_ := look.color.srgb_to_linear()
+	_sheet.set_pixel(1, r.at, Color(is_.r, is_.g, is_.b, 1.0))
 
 
 func _free_row() -> int:
@@ -282,7 +294,9 @@ func show_on(key: String, m: ShaderMaterial) -> void:
 	var on := key.get_slice("/", 0)
 	if m == null or on not in ["sword", "player"]:
 		return
-	var whose := key.right(1) if key.contains("hand_") or key.contains("arm_") else ""
-	var much: float = sword if on == "sword" else hands[whose] if whose != "" else you
-	m.set_shader_parameter(&"st_spread", (ON_BLADE if key.ends_with("/blade") else ON_HILT) if on == "sword" else ON_HAND if whose != "" else ON_BODY)
+	var side := key.right(1) if key.contains("hand_") or key.contains("arm_") else ""
+	var much: float = sword if on == "sword" else hands[side] if side != "" else you
+	m.set_shader_parameter(&"st_spread", (ON_BLADE if key.ends_with("/blade") else ON_HILT) if on == "sword" else ON_HAND if side != "" else ON_BODY)
 	m.set_shader_parameter(&"st_bloody", much if _on else 0.0)
+	var is_: Color = colors.get("sword" if on == "sword" else side if side != "" else "you", Color.BLACK)
+	m.set_shader_parameter(&"st_whose", Vector3(is_.r, is_.g, is_.b))

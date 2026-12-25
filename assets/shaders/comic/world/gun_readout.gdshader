@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/gun_readout.gdshader: don't change it here. (made from: 718ad6200c3cd2eb88240b1721ad350e)
+// Written by tools/comic/writer from res://assets/shaders/gun_readout.gdshader: don't change it here. (made from: 60f89a1f5c76afc3164ecf5a843c519f)
 shader_type spatial;
 render_mode unshaded;
 #include "res://assets/shaders/pixels.gdshaderinc"

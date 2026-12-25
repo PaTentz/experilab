@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/tiny_homes.gdshader: don't change it here. (made from: 533a7c2e29eef0abeb8f8d4f012841dc)
+// Written by tools/comic/writer from res://assets/shaders/city/tiny_homes.gdshader: don't change it here. (made from: 412c54dffbc219e285fe0c7a53f15214)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

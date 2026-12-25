@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: d91d104b4a43c30f9e7a7df415d11c9d)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: d6a78464d2bc9b17009ece5e074c346f)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/wounds.gdshaderinc"

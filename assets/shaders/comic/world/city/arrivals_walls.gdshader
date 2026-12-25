@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/arrivals_walls.gdshader: don't change it here. (made from: 5b2f40a992368ec4c4547d5878b6b774)
+// Written by tools/comic/writer from res://assets/shaders/city/arrivals_walls.gdshader: don't change it here. (made from: 3486214d7f5c776cfbaa1ed0f96c92c1)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_slit.gdshader: don't change it here. (made from: 5cf0fd48849349bbf429e6a61dc13702)
+// Written by tools/comic/writer from res://assets/shaders/cut_slit.gdshader: don't change it here. (made from: 1f291c7d4e754ff0883519c783a5504f)
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://assets/shaders/noise1.gdshaderinc"

@@ -26,7 +26,7 @@ exports.enemy = (d, file, o) => d.scene(file, s => {
 	if (o.extra) o.extra(s);
 	s.node('Check', 'Node', '.', ['editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."', `script = ${s.ext('Script', 'res://scripts/enemies/fighter/enemy_scene_check.gd')}`]);
 }) ?? fix(file);
-// how it dies: the pieces, and its body that stays. o: {inside, glow: colours [r,g,b], blood: [r,g,b], gore: material path, guts, leaves: [...], opened: {}, body: [...more settings]}
+// how it dies: the pieces, and its body that stays. o: {inside, glow: colours [r,g,b], gore: material path, guts, leaves: [...], opened: {}, body: [...more settings]}
 exports.kill = (d, file, o) => d.resource(file, 'KillLook', 'res://scripts/fx/looks/kill_look.gd', r => {
 	const spark = p => r.own('res://scripts/fx/looks/spark_look.gd', p), c = v => `Color(${v.join(', ')}, 1)`;
 	return [
@@ -36,9 +36,11 @@ exports.kill = (d, file, o) => d.resource(file, 'KillLook', 'res://scripts/fx/lo
 		`embers = ${spark(['count = 90', 'size = 0.9', 'size_variation = 0.7', 'brightness = 4.0', 'speed = 8.0', 'speed_variation = 0.9', 'start_distance = 1.0', 'time = 2.5', 'time_variation = 0.6', 'gravity = -0.5', 'slow_down = 2.5', 'shrink_from = 0.3'])}`,
 		`cut = ${r.own('res://scripts/fx/looks/clean_cut_look.gd', ['glow = 2.2', 'own_color = true', `color = ${c(o.glow || [0.55, 0.03, 0.015])}`, `inside_color = ${c(o.inside || [0.22, 0.008, 0.01])}`])}`,
 		`punch = ${r.own('res://scripts/fx/looks/punch_kill_look.gd', [])}`, `burn = ${r.own('res://scripts/fx/looks/burnt_kill_look.gd', [])}`,
-		...(o.noBody ? [] : [`body = ${r.own('res://scripts/fx/looks/dead_body_look.gd', [`cut_glow_color = ${c(o.glow || [0.55, 0.03, 0.015])}`, `inside_color = ${c(o.inside || [0.22, 0.008, 0.01])}`, `blood_color = ${c(o.blood || [0.27, 0.03, 0.035])}`, `gore = ${r.ext('Material', o.gore)}`,
+		...(o.noBody ? [] : [`body = ${r.own('res://scripts/fx/looks/dead_body_look.gd', [`cut_glow_color = ${c(o.glow || [0.55, 0.03, 0.015])}`, `inside_color = ${c(o.inside || [0.22, 0.008, 0.01])}`, `gore = ${r.ext('Material', o.gore)}`,
 			...(o.leaves ? [`leaves_out = PackedStringArray(${o.leaves.map(x => `"${x}"`).join(', ')})`] : []), ...(o.opened ? [`opened = Dictionary[String, Mesh]({\n${Object.entries(o.opened).map(([k, v]) => `"${k}": ${r.ext('ArrayMesh', v)}`).join(',\n')}\n})`] : []), ...(o.guts ? [`guts_from = "${o.guts}"`] : []), ...(o.body || [])])}`])];
 });
+// how it bleeds, alive and dead (its FighterDef's `wounds`). o: {blood: [r,g,b], much: 0 = it has none, hit: the health a normal hit takes off it, inside: [r,g,b] in a cut}
+exports.wounds = (d, file, o) => d.resource(file, 'WoundLook', 'res://scripts/pixels/wound_look.gd', () => [`blood = ${o.much ?? 1}`, `color = Color(${(o.blood || [0.17, 0.018, 0.03]).join(', ')}, 1)`, `normal_hit = ${o.hit ?? 5}`, ...(o.inside ? [`inside = Color(${o.inside.join(', ')}, 1)`] : [])]);
 // one blow of a move
 exports.hit = (r, o) => r.own('res://scripts/enemies/moves/hit_def.gd', Object.entries(o).map(([k, v]) => k === 'shape' ? `shape = &"${v}"` : k === 'tags' ? `tags = PackedStringArray(${v.map(x => `"${x}"`).join(', ')})` : `${k} = ${v}`));
 exports.hitList = (r, hits) => `hits = Array[${r.ext('Script', 'res://scripts/enemies/moves/hit_def.gd')}]([${hits.map(h => exports.hit(r, h)).join(', ')}])`;

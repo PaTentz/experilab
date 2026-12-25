@@ -442,6 +442,12 @@ Claude asked if the lasting blood and wounds should be drawn for the comic too. 
 - Its swing: the fist goes on through them, across your view, and comes back low. From behind: he is all the way in while the game stands still (before, he only started after it), and turns on through it.
 - As before: its damage, how far it shoves, when it hits and parries.
 
+**User (2026-12-25), asked whether sword cuts should get a burst of blood of their own too:** "Yes, sword too"
+- In: every cut that lands throws one long drawn spray along the way the blade went, longer for a harder cut and a kill. Damage and timing as before.
+
+**User:** "i 'll have you know also, that possibly there could be enemies that would have different colored "blood". because some may not even have blood. they could be blobs, or robots, or whatever. i dont know if i m describing it correctly" "i m telling you because i dont know what the optimal way of doing these would be"
+- In (how: Claude): one colour for each enemy, in the file that says how it bleeds; everything takes it from there, alive and dead, or it has none. Today's all bleed the red they had.
+
 ## Not known yet
 - Whether ink is comfortable to look at for a long fight: only playing it tells.
 - Sin City hasn't been looked at while moving, and only with the sword.

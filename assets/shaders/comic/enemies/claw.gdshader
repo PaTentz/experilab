@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: 13e5d4d1d48c999333efb15b1556b88f)
+// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: 099aa58205f630204c839f086067ae95)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/wounds.gdshaderinc"

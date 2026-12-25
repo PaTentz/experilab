@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/office_roof.gdshader: don't change it here. (made from: c20d787c40635c1e53485a5c19301dfa)
+// Written by tools/comic/writer from res://assets/shaders/city/office_roof.gdshader: don't change it here. (made from: 85c7683b160354d05c8d74c75aba41e2)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

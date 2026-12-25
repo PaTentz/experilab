@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/giant_house.gdshader: don't change it here. (made from: 7400a82ddfd6db833ba7774bd13aa61c)
+// Written by tools/comic/writer from res://assets/shaders/city/giant_house.gdshader: don't change it here. (made from: 63289bc9e7a6c8ac9b0a4f9fd4d61a96)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

@@ -24,8 +24,6 @@ extends Node
 @export_range(0.0, 0.5, 0.01) var thread_rises := 0.10
 ## How many drops spurt out of the goat with each hit. 0 = none.
 @export_range(0, 200) var spurts := 26
-## The colour of its blood. Dark is best: bright red means "only dodge".
-@export var blood_color := Color(0.17, 0.018, 0.03)
 
 @export_group("What you hear of it")
 ## It bleats with each hit.
@@ -54,7 +52,7 @@ var _opened: HitInfo         # the last hit on itself that has had its wound
 
 
 func lab_needs() -> Dictionary:
-	return {"thread_time": {"threads": [true]}, "thread_flies": {"threads": [true]}, "thread_rises": {"threads": [true]}, "blood_color": {"spurts": [LabKnobs.SOME]}}
+	return {"thread_time": {"threads": [true]}, "thread_flies": {"threads": [true]}, "thread_rises": {"threads": [true]}}
 
 
 func _ready() -> void:
@@ -234,7 +232,7 @@ func _opens(piece: StringName, at: Vector3, from: Vector3, damage: float) -> voi
 	var out := (at - _f.global_position) * Vector3(1, 0, 1)
 	out = out.normalized() if out.length() > 0.05 else -_f.global_basis.z
 	if spurts > 0:
-		Fx.bleed(at, out + Vector3.UP * 0.9, roundi(spurts * clampf(much * 5.0, 0.1, 2.0)), 5.0, blood_color, 0.4)
+		_f.bleed(at, out + Vector3.UP * 0.9, roundi(spurts * clampf(much * 5.0, 0.1, 2.0)), 5.0, 0.4)
 	if Fx.now() < _quiet_until:
 		return
 	_quiet_until = Fx.now() + SOUND_GAP

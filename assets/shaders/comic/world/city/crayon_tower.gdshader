@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/crayon_tower.gdshader: don't change it here. (made from: 814a363fbd3ebf0061cb8a76c8570ba2)
+// Written by tools/comic/writer from res://assets/shaders/city/crayon_tower.gdshader: don't change it here. (made from: 717a2db1576951490261febc2031b2ab)
 // sheet: st_sheet = city_wood
 shader_type spatial;
 varying vec3 st_at;

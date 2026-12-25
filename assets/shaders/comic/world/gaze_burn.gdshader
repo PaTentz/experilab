@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/gaze_burn.gdshader: don't change it here. (made from: ab151598bbf0ce8ca2b6998d71d84ea1)
+// Written by tools/comic/writer from res://assets/shaders/gaze_burn.gdshader: don't change it here. (made from: 7d76eaa1b958ffbe4ca98093f763d085)
 shader_type spatial;
 // Where a gaze burned a wall or a floor: white hot, then orange, then black, then gone. A patch each (Gaze).
 // INSTANCE_CUSTOM: x = when it was burnt, y = its own number.

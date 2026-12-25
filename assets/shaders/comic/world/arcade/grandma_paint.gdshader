@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_paint.gdshader: don't change it here. (made from: 9087fd7a64777baf752a40454bf27516)
+// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_paint.gdshader: don't change it here. (made from: 138dcb034c5cdfc0b816be94a7e0e6a2)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

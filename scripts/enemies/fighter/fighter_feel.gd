@@ -176,7 +176,7 @@ func fly_off(body: Node3D, way: Vector3) -> void:
 func stays(body: Node3D, speed: Vector3, hit: HitInfo) -> DeadBody:
 	_shake_over()
 	_clear_flash()
-	var dead := DeadBody.make(body, kill_look(), speed)
+	var dead := DeadBody.make(body, kill_look(), speed, (get_parent() as Fighter).def.wounds)
 	if dead == null:
 		return null
 	dead.who = (get_parent() as Fighter).title.to_lower()

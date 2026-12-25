@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/gaze_rays.gdshader: don't change it here. (made from: 1182813347a1dc2fafd48511e2fcf8df)
+// Written by tools/comic/writer from res://assets/shaders/gaze_rays.gdshader: don't change it here. (made from: c1f7b29226092c1fa3202142035e4fbc)
 shader_type spatial;
 // A thin ray out of every eye (the Witness), all of them meeting where it looks. The mesh is a strip per eye with
 // its points all on the eye: UV.x = its side, UV.y = how far along (tools/bodies/witness.js, ray()).

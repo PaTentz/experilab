@@ -7,6 +7,7 @@ extends RefCounted
 ## Each kind of enemy (its FighterDef; NAME is its title) has a category of its own in the Enemies tab:
 ##   NAME              the Fighter itself: corpse time, size
 ##   NAME: stats       its FighterDef: health, senses, moving, rests
+##   NAME: blood       how it bleeds, alive and dead (WoundLook): the colour of it, how much
 ##   NAME: LABEL       its parts, as Fighter.lab_parts names them: feel, posture, reflexes, movement...
 ##   NAME: move ID, NAME: move ID hit N   each move (MoveDef) and each of its hits (HitDef)
 ##   NAME: shot LABEL  each thing it fires (ShotDef), shared by every pattern that fires it
@@ -181,6 +182,8 @@ func _add_young(by_def: Dictionary) -> void:
 func _add_kind(def: FighterDef, fs: Array, t: String) -> void:
 	_add(t, fs)
 	_add(t + ": stats", [def])
+	if def.wounds != null:
+		_add(t + ": blood", [def.wounds])
 	if def.way_in != null:
 		_add(t + ": way in", [def.way_in])
 	var its := (fs[0] as Fighter).arena

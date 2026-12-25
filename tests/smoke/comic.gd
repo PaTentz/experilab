@@ -50,7 +50,7 @@ func _all_and_shapes() -> Dictionary:
 	for l: Node in root.find_children("*", "Light3D", true, false):
 		out[[l.get_instance_id(), "'s shadow"]] = [l.shadow_blur]
 	for d: Node in root.find_children("*", "Decal", true, false):
-		out[[d.get_instance_id(), "shines"]] = [d.emission_energy]
+		out[[d.get_instance_id(), "shows"]] = [d.cull_mask, d.get_child_count()]
 	for c: Node in root.find_children("*", "CanvasItem", true, false):
 		out[[c.get_instance_id(), "is made of"]] = [c.material]
 	return out
@@ -219,8 +219,8 @@ func _pixel_checks() -> void:
 		_lab("comic_look", false)
 		await _frames(4)
 		var smooth := _smooth(arena)
-		var shine: Array = root.find_children("*", "Decal", true, false).filter(func(d: Decal) -> bool: return d.texture_emission != null and d.texture_emission.resource_path.contains("/comic/"))
-		_check("comic: off in the middle of %s's fight, the pixel look is on all of it, and no blood is left shining" % DRAWN[mode], PixelLook.on and smooth == smooth_ones and shine.is_empty() and _drawn(root).is_empty(), [PixelLook.on, smooth, smooth_ones, shine.size(), _drawn(root).size()])
+		var shine: Array = root.find_children("*", "Decal", true, false).filter(func(d: Decal) -> bool: return d.cull_mask == 0 or d.has_node("ComicPool"))
+		_check("comic: off in the middle of %s's fight, the pixel look is on all of it, and the blood on the floor is the game's own again" % DRAWN[mode], PixelLook.on and smooth == smooth_ones and shine.is_empty() and _drawn(root).is_empty(), [PixelLook.on, smooth, smooth_ones, shine.size(), _drawn(root).size()])
 		_lab("comic_look", true)
 		await _frames(4)
 		var pixels: Array = root.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree() and m.material_override is ShaderMaterial and m.material_override.shader.resource_path.contains("/painted/"))
@@ -345,6 +345,84 @@ func _blood_checks() -> void:
 		if mode == 18:
 			await _punch_checks(f)
 			await _goes_with_it(f, hurt[0])
+		if mode == 17:
+			f.health.max_health = 1.0e5   # (he takes a few)
+			await _spray_checks(f)
+			await _whose_checks(f)
+
+
+# Every spray and splash that comes while `what` goes on: [is it a spray, which way it flies, the colour of it].
+func _bursts(what: Callable) -> Array:
+	var out := []
+	var count := func(n: Node) -> void:
+		if n is BloodSplash:
+			(func() -> void: out.append([n._time == BloodSplash.LONG_TIME, (n as Node3D).global_basis.x.normalized(), n.get_instance_shader_parameter(&"whose")])).call_deferred()   # (once it's all there)
+	root.get_tree().node_added.connect(count)
+	await what.call()
+	root.get_tree().node_added.disconnect(count)
+	return out
+
+
+# A cut that lands throws blood along the way the blade went.
+func _spray_checks(f) -> void:
+	var ways := []
+	var note := func(h: HitInfo, _r: HitResult) -> void: ways.append(h.cut.travel.normalized() if h.cut != null else Vector3.ZERO)
+	f.hit_taken.connect(note)
+	var out := await _bursts(func() -> void: await _hit_him(f, "cut"))
+	f.hit_taken.disconnect(note)
+	_check("comic: a cut that lands throws one spray of blood, the way the blade went", ways.size() >= 1 and out.size() == ways.size() and range(out.size()).all(func(i: int) -> bool: return out[i][0] and out[i][1].dot(ways[i]) > 0.999), [out, ways])
+	_lab("comic_cut_spray", 0.0)
+	var hit := [false]
+	var none := await _bursts(func() -> void: hit[0] = await _hit_him(f, "cut"))
+	_lab("comic_cut_spray", 1.0)
+	_check("comic: Cut Spray at 0: the wound, but no spray", hit[0] and none.is_empty(), [hit, none])
+
+
+# What it bleeds has one colour, in its own file: slime, oil, or nothing at all.
+func _whose_checks(f) -> void:
+	var w = _comic().wounds
+	var fx = root.get_node("Fx")
+	var look: WoundLook = f.def.wounds
+	var had := [look.color, look.blood]
+	var slime := Color(0.07, 0.17, 0.03)
+	var is_ := Vector3(slime.srgb_to_linear().r, slime.srgb_to_linear().g, slime.srgb_to_linear().b)
+	var same := func(v: Variant) -> bool: return v is Vector3 and v.distance_to(is_) < 0.001
+	w.clean()
+	fx.blood.clear()
+	look.color = slime
+	var flew := []
+	var out := await _bursts(func() -> void:
+		await _hit_him(f, "cut")
+		await _hit_him(f, "punch"))
+	for d in fx.blood._drops:
+		flew.append(d.color)
+	var row: Color = w._sheet.get_pixel(1, w._rows[0].at) if not w._rows.is_empty() else Color.BLACK
+	var yours: Dictionary = _comic().pieces.yours()
+	var on_you: Array = ["sword/blade", "player/hand_fist_l"].filter(func(k: String) -> bool: return yours.has(k)).map(func(k: String) -> Variant: return yours[k].get_shader_parameter(&"st_whose"))
+	_check("comic: one that bleeds slime: its wounds, the spray, the splash, the drops, your sword and your fist have its colour", same.call(Vector3(row.r, row.g, row.b)) and out.size() >= 2 and out.any(func(o: Array) -> bool: return o[0]) and out.any(func(o: Array) -> bool: return not o[0])
+		and out.all(func(o: Array) -> bool: return same.call(o[2])) and not flew.is_empty() and flew.all(func(c: Color) -> bool: return c.is_equal_approx(slime)) and on_you.size() == 2 and on_you.all(same), [row, out, flew.size(), on_you])
+	var pool: Decal = fx.blood.pool(f.global_position, 2.0, 0.1, f.blood_color())
+	await _frames(3)
+	_check("comic: and the pool under it (drawn as the drops are: the game's own shows nothing)", pool.has_node("ComicPool") and same.call(pool.get_node("ComicPool").get_instance_shader_parameter(&"whose")) and pool.cull_mask == 0, [pool.get_children(), pool.cull_mask])
+	look.blood = 0.0
+	w.clean()
+	fx.blood.clear()
+	var landed: int = fx.blood.landed   # (counts on)
+	var hit := [false, false]
+	var none := await _bursts(func() -> void:
+		hit[0] = await _hit_him(f, "cut")
+		hit[1] = await _hit_him(f, "punch"))
+	f.bleed(f.global_position + Vector3.UP, Vector3.UP, 10, 3.0)
+	_check("comic: one that has no blood: it's marked, and nothing flies out of it or gets on you", hit == [true, true] and none.is_empty() and fx.blood.flying() == 0 and fx.blood.landed == landed and _on_you().values().max() == 0.0, [hit, none, fx.blood.flying(), fx.blood.landed - landed, _on_you()])
+	fx.blood.clear()
+	f.receive_hit(Combat.hit_info(&"hit", 1.0e7, f.global_position + Vector3.UP * 1.5))
+	await _until(func() -> bool: return not DeadBodies.all.is_empty(), 120)
+	var dead: DeadBody = DeadBodies.all.back() if not DeadBodies.all.is_empty() else null
+	await _frames(60)
+	_check("comic: dead it bleeds the same as alive: that colour, and here nothing at all, no pool under it either", f.health.is_dead and dead != null and dead.blood_is == slime and fx.blood.flying() == 0 and fx.blood.landed == landed and fx.blood.pools.is_empty(), [f.health.is_dead, dead, dead.blood_is if dead != null else null, fx.blood.flying(), fx.blood.landed - landed, fx.blood.pools.size()])
+	look.color = had[0]
+	look.blood = had[1]
+	fx.blood.clear()
 
 
 # Your fist: a mark of its own where you look, a splash, a bloody hand.
@@ -365,7 +443,7 @@ func _punch_checks(f) -> void:
 		where.append(Combat.looked_at(f, _p().camera.global_transform).y - f.global_position.y)
 	var hit := await _hit_him(f, "punch")
 	var r = w._rows[0] if hit else null
-	var kind: float = w._sheet.get_pixel(4, r.at).a if hit else 0.0
+	var kind: float = w._sheet.get_pixel(w.FIRST + 3, r.at).a if hit else 0.0
 	var drops: int = fx.blood.flying() + fx.blood.landed
 	_check("comic: a punch leaves a fist's mark, a splash bursts out round it, far more flies than a few drops, and it's your left hand that gets bloody", hit and kind >= 6.0 and splashes[0] >= 1 and drops > 30 and w.hands.l > 0.0 and w.hands.r == 0.0 and w.sword == 0.0, [hit, kind, splashes[0], drops, w.hands, w.sword])
 	_check("comic: a punch goes in where you look, not in the middle of him", where[1] - where[0] > 0.4, where)
