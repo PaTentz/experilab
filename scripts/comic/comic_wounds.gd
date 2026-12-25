@@ -285,8 +285,9 @@ func forget(g: GeometryInstance3D) -> void:
 # ---------------------------------------------------------------- your sword and you
 
 func _show_yours() -> void:
-	for key: String in Look.comic.pieces.yours():
-		show_on(key, Look.comic.pieces.yours()[key])
+	var all := Look.comic.pieces.yours()   # (made anew each time it's asked for: once is enough, this runs with every hit)
+	for key: String in all:
+		show_on(key, all[key])
 
 
 ## How bloody this piece of yours is now ("sword/blade", "player/hand_fist_l"...), told to what it's drawn with.
