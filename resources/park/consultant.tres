@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ModelPack" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/park/model_pack.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/booth_desk.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/booth_frame.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_arm.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_banana.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_fist.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_head.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_jacket.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_legs.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_mirror.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_open.res" id="11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/consultant_tie.res" id="12"]
+
+[resource]
+script = ExtResource("1")
+models = Dictionary[StringName, Mesh]({
+&"booth_desk": ExtResource("2"),
+&"booth_frame": ExtResource("3"),
+&"consultant_arm": ExtResource("4"),
+&"consultant_banana": ExtResource("5"),
+&"consultant_fist": ExtResource("6"),
+&"consultant_head": ExtResource("7"),
+&"consultant_jacket": ExtResource("8"),
+&"consultant_legs": ExtResource("9"),
+&"consultant_mirror": ExtResource("10"),
+&"consultant_open": ExtResource("11"),
+&"consultant_tie": ExtResource("12")
+})

@@ -12,8 +12,13 @@ extends Node3D
 ## placed Ground/Lawn (its first hole is the pond; no hole, no pond and no ducks), so moving that,
 ## or the whole park, moves what the leprechauns know (the ground stays at height 0); the swings,
 ## the benches and the sign's number, for LeprechaunPark; and the ducks and pigeons.
+##
+## What you see of it isn't the plain pieces but ParkLook's trees, fences, grass... in their places (Look.new_park).
 
 const POND_WATER_Y := -0.25
+
+## What the park's things look like in the game (none, or Lab > World > New Park off: the plain pieces you see here).
+@export var models: ModelPack
 
 var area: Rect2                        ## the lawn (x, z): inside its walls
 var middle: Vector3                    ## the middle of the lawn (the statue)
@@ -23,13 +28,25 @@ var benches: Array = []                ## [{pos, yaw, f}] (seat middle on the gr
 var swings: Array = []                 ## [{pivot: Node3D, seat: Node3D, lep}]
 var sign_count: Label3D                ## the number on the "times caught" sign
 
+var _new: ParkLook                     ## what you see of it (null: the pieces as they are placed)
 var _ducks: Array = []
 var _pigeons: Array = []
 var _t := 0.0
 
 
+func _enter_tree() -> void:
+	if Look.new_park and models != null and _new == null:
+		_new = ParkLook.new()
+		_new.models = models
+		for n: Node in find_children("*", "Scatter", true, false):
+			(n as Scatter).drawn = false
+
+
 func _ready() -> void:
 	read_shape()
+	if _new != null:
+		_new.take_in(self)
+		add_child(_new)
 
 
 ## The lawn and the pond from the placed pieces (before the level takes them in).
@@ -59,6 +76,8 @@ func build() -> void:
 	if pond.has_area():
 		_add_ducks()
 	_add_pigeons()
+	if _new != null:
+		_new.build(self)
 
 
 func show_count(n: int) -> void:
@@ -118,12 +137,15 @@ func _add_ducks() -> void:
 		var d := Node3D.new()
 		d.name = "Duck%d" % (i + 1)
 		add_child(d)
-		var body_m := white if i % 2 == 0 else brown
-		_mesh_at(d, _sphere(1.0), Vector3(0, 0.08, 0), body_m).scale = Vector3(0.16, 0.1, 0.24)
-		_mesh_at(d, _sphere(1.0), Vector3(0, 0.22, -0.16), white if i % 2 == 0 else green_head).scale = Vector3.ONE * 0.08
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.06, 0.025, 0.08)
-		_mesh_at(d, bm, Vector3(0, 0.21, -0.26), beak)
+		if _new != null:
+			_new.dress(d, "duck_white" if i % 2 == 0 else "duck_wild")
+		else:
+			var body_m := white if i % 2 == 0 else brown
+			_mesh_at(d, _sphere(1.0), Vector3(0, 0.08, 0), body_m).scale = Vector3(0.16, 0.1, 0.24)
+			_mesh_at(d, _sphere(1.0), Vector3(0, 0.22, -0.16), white if i % 2 == 0 else green_head).scale = Vector3.ONE * 0.08
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.06, 0.025, 0.08)
+			_mesh_at(d, bm, Vector3(0, 0.21, -0.26), beak)
 		d.global_position = Vector3(pond.position.x + 3 + i * 3.5, POND_WATER_Y, pond.position.y + 4 + (i % 2) * 6)
 		_ducks.append({"node": d, "to": d.global_position, "t": 0.0})
 
@@ -134,8 +156,11 @@ func _add_pigeons() -> void:
 		var b := Node3D.new()
 		b.name = "Pigeon%d" % (i + 1)
 		add_child(b)
-		_mesh_at(b, _sphere(1.0), Vector3(0, 0.07, 0), grey).scale = Vector3(0.07, 0.07, 0.11)
-		_mesh_at(b, _sphere(1.0), Vector3(0, 0.14, -0.08), _plain(Color(0.35, 0.45, 0.5))).scale = Vector3.ONE * 0.045
+		if _new != null:
+			_new.dress(b, "pigeon")
+		else:
+			_mesh_at(b, _sphere(1.0), Vector3(0, 0.07, 0), grey).scale = Vector3(0.07, 0.07, 0.11)
+			_mesh_at(b, _sphere(1.0), Vector3(0, 0.14, -0.08), _plain(Color(0.35, 0.45, 0.5))).scale = Vector3.ONE * 0.045
 		var a := TAU * i / 7.0 + 0.3
 		var home_p := middle + Vector3(sin(a), 0, cos(a)) * (7.6 + (i % 3) * 0.4)
 		b.global_position = home_p

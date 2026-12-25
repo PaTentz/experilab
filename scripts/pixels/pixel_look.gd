@@ -37,6 +37,10 @@ var lab_section := "Pixel look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
 
 static var on := false      ## it's what you see now
+var stands_back := false:   ## the drawn comic is on (ComicLook): it draws the same things its own way
+	set(v):
+		stands_back = v
+		_sync()
 static var _the_one: PixelLook
 static var _kept: Array[PaintedSet] = []   # the last ones used: closing the game frees this node before the pieces of a body that wear them, and Godot takes that for an error
 
@@ -65,7 +69,12 @@ func _ready() -> void:
 
 
 func lab_needs() -> Dictionary:
-	return {"painted_red": {pixel_look = [true]}, "strips_of_hide": {pixel_look = [true]}, "pixel_blood": {pixel_look = [true]}, "blood_amount": {pixel_look = [true], pixel_blood = [true]}}
+	var here := {"Comic look/comic_look": [false]}
+	var out := {"pixel_look": here}
+	for of: String in ["painted_red", "strips_of_hide", "pixel_blood"]:
+		out[of] = here.merged({pixel_look = [true]})
+	out["blood_amount"] = here.merged({pixel_look = [true], pixel_blood = [true]})
+	return out
 
 
 ## This place is up: `painting`, the file of its PaintedSet ("" = it has none).
@@ -91,7 +100,7 @@ func _left(id: int) -> void:
 
 
 func _sync() -> void:
-	var want: PaintedSet = _set if pixel_look else null
+	var want: PaintedSet = _set if pixel_look and not stands_back else null
 	if want == _shown or not is_inside_tree():
 		return
 	if _shown != null:
@@ -187,19 +196,22 @@ func _fit(n: Variant) -> void:   # (Variant: it can be gone by then)
 		world.fit(n as Node)
 
 
-## Something in the world got another material: is there a painted one for it?
+## Something in the world got another material: is there a painted one for it (or a drawn one)?
 static func fit(n: Node) -> void:
 	if on:
 		_the_one.world.fit(n)
+	else:
+		ComicLook.fit(n)
 
 
 ## What this is made of without the look. (What makes a material of its own out of it asks: a body that burns away, a strip of hide.)
 static func own(m: Material) -> Material:
-	return _the_one.world.own_of(m) if on else m
+	return _the_one.world.own_of(m) if on else ComicLook.own(m)
 
 
 ## This got another shape, and wears what it's made of: it's painted as `shape` is, now or when the look comes on.
 static func paint_as(m: MeshInstance3D, shape: Mesh) -> void:
+	ComicLook.undraw(m)
 	if _the_one != null:
 		_the_one.world.paint_as(m, shape)
 

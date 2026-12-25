@@ -18,6 +18,7 @@ in `scenes/level_kit/`.
 | `hazards/` | what hurts, and what moves | [hazards.md](../../docs/hazards.md) |
 | `liquids/` | water, lava | [liquids.md](../../docs/liquids.md) |
 | `city/` | the looks of VERTIGO's city. Nothing solid | |
+| `park/` | the looks of VERTIGO's park: what stands there, the grass, the wind. Nothing solid | [comic_look.md](../../docs/comic_look.md) |
 | `editor_only.gd`, `editor_view.gd`, `look_part.gd` | shapes and lines you see only while building; looks that fit the thing they are on | |
 
 **When a level starts**: `Run` puts it in the world. `Level` gathers every `Piece` and `Whole` into one solid body, with one mesh for each material in each patch of the map.

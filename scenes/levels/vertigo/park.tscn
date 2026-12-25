@@ -28,6 +28,7 @@
 [ext_resource type="Script" uid="uid://dsaco6nykjm5q" path="res://scripts/levels/props/scatter.gd" id="25_c77t0"]
 [ext_resource type="Script" uid="uid://b02yl4nudw28j" path="res://scripts/levels/props/scatter_hole.gd" id="26_egmpv"]
 [ext_resource type="Resource" path="res://resources/surfaces/wood.tres" id="27_vjgyq"]
+[ext_resource type="Resource" path="res://resources/park/things.tres" id="99_models"]
 [ext_resource type="Resource" path="res://resources/surfaces/sign_green.tres" id="28_6n3ik"]
 [ext_resource type="Script" uid="uid://bdrr0i1nh3qin" path="res://scripts/npc/leprechaun_park/park_spot.gd" id="29_h4b65"]
 [ext_resource type="Script" uid="uid://dqnyw63q8843b" path="res://scripts/levels/liquids/liquid.gd" id="30_liquid"]
@@ -159,8 +160,9 @@ rings = 96
 ring_segments = 4
 
 [node name="Park" type="Node3D" unique_id=633440942]
-editor_description = "The leprechaun park. Move, copy or delete what you like in here, but keep Ground/Lawn, at least one bench, and LeprechaunPark with its Leprechauns, Splatters and CatchScreen. Move the whole park and the leprechauns, ducks and pigeons go with it (only the ground has to stay at height 0). Who lives here is under LeprechaunPark."
+editor_description = "The leprechaun park. In the game carved trees, benches, grass and so on take the places of these simple shapes: what you move here moves there too (docs/comic_look.md, The park). Move, copy or delete what you like in here, but keep Ground/Lawn, at least one bench, and LeprechaunPark with its Leprechauns, Splatters and CatchScreen. Move the whole park and the leprechauns, ducks and pigeons go with it (only the ground has to stay at height 0). Who lives here is under LeprechaunPark."
 script = ExtResource("1_75o7q")
+models = ExtResource("99_models")
 
 [node name="Ground" type="Node3D" parent="." unique_id=472171732]
 

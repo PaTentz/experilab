@@ -4,7 +4,7 @@ How the new enemies are made: black ink, flat paint, few colours. The fight itse
 different, with Sidekick as the example (`scenes/enemies/sidekick.tscn`; every file of it has his name).
 
 They come in the endless mode ([endless_mode.md](endless_mode.md)). One at a time: Lab (F1) > PLAY > "THE NEW ONES (you choose who you fight)". Page Down / Page Up = the next / the one before, Home = the same again.
-The comic look of the whole game is still a trial, on a branch of its own. Without it these enemies are flat paint and ink with a black line round them; only the place isn't drawn.
+The whole game is drawn like that too ([comic_look.md](comic_look.md)). With that switched off these enemies stay drawn: flat paint and ink with a black line round them.
 
 ## The ten there are
 

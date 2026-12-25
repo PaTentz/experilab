@@ -830,6 +830,7 @@ func _same_looks_checks() -> void:
 		return
 	# Their body is the hunter's scene; his lights, eyes and lining are copies in their colour; the files stay as they are.
 	var EMBER = load("res://assets/materials/player/ember.tres")
+	root.get_node("Lab").set_value("Comic look", "comic_look", false)   # (drawn, he's the same for everybody)
 	var lit := 0
 	for m: MeshInstance3D in r.body.figure.find_children("*", "MeshInstance3D", true, false):
 		for i in m.get_surface_override_material_count():
@@ -838,6 +839,7 @@ func _same_looks_checks() -> void:
 	var body_ok: bool = r.body.scene_file_path == ThirdPersonBody.FIGURE.resource_path and lit >= 3 and EMBER.emission.r > 0.9 and EMBER.emission.g < 0.3
 	_check("same looks: a friend's body is the hunter, his lights and eyes in their colour; the files stay red",
 		body_ok, [r.body.scene_file_path, lit, EMBER.emission])
+	root.get_node("Lab").set_value("Comic look", "comic_look", null)
 	# Their rope: your rope's colour, your hook at its end.
 	var rope_ok: bool = r._rope.visible and r._rope.material_override == player.grapple.old_rope.MATERIAL \
 		and r._hook.visible and r._hook.mesh == player.grapple.old_rope.ball.mesh and r._hook.material_override == player.grapple.old_rope.ball.material_override and r._hook.global_position.is_equal_approx(pal.rope)
@@ -958,7 +960,11 @@ func _same_looks_checks() -> void:
 	_check("same looks: a friend's colour changes: the shapes their next dash leaves are made anew, coat and all", had_ghosts > 0 and r._left_behind._ghosts.is_empty() and not is_instance_valid(one_ghost), had_ghosts)
 	_check_all("same looks: a friend's dash leaves shapes of them behind in their colour, and they go away", {"some": left >= 2, "their colour": theirs, "gone": r._left_behind._ghosts.all(func(g) -> bool: return not g.node.visible)}, {"left": left})
 	await _friend_seen_checks(net, r, pal)
+	root.get_node("Lab").set_value("Comic look", "comic_look", false)   # (he takes his coloured materials with him while the drawing still covers them. With no graphics card Godot looks for them once more, and says "material is null"; with one it knows)
+	await _frames(2)
 	net._drop_remote(5)
+	await _frames(2)
+	root.get_node("Lab").set_value("Comic look", "comic_look", null)
 	net.smoothing = smooth0
 	net.state = was[0]
 	net.names = was[1]
@@ -1766,7 +1772,7 @@ func _friend_body_checks() -> void:
 	_check("friend's body: no arm goes through his chest, whatever he holds and does", through.is_empty(), through)
 	var coat = body.tails.get_surface_override_material(0)
 	var yours = body.tails.mesh.surface_get_material(0)
-	var beats: Array = (load("res://assets/shaders/player_coat.gdshader") as Shader).code.split("\n")
+	var beats: Array = _shader_text("res://assets/shaders/player_coat.gdshader").split("\n")
 	beats = beats.filter(func(l: String) -> bool: return l.contains("TIME"))
 	var one_pace := RegEx.create_from_string("^[^*]*TIME \\* [0-9.]+ - [^T]*$")   # (TIME times the wind: his coat jumped whenever he sped up or slowed down)
 	_check("friend's body: his coat beats at one pace, however hard the wind is", beats.size() > 0 and beats.all(func(l: String) -> bool: return one_pace.search(l.get_slice("//", 0)) != null), beats)

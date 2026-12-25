@@ -55,6 +55,7 @@ enum Kind { GRASS, FLOWERS }
 		max_size = v
 		_changed()
 
+var drawn := true   ## off: it draws nothing, somebody else grows something there (points(): ParkLook)
 var placed := 0   ## how many it drew (tests)
 var _drawn: Array[Node] = []
 static var _mats := {}
@@ -74,7 +75,7 @@ func _changed() -> void:
 
 
 ## The points it covers (world), in the order they're drawn, and each one's random numbers.
-func _points() -> Array:
+func points() -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = variety
 	var holes: Array[ScatterHole] = []
@@ -110,7 +111,9 @@ func _rebuild() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_drawn.clear()
-	var pts := _points()
+	if not drawn:
+		return
+	var pts := points()
 	placed = pts.size()
 	var inv := global_transform.affine_inverse()
 	var heads: Array[Transform3D] = []

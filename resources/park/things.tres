@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="ModelPack" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/park/model_pack.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_a_far.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_a_few.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_a_near.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_b_far.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_b_few.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_b_near.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_end.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_low_end.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_low_far.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_low_few.res" id="11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hedge_low_near.res" id="12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_basket.res" id="13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_blanket.res" id="14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_column.res" id="15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_cope0.res" id="16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_cope1.res" id="17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_cope2.res" id="18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_cope3.res" id="19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_duck_white.res" id="20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_duck_wild.res" id="21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_finial.res" id="22"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_frame.res" id="23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_gazebo.res" id="24"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_lamp.res" id="25"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_lily0.res" id="26"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_lily1.res" id="27"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket0.res" id="28"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket1.res" id="29"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket2.res" id="30"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket3.res" id="31"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket4.res" id="32"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_picket5.res" id="33"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_pigeon.res" id="34"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_plinth.res" id="35"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_rail.res" id="36"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_railing.res" id="37"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_rim.res" id="38"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_sign.res" id="39"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_statue.res" id="40"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/things_swing.res" id="41"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree2_far.res" id="42"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree2_few.res" id="43"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree2_leaves.res" id="44"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree2_trunk.res" id="45"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree3_far.res" id="46"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree3_few.res" id="47"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree3_leaves.res" id="48"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree3_trunk.res" id="49"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree4_far.res" id="50"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree4_few.res" id="51"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree4_leaves.res" id="52"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree4_trunk.res" id="53"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree5_far.res" id="54"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree5_few.res" id="55"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree5_leaves.res" id="56"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree5_trunk.res" id="57"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree_bench.res" id="58"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree_far.res" id="59"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree_few.res" id="60"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree_leaves.res" id="61"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/tree_trunk.res" id="62"]
+
+[resource]
+script = ExtResource("1")
+models = Dictionary[StringName, Mesh]({
+&"hedge_a_far": ExtResource("2"),
+&"hedge_a_few": ExtResource("3"),
+&"hedge_a_near": ExtResource("4"),
+&"hedge_b_far": ExtResource("5"),
+&"hedge_b_few": ExtResource("6"),
+&"hedge_b_near": ExtResource("7"),
+&"hedge_end": ExtResource("8"),
+&"hedge_low_end": ExtResource("9"),
+&"hedge_low_far": ExtResource("10"),
+&"hedge_low_few": ExtResource("11"),
+&"hedge_low_near": ExtResource("12"),
+&"basket": ExtResource("13"),
+&"blanket": ExtResource("14"),
+&"column": ExtResource("15"),
+&"cope0": ExtResource("16"),
+&"cope1": ExtResource("17"),
+&"cope2": ExtResource("18"),
+&"cope3": ExtResource("19"),
+&"duck_white": ExtResource("20"),
+&"duck_wild": ExtResource("21"),
+&"finial": ExtResource("22"),
+&"frame": ExtResource("23"),
+&"gazebo": ExtResource("24"),
+&"lamp": ExtResource("25"),
+&"lily0": ExtResource("26"),
+&"lily1": ExtResource("27"),
+&"picket0": ExtResource("28"),
+&"picket1": ExtResource("29"),
+&"picket2": ExtResource("30"),
+&"picket3": ExtResource("31"),
+&"picket4": ExtResource("32"),
+&"picket5": ExtResource("33"),
+&"pigeon": ExtResource("34"),
+&"plinth": ExtResource("35"),
+&"rail": ExtResource("36"),
+&"railing": ExtResource("37"),
+&"rim": ExtResource("38"),
+&"sign": ExtResource("39"),
+&"statue": ExtResource("40"),
+&"swing": ExtResource("41"),
+&"tree2_far": ExtResource("42"),
+&"tree2_few": ExtResource("43"),
+&"tree2_leaves": ExtResource("44"),
+&"tree2_trunk": ExtResource("45"),
+&"tree3_far": ExtResource("46"),
+&"tree3_few": ExtResource("47"),
+&"tree3_leaves": ExtResource("48"),
+&"tree3_trunk": ExtResource("49"),
+&"tree4_far": ExtResource("50"),
+&"tree4_few": ExtResource("51"),
+&"tree4_leaves": ExtResource("52"),
+&"tree4_trunk": ExtResource("53"),
+&"tree5_far": ExtResource("54"),
+&"tree5_few": ExtResource("55"),
+&"tree5_leaves": ExtResource("56"),
+&"tree5_trunk": ExtResource("57"),
+&"bench": ExtResource("58"),
+&"tree_far": ExtResource("59"),
+&"tree_few": ExtResource("60"),
+&"tree_leaves": ExtResource("61"),
+&"tree_trunk": ExtResource("62")
+})

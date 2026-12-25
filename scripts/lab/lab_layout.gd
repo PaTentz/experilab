@@ -103,7 +103,9 @@ const TABS := [
 	]],
 	["World", [
 		["Sky", ["Sky", "Sky zones"]],
+		["Comic look", ["Comic look"]],
 		["Pixel look", ["Pixel look"]],
+		["The park", ["Look/The park"]],
 		["Outlines, fog and lava", ["Look"]],
 		["Shadows", ["Engine/Contact shadows"]],
 		["Doors", ["Lab/All doors", "Doors"]],

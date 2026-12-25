@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/raw.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/headsman/arm_r.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/bone = PackedColorArray(0.41960785, 0.3372549, 0.3137255, 1, 0.7607843, 0.67058825, 0.5176471, 1, 0.9490196, 0.89411765, 0.7411765, 1)
+shader_parameter/dark = PackedColorArray(0.10980392, 0.06666667, 0.09803922, 1, 0.2, 0.1254902, 0.16470589, 1, 0.32941177, 0.21568628, 0.25882354, 1)
+shader_parameter/meat = PackedColorArray(0.27058825, 0.14901961, 0.1882353, 1, 0.5411765, 0.34117648, 0.28235295, 1, 0.7411765, 0.5411765, 0.42352942, 1)
+shader_parameter/sheet = ExtResource("2")
+shader_parameter/tendon = PackedColorArray(0.47843137, 0.3529412, 0.3137255, 1, 0.76862746, 0.627451, 0.4862745, 1, 0.9019608, 0.8039216, 0.6431373, 1)

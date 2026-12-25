@@ -1,0 +1,155 @@
+// The comic's last pass, over the whole picture, before anything see-through: flat light, solid black shadows, a thick ink line round things. What a surface is, it reads out
+// of its roughness: under 0.5 = dressed by tools/comic/writer (how light its own colour is, times 0.48), 0.5 to 0.77 = drawn by hand (0.54 = ink), 0.77 to 0.99 = the Blade's hall, 1 = no light falls on it.
+render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+uniform sampler2D picture : hint_screen_texture, filter_nearest;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
+uniform vec3 ink : source_color = vec3(0.018, 0.015, 0.024);
+uniform vec4 hall_tones = vec4(0.13, 0.30, 0.55, 0.95);   // his hall, from no light to a lot
+uniform vec3 floor_hue : source_color = vec3(0.38, 0.36, 0.44);
+uniform vec3 wall_hue : source_color = vec3(0.26, 0.31, 0.40);
+#ifdef OWN_PAINT
+uniform sampler2D paint_floor : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D paint_wall : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool wall_there = false;   // (not in the hole he takes you down: its wall is plain blocks)
+#endif
+uniform float dark = 0.30;    // below this much light it is solid black
+uniform bool burning = false;    // somebody burns red now, "only dodge" (comic_look.gd): what is that red keeps it, whatever light falls on it, and no line eats it
+uniform float town = 0.0;        // VERTIGO: a line round everything that is painted on a wall too, and its paint keeps its colour in the shadows (comic_look.gd)
+uniform float see_into = 0.0;    // ...or a flat dark colour, this strong: in every place but the Blade's, which is dark on purpose
+
+void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
+
+float near_at(vec2 uv, mat4 inv) {
+	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
+	return v.w / max(-v.z, 1e-4);
+}
+
+void fragment() {
+	vec2 one = 1.0 / VIEWPORT_SIZE;
+	vec3 c = texture(picture, SCREEN_UV).rgb;
+	vec4 nr = texture(normal_tex, SCREEN_UV);
+	float raw = texture(depth_tex, SCREEN_UV).r;
+	float d = near_at(SCREEN_UV, INV_PROJECTION_MATRIX);
+	vec3 to = c;
+	vec3 inside = vec3(0.0);
+	float glows = 0.0, beside = 0.0;   // (VERTIGO: this shines by itself; how bright what's next to it is)
+	if (raw > 0.0) {
+		bool hall = nr.a > 0.77 && nr.a < 0.99, drawn = nr.a > 0.5 && nr.a < 0.77;   // (what is drawn: he, and his hall; all the way rough = something plain, never drawn)
+		bool chain = nr.a > 0.495 && nr.a < 0.535;   // (the hook's: links too small for a line round each)
+		float own = hall ? (nr.a - 0.78) / 0.20 : chain ? (nr.a > 0.519 ? 0.62 : 0.42) : drawn ? (nr.a - 0.54) / 0.22 : nr.a / 0.48;
+		own = max(own * own, hall ? 0.0001 : 0.002);
+		float l = dot(c, vec3(0.3, 0.6, 0.1));
+		float l0 = l;
+		vec3 c0 = c;
+		if (hall && nr.a > 0.79) {   // (a shadow's edge is grain, pixel by pixel: evened out first, or the edge of the black shape is a cloud of specks)
+			vec3 sum = c;
+			float n = 1.0;
+			for (int i = 0; i < 12; i++) {
+				float an = float(i) * 2.39996, r = (1.5 + float(i) * 0.55) * VIEWPORT_SIZE.y / 1080.0;
+				vec2 at = SCREEN_UV + vec2(cos(an), sin(an)) * r * one;
+				if (abs(texture(normal_tex, at).a - nr.a) < 0.004) { sum += texture(picture, at).rgb; n += 1.0; }
+			}
+			c0 = sum / n;
+			l0 = dot(c0, vec3(0.3, 0.6, 0.1));
+		}
+		float e = l0 / own;
+		// flat shapes, no pattern in them: black, a deep tone, the colour (user, 2026-12-24: no dots on anything)
+		float k = clamp(fwidth(e) * 0.5, 0.003, hall ? 0.05 : 0.25);
+		float lit = smoothstep(dark - k, dark + k, e);
+		float deep = drawn ? 1.0 : smoothstep(dark * 1.75 - k, dark * 1.75 + k, e);
+		float bright = smoothstep(0.80 - k, 0.80 + k, e);
+		float hot = smoothstep(1.5 - k, 1.5 + k, e);
+		vec3 hue = c / max(l, 1e-4);
+		hue = mix(vec3(1.0), hue, 1.15);
+		vec3 full = max(hue, 0.0) * own;
+		float some = 0.45 + 0.55 * smoothstep(dark * 0.22 - k * 0.4, dark * 0.22 + k * 0.4, e);   // (two depths of shadow: where a little light comes, and where none does)
+		vec3 cold = mix(vec3(0.62, 0.72, 1.18), hue, 0.25 * some) * own * see_into * some;
+		to = mix(ink + cold, full * mix(mix(0.24, 0.55, deep), 1.25, bright) * mix(1.0, 1.7, hot), lit);
+		if (town > 0.5 && !hall && !drawn && !chain) {
+			vec3 paint = max(mix(vec3(1.0), c / max(l, 1e-4), 1.08), 0.0) * own;
+			vec3 shade = paint / vec3(0.76, 1.10, 1.06);   // (in the shade only the sky's green light falls on it: a yellow would come out green, a red black)
+			shade = shade * own / max(dot(shade, vec3(0.3, 0.6, 0.1)), 1e-4) * mix(vec3(0.31, 0.37, 0.50), vec3(0.32, 0.29, 0.38), smoothstep(0.30, 0.70, own));
+			to = mix(shade, paint * mix(0.70, 1.06, deep), lit);
+			to = mix(ink, to, smoothstep(0.015, 0.045, e));   // (what the pen drew)
+			glows = smoothstep(0.72, 0.86, e);
+		}
+		if (drawn) {   // black is only what is drawn black: its shadow is a flat colour of its own
+			bool line = nr.a < 0.551 && !chain;
+			vec3 shade = d > 2.5 ? mix(vec3(0.62, 0.50, 0.74), hue, 0.6) * own * 0.24 : see_into > 0.0 ? mix(vec3(0.62, 0.50, 0.74), hue, 0.75) * own * 0.26 : vec3(0.62, 0.50, 0.74) * own * 0.105;   // (nearer than 40 cm = your hands: a little lighter, and they keep their colour)
+			to = line ? ink : mix(mix(shade, full * mix(0.46, 0.92, bright) * mix(1.0, 1.12, hot), lit), c, burning && d < 2.5 && c.r > 4.0 * max(c.g, c.b) ? smoothstep(0.25, 0.35, c.r) : 0.0);   // (who burns red is that red everywhere, in the dark too)
+		}
+		if (hall) {   // (its paint keeps its colour whatever light falls on it; only red light dyes it, in flat steps: no soft clouds of colour on it)
+#ifdef OWN_PAINT
+			// (his drawn arena has gold, steel and blood in it: each spot has its own colour, looked up. How red the light is, not how red the paint is: gold is no warning)
+			vec3 paint = mix(wall_hue, floor_hue, step(0.6, (INV_VIEW_MATRIX * vec4(nr.xyz * 2.0 - 1.0, 0.0)).y));
+			vec4 st_p = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+			st_p.xyz /= st_p.w;
+			vec3 st_w = (INV_VIEW_MATRIX * vec4(st_p.xyz, 1.0)).xyz, st_n = nr.xyz * 2.0 - 1.0;
+			float st_lod = log2(max(30.7 * length(st_p.xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(abs(dot(normalize(st_n), normalize(st_p.xyz)))), 0.25), 1.0));
+			bool st_floor = (INV_VIEW_MATRIX * vec4(st_n, 0.0)).y > 0.6;
+			if (st_floor && abs(st_w.y) < 0.3 && dot(st_w.xz, st_w.xz) < 1024.0) { paint = textureLod(paint_floor, st_w.xz / 64.0 + 0.5, st_lod).rgb; }
+			else if (!st_floor && wall_there && st_w.y > 0.0 && st_w.y < 22.4) { paint = textureLod(paint_wall, vec2(-atan(st_w.x, st_w.z) / TAU, 1.0 - st_w.y / 23.0), st_lod).rgb; }
+			vec3 st_light = c0 / max(paint, vec3(0.004));
+			float p = 0.8 * st_light.r / max(max(st_light.g, st_light.b), 0.0002 / 0.1), kp = clamp(fwidth(p) * 0.7, 0.01, 0.08);
+			float red = 0.32 * smoothstep(1.0 - kp, 1.0 + kp, p) + 0.38 * smoothstep(2.0 - kp, 2.0 + kp, p) + 0.30 * smoothstep(6.0 - kp, 6.0 + kp, p);
+#else
+			float p = c0.r / max(max(c0.g, c0.b), 0.0002), kp = clamp(fwidth(p) * 0.7, 0.01, 0.08);
+			float red = 0.32 * smoothstep(1.0 - kp, 1.0 + kp, p) + 0.38 * smoothstep(2.0 - kp, 2.0 + kp, p) + 0.30 * smoothstep(6.0 - kp, 6.0 + kp, p);
+			vec3 paint = mix(wall_hue, floor_hue, step(0.6, (INV_VIEW_MATRIX * vec4(nr.xyz * 2.0 - 1.0, 0.0)).y));
+#endif
+			paint = mix(paint / dot(paint, vec3(0.3, 0.6, 0.1)), vec3(2.1, 0.05, 0.10), red);
+			float k0 = clamp(fwidth(e) * 0.7, 0.0008, 0.01);
+			full = paint * own * (0.10 + 0.40 * smoothstep(0.012 - k0, 0.012 + k0, e) + 0.50 * smoothstep(0.045 - k0, 0.045 + k0, e));   // (no light at all, as when he has drunk it: black)
+			to = ink + full * mix(mix(hall_tones.x, hall_tones.y, lit), mix(hall_tones.z, hall_tones.w, bright), deep * lit);
+		}
+		inside = drawn ? vec3(0.42, 0.38, 0.40) * (nr.a < 0.551 && !chain ? 1.0 : 0.5 * (1.0 - lit)) : hall ? vec3(0.0) : full * 1.1 * (1.0 - lit) * (see_into > 0.0 ? 0.45 : 1.0) * (1.0 - town);   // (drawn black on black: a thin pale line keeps its shape)
+		if (nr.a > 0.99) {   // (what no light falls on: his red cut that flies at you, the black over the hole. Its own colour, in flat steps)
+			float m = max(c.r, max(c.g, c.b)), km = clamp(fwidth(m) * 0.6, 0.002, 0.08);
+			to = mix(ink, c / max(m, 0.001) * (0.42 + 0.43 * smoothstep(0.055 - km, 0.055 + km, m) + 0.40 * smoothstep(0.7 - km, 0.7 + km, m)), smoothstep(0.004, 0.010, m));
+			inside = vec3(0.0);
+			glows = town > 0.5 ? glows : smoothstep(0.1, 0.3, m) * (1.0 - step(4.0 * max(c.g, c.b), c.r));   // (a ring to hook, a lamp)
+		}
+	}
+	float px = VIEWPORT_SIZE.y / 1080.0;
+	float w = px * mix(1.3, 3.4, smoothstep(0.03, 0.35, d));
+	float edge = 0.0, rim = 0.0, red_itself = burning && c.r > 4.0 * max(c.g, c.b) ? smoothstep(0.25, 0.35, c.r) : 0.0;   // (what is that bright red itself: "only dodge")
+	// (the park's new people and trees, world/city/park.gdshader, say so with a normal that looks away from you; its x: how much is drawn inside them. Small and far: only the line round them)
+	bool blade = town > 0.5 && raw > 0.0 && nr.z < 0.25 && nr.x < 0.4;   // (its grass: it says it looks to the left as well)
+	bool mine = town > 0.5 && raw > 0.0 && nr.z < 0.25 && !blade;
+	float round_it = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)) * one * w;
+		float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
+		vec4 sa = texture(normal_tex, SCREEN_UV - o), sb = texture(normal_tex, SCREEN_UV + o);
+		if (town > 0.5 && !blade && ((sa.z < 0.25 && sa.x < 0.4 && a > d) || (sb.z < 0.25 && sb.x < 0.4 && b > d))) { continue; }   // (a blade in front of it: no line round that)
+		edge = max(edge, smoothstep(0.06, 0.12, abs(a + b - 2.0 * d) / max(d, 1e-4)));
+		float a2 = near_at(SCREEN_UV - o * 2.1, INV_PROJECTION_MATRIX), b2 = near_at(SCREEN_UV + o * 2.1, INV_PROJECTION_MATRIX);
+		rim = max(rim, smoothstep(0.12, 0.25, (2.0 * d - a2 - b2) / max(d, 1e-4)));   // (a line of its own colour just inside: it still has a shape in the dark)
+		vec3 na = sa.xyz, nb = sb.xyz;
+		if (town > 0.5 && !mine && ((sa.z < 0.25 && sa.x >= 0.4 && a > d * 1.01) || (sb.z < 0.25 && sb.x >= 0.4 && b > d * 1.01))) { round_it = 1.0; }
+		if (town > 0.5 && !mine && min(sa.z, sb.z) < 0.25) { continue; }
+		edge = max(edge, smoothstep(0.5, 0.8, length(na - nb)) * smoothstep(0.012, 0.03, d));
+		if (town > 0.5 && raw > 0.0 && max(max(sa.a, sb.a), nr.a) < 0.495) {
+			edge = max(edge, smoothstep(0.40, 0.56, log2(max(sa.a, sb.a) / max(min(sa.a, sb.a), 0.02))) * smoothstep(0.007, 0.018, d));
+			beside = max(beside, max(sa.a, sb.a));
+			vec3 ca = texture(picture, SCREEN_UV - o).rgb, cb = texture(picture, SCREEN_UV + o).rgb;
+			float la = dot(ca, vec3(0.333)), lb = dot(cb, vec3(0.333));
+			float seen = smoothstep(0.03, 0.08, min(la / max(sa.a * sa.a * 4.34, 0.002), lb / max(sb.a * sb.a * 4.34, 0.002)));   // (the pen's own black is no other colour: no line round a stroke)
+			ca /= max(la, 0.002);
+			cb /= max(lb, 0.002);
+			edge = max(edge, smoothstep(0.75, 1.10, length(ca - cb)) * seen * smoothstep(0.010, 0.022, d));
+		}
+	}
+	if (nr.a > 0.495 && nr.a < 0.535 && raw > 0.0) { edge = 0.0; }   // (its links are flat; the black is between them and round it)
+	if (nr.a > 0.5 && nr.a < 0.77 && raw > 0.0 && d < 2.5) {   // (his red is never eaten by the lines round him, least of all from afar; not your hands: nearer than 40 cm)
+		edge *= 1.0 - red_itself * mix(0.45, 1.0, smoothstep(0.25, 0.11, d));
+	}
+	if (mine) { edge *= clamp((nr.x * 2.0 - 1.0) * 2.5, 0.0, 1.0); }
+	edge = max(blade ? 0.0 : edge, round_it);
+	edge *= 1.0 - glows * (town > 0.5 ? smoothstep(beside * 0.84, beside * 0.95, nr.a) : 1.0);   // (never on what shines, only beside it: the mint edge of a ledge is a hair wide from far)
+	if (d > 2.5) { inside = vec3(0.0); }   // (what's in your hands: its pale line would come and go in dashes)
+	to += inside * rim * (1.0 - red_itself) * (1.0 - edge) * smoothstep(0.01, 0.04, d);
+	to = mix(to, ink, edge * step(abs(SCREEN_UV.x - 0.5), 0.497) * step(abs(SCREEN_UV.y - 0.5), 0.495));
+	ALBEDO = to;
+}

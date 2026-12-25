@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/wax.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/guests/a.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.24313726, 0.2, 0.18431373, 1, 0.5294118, 0.4627451, 0.34117648, 1, 0.7254902, 0.6509804, 0.4862745, 1)
+shader_parameter/st_b = PackedColorArray(0.22745098, 0.19607843, 0.1882353, 1, 0.4862745, 0.4392157, 0.3529412, 1, 0.6627451, 0.6156863, 0.5019608, 1)
+shader_parameter/st_c = PackedColorArray(0.050980393, 0.043137256, 0.07058824, 1, 0.13333334, 0.11764706, 0.15686275, 1, 0.24705882, 0.22745098, 0.28235295, 1)
+shader_parameter/st_d = PackedColorArray(0.41960785, 0.3529412, 0.28235295, 1, 0.72156864, 0.64705884, 0.47843137, 1, 0.8784314, 0.827451, 0.6745098, 1)
+shader_parameter/st_sheet = ExtResource("2")

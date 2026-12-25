@@ -124,7 +124,7 @@ func _rawhide_checks(player) -> void:
 	var kinds := []
 	for side: ArrayMesh in made["sides"]:
 		kinds.append(side.get_surface_count() == 1 and side.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR != 0 and side.get_aabb().size.y > 0.1)
-	var burnt = load("res://scripts/fx/burnt_body.gd")._burning(chest.get_active_material(0))
+	var burnt = load("res://scripts/fx/burnt_body.gd")._burning(load("res://scripts/pixels/pixel_look.gd").own(chest.get_active_material(0)))
 	_check("rawhide: cut or burning it still looks like meat (the cut keeps its colours, the fire knows it)", kinds == [true, true] and made["rim"].size() > 20 and burnt.get_shader_parameter("flesh") == true, [kinds, made["rim"].size()])
 	await _crowd_free([f])
 	floor_box.queue_free()

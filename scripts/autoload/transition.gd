@@ -56,6 +56,11 @@ func is_black() -> bool:
 	return phase == Phase.OUT or phase == Phase.WAIT
 
 
+## Black, and the next place still being read: nothing on the screen moves.
+func is_waiting() -> bool:
+	return phase == Phase.OUT and _alpha >= 1.0
+
+
 ## Load this scene (res:// path), or reload the current one with "".
 func go(path: String = "") -> void:
 	started.emit()
@@ -89,7 +94,7 @@ func _process(_delta: float) -> void:
 	match phase:
 		Phase.OUT:
 			_show(_alpha + dt / maxf(fade_out, 0.001))
-			var reading := BackgroundReader.busy()
+			var reading: bool = BackgroundReader.busy() or Look.comic.world.behind   # (or the comic still paints what was read)
 			var hold := (reading or _just_read) and _wait_t < max_wait
 			_just_read = reading
 			if _alpha >= 1.0 and hold:   # (black: "loading…" while the files finish, and one frame more)

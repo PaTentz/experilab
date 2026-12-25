@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/metal.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/witness/ring1.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.2901961, 0.18431373, 0.10980392, 1, 0.63529414, 0.45490196, 0.16470589, 1, 0.8627451, 0.7019608, 0.32156864, 1)
+shader_parameter/st_b = PackedColorArray(0.5803922, 0.4392157, 0.18431373, 1, 0.9254902, 0.7921569, 0.40784314, 1, 1, 0.9490196, 0.7058824, 1)
+shader_parameter/st_sheet = ExtResource("2")

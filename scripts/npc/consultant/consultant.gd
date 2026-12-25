@@ -30,6 +30,8 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 ## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
 ## level (in the background while the menu is up), not in the middle of a frame.
 @export var dialogue: DialogueResource
+## What his body and his booth look like in the game (none, or Lab > World > New Park off: the plain shapes of his scene).
+@export var models: ModelPack
 
 @export_group("Talk")
 @export var doubts_to_break := 3       ## while you're strangers, how many good pushes it takes to break his first titles (they count across visits)
@@ -144,6 +146,10 @@ func _ready() -> void:
 	text_range = text_range   # (they show through walls: only up close)
 	tag_range = tag_range
 	_tag.add_to_group(SpeechBubble.UP_CLOSE)
+	if Look.new_park and models != null:
+		var b := ConsultantBody.new()
+		add_child(b)
+		b.wear(self)
 	mind.from_dict(Progress.npc(ID))
 	_tune()
 	mind.title_changed.connect(_on_title)

@@ -2396,7 +2396,10 @@ func _open_light_checks(player) -> void:
 			player.rotation.y += PI
 		await _frames(20)
 		var skin: MeshInstance3D = f.feel._meshes[0]
-		var lit := func() -> float: return skin.material_overlay.albedo_color.a if f.feel.lit_open() and skin.material_overlay == f.feel._open_mat else 0.0
+		var lit := func() -> float:   # (a light over him, or in his paint if he's drawn: the comic)
+			if not f.feel.lit_open() or f.feel._over != f.feel._open_mat:
+				return 0.0
+			return f.feel.painted().a if f.feel._drawn.has(skin) else skin.material_overlay.albedo_color.a if skin.material_overlay == f.feel._open_mat else 0.0
 		var row := {"before": lit.call(), "mark before": boss_col.call(), "alpha": [], "wrong": 0, "down for": 0, "mark": null}
 		f.knock_down(1.0)
 		row["at once"] = lit.call()
@@ -2410,7 +2413,7 @@ func _open_light_checks(player) -> void:
 				f.health.health = 5.0
 				_combat().strike(f, &"melee", 200.0, f.global_position + Vector3.UP * 1.2)
 			if not is_instance_valid(f) or f.health.is_dead:
-				row["left on the body"] = is_instance_valid(skin) and is_instance_valid(f) and skin.material_overlay == f.feel._open_mat
+				row["left on the body"] = is_instance_valid(skin) and is_instance_valid(f) and (skin.material_overlay == f.feel._open_mat or f.feel._over == f.feel._open_mat)
 				break
 			if i == 10:
 				row["mark"] = boss_col.call()

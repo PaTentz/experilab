@@ -6,8 +6,105 @@ func sections() -> Array:
 	return [
 		section("consultant", "The Real Estate Consultant: talking, moods, what he does when you hit him", func() -> void: await _consultant_checks()).on_main(),
 		section("park", "The leprechaun park: 18 of them, talking, grabbing, the catch", func() -> void: await _park_checks()).on_main(),
+		section("newpark", "The park's look: trees, grass and people in the places of the plain pieces, the wind in it, and its switch", func() -> void: await _new_park_checks()),
 		section("npcnet", "Online: the consultant and the park are the same for both", func() -> void: await _net_npc_checks()),
 	]
+
+
+# ---------------------------------------------------------------- how the park looks
+
+## Look.new_park: everything placed in the park's scene has its new look right where it stands, the grass keeps off what isn't lawn and grows in within a few seconds, the wind follows the
+## sky, everybody has a body of his own. Off: the plain pieces and the round little men, all of them.
+func _new_park_checks() -> void:
+	var look = root.get_node("Look")
+	await _switch_mode(7, 12)
+	var g = current_scene.find_child("LeprechaunPark", true, false).grounds
+	var new = g.get_node_or_null("NewLook")
+	_check("new park: it's there, on by default", look.new_park and new != null)
+	if new == null:
+		return
+	# What is placed in the scene, by itself.
+	var plain = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()
+	var missing := []
+	for t: Node in plain.get_node("Trees").get_children():
+		if new.get_children().filter(func(n: Node) -> bool: return "Trunk" in n.name and n.global_position.distance_to(t.position) < 0.01).size() != 1:
+			missing.append(t.name)
+	for b: Node in plain.get_node("Benches").get_children() + plain.get_node("Lamps").get_children():
+		if not new.get_children().any(func(n: Node) -> bool: return (n.name.begins_with("Bench") or n.name.begins_with("Lamp")) and n.transform.is_equal_approx(b.transform)):
+			missing.append(b.name)
+	_check("new park: every tree, bench and lamp of the park's scene has its new look right where it stands", missing.is_empty() and plain.get_node("Trees").get_child_count() > 30, missing)
+	# Nothing of the plain ones is drawn any more.
+	var old := []
+	for f: String in ["bark", "leaves_1", "leaves_2", "leaves_3", "leaves_4", "hedge", "white_wood", "roof_red", "bronze"]:
+		old.append(load("res://assets/materials/%s.tres" % f))
+	var seen := []
+	for m: Node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override in old and m.is_visible_in_tree() and g.area.grow(2.0).has_point(Vector2(m.global_transform.origin.x + m.get_aabb().get_center().x, m.global_transform.origin.z + m.get_aabb().get_center().z)):
+			seen.append([m.get_path(), m.material_override.resource_path])
+	var cones: int = g.find_children("*", "Scatter", true, false).filter(func(s: Node) -> bool: return s.get_child_count(true) > s.get_child_count()).size()
+	_check("new park: the plain ones aren't drawn under it, nor the green cones", seen.is_empty() and cones == 0, [seen, cones])
+	# The grass: all there in a few seconds, on the lawn only.
+	var grass = new.grass
+	var began := Engine.get_physics_frames()
+	await _until(func() -> bool: return grass.done, 60 * 12)
+	var took := (Engine.get_physics_frames() - began) / 60.0
+	var astray := []
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	var n := 0
+	var as_made: Node3D = load("res://scenes/levels/vertigo/park.tscn").instantiate()   # (in the game the level draws its pieces in one go: they're gone)
+	var stones: Array = as_made.get_node("Paths").get_children().filter(func(s: Node) -> bool: return s is BoxPiece)
+	var on_stones := func(p: Vector3) -> bool: return stones.any(func(s: Node3D) -> bool:
+		var at: Vector3 = ((as_made.transform * s.transform).affine_inverse() * p).abs()
+		return at.x < s.size.x * 0.5 and at.z < s.size.z * 0.5)
+	for x in range(-38, 39, 1):
+		for z in range(87, 163, 1):   # (it was asked for each plant; here for a spot every metre)
+			var p := Vector3(x + 0.21, 0.0, z + 0.37)
+			if not grass.grows_at(p):
+				continue
+			n += 1
+			if not g.area.has_point(Vector2(p.x, p.z)) or g.pond.has_point(Vector2(p.x, p.z)) or on_stones.call(p) \
+					or p.distance_to(Vector3(-20, 0, 145)) > 12.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.05, 0), p + Vector3(0, 1.0, 0), 1, grass.walkers)).size() > 0:   # (not the hill: it's grass)
+				astray.append(p)
+	_check("new park: tens of thousands of blades and flowers within 10 s, none in the pond, on a path or in something that stands there", grass.done and took < 10.0 and stones.size() >= 7 and grass.plants > 40000 and n > 2500 and n < 4600 and astray.is_empty(),
+		[grass.done, took, grass.plants, n, stones.size(), astray.slice(0, 5)])
+	as_made.free()
+	# The wind: a breeze; hard in lightning; none with the Lab's Park Wind at 0. All that grows gets the same.
+	var skies = root.get_node("Skies")
+	var wind = new.wind
+	await _frames(5)
+	var breeze: float = wind.hard
+	skies.start_event("lightning")
+	await _until(func() -> bool: return wind.hard > 0.95, 400)
+	var storm: float = wind.hard
+	var told: Array = wind.moves.map(func(m: ShaderMaterial) -> float: return snappedf(m.get_shader_parameter("park_wind").y, 0.01))
+	skies.drop_mood("event")
+	await _frames(3)
+	root.get_node("Lab").set_value("Look", "park_wind", 0.0)
+	await _until(func() -> bool: return wind.hard == 0.0, 600)
+	var still: float = wind.hard
+	root.get_node("Lab").set_value("Look", "park_wind", 1.0)
+	_check("new park: a breeze, a storm in lightning, nothing with Park Wind at 0; the grass, the trees and the hedges all get it", breeze > 0.05 and breeze < 0.45 and storm > 0.95 and still == 0.0 and told.size() == 3 and told.min() > 0.9, [breeze, storm, still, told])
+	# The people: everyone himself, all his parts there; the one on a swing holds its chains.
+	var park = g.get_node("LeprechaunPark")
+	var bare := []
+	var c = current_scene.find_child("Consultant", true, false)
+	for m: Node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null and (park.is_ancestor_of(m) or c.is_ancestor_of(m)):
+			bare.append(m.get_path())
+	var folk: Array = park.leps.filter(func(l: Node) -> bool: return l.look is WildMan and l.get_node("Look") == l.look)
+	_check("new park: 18 wild men, those on the swings hold on, and the Consultant in his booth, nobody with a part missing", folk.size() == 18 and bare.is_empty() \
+		and folk.any(func(l: Node) -> bool: return l.look.on_swing) and folk.all(func(l: Node) -> bool: return l.look.on_swing == (l.home["act"] == "swing")) and c.find_children("*", "ConsultantBody", true, false).size() == 1 and c.get_node_or_null("Visual/Desk") == null, [folk.size(), bare])
+	# Off: as it was, the next time you come in.
+	root.get_node("Lab").set_value("Look", "new_park", false)
+	await _switch_mode(12, 5)
+	await _switch_mode(7, 12)
+	g = current_scene.find_child("LeprechaunPark", true, false).grounds
+	c = current_scene.find_child("Consultant", true, false)
+	cones = g.find_children("*", "Scatter", true, false).filter(func(s: Node) -> bool: return s.placed > 0).size()
+	_check("new park: switched off, the next time you're in VERTIGO it's the plain one, all of it", g.get_node_or_null("NewLook") == null and cones == plain.find_children("*", "Scatter", true, false).size() and cones > 0 \
+		and not g.get_node("LeprechaunPark").leps.any(func(l: Node) -> bool: return l.look is WildMan) and c.get_node_or_null("Visual/Desk") != null, cones)
+	root.get_node("Lab").set_value("Look", "new_park", true)
+	plain.free()
 
 
 # ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)
@@ -139,7 +236,7 @@ func _park_checks() -> void:
 	var tall := 0.0
 	for l in leps:
 		var k = l.look
-		looks[[k.hat, k.beard, k.outfit, k.coat_color, k.round_body, k.extras].hash()] = true
+		looks[k.who.hash()] = true
 		tall = maxf(tall, k.top())
 	var kinds := {}
 	for l in leps:
@@ -1032,7 +1129,8 @@ func _consultant_checks() -> void:
 			"mirror":
 				looks[a] = c._mirror.visible and c._muscles[1].rotation.z > 0.8
 			"pushups":
-				looks[a] = c._body.position.y < -0.4
+				await _frames(20)
+				looks[a] = c._body.rotation.x < -0.8 and c._hitbox.global_position.distance_to(c._body.to_global(Vector3(0, 1.05, 0))) < 0.05   # (on the floor behind his desk; and a shot finds him there)
 			"phone":
 				looks[a] = c._banana.visible and c._muscles[1].rotation.x > 1.5
 			"boxing":

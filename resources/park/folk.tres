@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ModelPack" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/park/model_pack.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/bloom_body.res" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/bloom_head.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_arm.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_body.res" id="5"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_foot.res" id="6"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_forearm.res" id="7"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_head.res" id="8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_shin.res" id="9"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/dermot_thigh.res" id="10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/hatter_head.res" id="11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/king_body.res" id="12"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/king_head.res" id="13"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_arm.res" id="14"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_body.res" id="15"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_foot.res" id="16"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_forearm.res" id="17"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_grip.res" id="18"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_head.res" id="19"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_shin.res" id="20"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_stick.res" id="21"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/lorcan_thigh.res" id="22"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/mossy_head.res" id="23"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rod_rod.res" id="24"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/stag_head.res" id="25"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/woad_head.res" id="26"]
+
+[resource]
+script = ExtResource("1")
+models = Dictionary[StringName, Mesh]({
+&"bloom_body": ExtResource("2"),
+&"bloom_head": ExtResource("3"),
+&"dermot_arm": ExtResource("4"),
+&"dermot_body": ExtResource("5"),
+&"dermot_foot": ExtResource("6"),
+&"dermot_forearm": ExtResource("7"),
+&"dermot_head": ExtResource("8"),
+&"dermot_shin": ExtResource("9"),
+&"dermot_thigh": ExtResource("10"),
+&"hatter_head": ExtResource("11"),
+&"king_body": ExtResource("12"),
+&"king_head": ExtResource("13"),
+&"lorcan_arm": ExtResource("14"),
+&"lorcan_body": ExtResource("15"),
+&"lorcan_foot": ExtResource("16"),
+&"lorcan_forearm": ExtResource("17"),
+&"lorcan_grip": ExtResource("18"),
+&"lorcan_head": ExtResource("19"),
+&"lorcan_shin": ExtResource("20"),
+&"lorcan_stick": ExtResource("21"),
+&"lorcan_thigh": ExtResource("22"),
+&"mossy_head": ExtResource("23"),
+&"rod_rod": ExtResource("24"),
+&"stag_head": ExtResource("25"),
+&"woad_head": ExtResource("26")
+})

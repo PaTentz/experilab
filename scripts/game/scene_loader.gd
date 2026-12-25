@@ -24,6 +24,7 @@ static func warm_mode(id: int) -> void:
 		if info.painted != "":
 			BackgroundReader.ask(info.painted)
 			BackgroundReader.ask(PixelLook.HANDS)
+		ComicLook.warm(info)
 
 
 ## A place's scene: kept, read ahead (waits for the end of it if need be) or read now. Null when there is no such file.

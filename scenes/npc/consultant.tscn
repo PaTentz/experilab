@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://d4ewp5rook88u" path="res://dialogue/consultant.dialogue" id="3_words"]
 [ext_resource type="PackedScene" uid="uid://bj38n5pnsvb1h" path="res://scenes/npc/speech_bubble.tscn" id="4_bubble"]
 [ext_resource type="FontFile" path="res://assets/fonts/comic_loud.ttf" id="9_loud"]
+[ext_resource type="Resource" path="res://resources/park/consultant.tres" id="5_models"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v8ewv"]
 size = Vector3(3.2, 0.85, 1)
@@ -124,6 +125,7 @@ size = Vector3(0.4, 0.1, 0.04)
 editor_description = "The Consultant and his booth. What he says is dialogue/consultant.dialogue; how he behaves is in the Inspector here, and in the game in the Lab (F1) > World > People talking > NPCs. The Lab's saved numbers win over these."
 script = ExtResource("1_npc")
 dialogue = ExtResource("3_words")
+models = ExtResource("5_models")
 
 [node name="DeskSolid" type="CollisionShape3D" parent="." unique_id=1097294244]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, -0.75)

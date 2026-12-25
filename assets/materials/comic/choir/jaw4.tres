@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/mouth.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/choir/jaw4.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.22745098, 0.1254902, 0.21176471, 1, 0.4862745, 0.2901961, 0.40784314, 1, 0.72156864, 0.49803922, 0.59607846, 1)
+shader_parameter/st_b = PackedColorArray(0.5411765, 0.47058824, 0.3137255, 1, 0.8784314, 0.8039216, 0.57254905, 1, 1, 0.9647059, 0.8156863, 1)
+shader_parameter/st_sheet = ExtResource("2")

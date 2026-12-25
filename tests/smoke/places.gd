@@ -646,7 +646,7 @@ func _vertigo_city_checks(lvl) -> void:
 		if absf(top.get("position", Vector3.INF).y - at.y) > 0.1:
 			wrong.append(["office", at, top.get("position")])
 	var gaps := RegEx.create_from_string("vec4\\(([-.0-9]+), ([-.0-9]+), ([-.0-9]+), ([-.0-9]+)\\)").search_all(
-		(load("res://assets/shaders/city/office_walls.gdshader") as Shader).code.get_slice("GAP[16] = {", 1).get_slice("}", 0))
+		_shader_text("res://assets/shaders/city/office_walls.gdshader").get_slice("GAP[16] = {", 1).get_slice("}", 0))
 	for g in gaps:
 		var mid := Vector3(g.get_string(1).to_float(), 0.0, g.get_string(2).to_float())
 		var wide := g.get_string(3).to_float()
@@ -671,7 +671,7 @@ func _vertigo_city_checks(lvl) -> void:
 			[Vector3(1.8, 0.6, 7.5), Vector3(0, 0, 1), false], [Vector3(7.5, 1.4, 0), Vector3(1, 0, 0), false]]:
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(v[0] - v[1], v[0] + v[1], 1)).is_empty() != v[2]:
 			wrong.append(["spire vent", v[0]])
-	var faces: String = (load("res://assets/shaders/city/committee.gdshader") as Shader).code
+	var faces: String = _shader_text("res://assets/shaders/city/committee.gdshader")
 	var first: PackedFloat64Array = faces.get_slice("FIRST[4] = {", 1).get_slice("}", 0).split_floats(",")
 	var foot := faces.get_slice("FOOT = ", 1).to_float()
 	for i in 12:
@@ -692,7 +692,7 @@ func _vertigo_city_checks(lvl) -> void:
 		planks.append(space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 2, 10), Vector3(x, -5.9, 10), 1)).get("position", Vector3.INF).y)
 	if not (planks[0] < planks[1] and planks[1] < planks[2] and planks[2] < 0.2):
 		wrong.append(["dig planks", planks])
-	var bones: String = (load("res://assets/shaders/city/fossils.gdshader") as Shader).code
+	var bones: String = _shader_text("res://assets/shaders/city/fossils.gdshader")
 	var foot_at := Vector3(bones.get_slice("MIDDLE = ", 1).to_float(), bones.get_slice("FOOT = ", 1).to_float(), 0)
 	var tall := bones.get_slice("TALL = ", 1).to_float()
 	for z: float in [-6.0, 6.0]:
@@ -719,7 +719,7 @@ func _vertigo_city_checks(lvl) -> void:
 			var face := space.intersect_ray(PhysicsRayQueryParameters3D.create(foot_of + out * (h.z + 2.0), foot_of, 1))
 			if absf((face.get("position", Vector3.INF) - foot_of).dot(out) - h.z) > 0.05:
 				wrong.append(["tower wall", h, out, face.get("position")])
-	var palace: String = (load("res://assets/shaders/city/palace_front.gdshader") as Shader).code
+	var palace: String = _shader_text("res://assets/shaders/city/palace_front.gdshader")
 	var middle := palace.get_slice("vec2 middle = vec2(", 1).get_slice(")", 0).split_floats(",")
 	var way_in := palace.get_slice("vec4 way_in = vec4(", 1).get_slice(")", 0).split_floats(",")
 	var tall_at := palace.get_slice("float tall = ", 1).to_float()
@@ -773,7 +773,7 @@ func _vertigo_city_checks(lvl) -> void:
 			if absf(y) > 0.05:
 				wrong.append(["to the park", x, z, y])
 	# The same wall from the park: the stones round the way through are painted where it's really open.
-	var garden: String = (load("res://assets/shaders/city/garden_wall.gdshader") as Shader).code
+	var garden: String = _shader_text("res://assets/shaders/city/garden_wall.gdshader")
 	var gate := garden.get_slice("vec2 gate = vec2(", 1).get_slice(")", 0).split_floats(",")
 	for p: Array in [[gate[0] - 0.1, 4.0, false], [0.1 - gate[0], 4.0, false], [0.0, gate[1] - 0.1, false], [gate[0] + 0.1, 4.0, true], [-gate[0] - 0.1, 4.0, true], [0.0, gate[1] + 0.1, true]]:
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p[0], p[1], 92), Vector3(p[0], p[1], 88.5), 1)).is_empty() == p[2]:

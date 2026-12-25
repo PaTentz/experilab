@@ -3,7 +3,7 @@
 | Here | Who |
 |---|---|
 | `consultant/` | the Real Estate Consultant in VERTIGO. `consultant.gd` is him, `consultant_mind.gd` what he knows and remembers, `consultant_idle.gd` what he does when nobody talks to him, `threat_sense.gd` his flinch |
-| `leprechaun_park/` | the park. `leprechaun_park.gd` runs the crowd, `leprechaun.gd` is one of them, `leprechaun_mind.gd` what one remembers, `leprechaun_look.gd` its body, made from its name |
+| `leprechaun_park/` | the park. `leprechaun_park.gd` runs the crowd, `leprechaun.gd` is one of them, `leprechaun_mind.gd` what one remembers, `wild_man.gd` its body, made from its name (`leprechaun_look.gd`: the old simple one, with Look's New Park off) |
 | `speech_bubble.gd` | where someone's words come out: a point over their head, with their colours |
 
 **What they say** is in `dialogue/`, one `.dialogue` file each (the Dialogue Manager add-on). Change words there, no code needed. A line can read and change the NPC's mind.

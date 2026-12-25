@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/effects/shard.gdshader" id="1"]
+[ext_resource type="Material" path="res://assets/materials/comic/effects/shard_ink.tres" id="2"]
+
+[resource]
+render_priority = 3
+next_pass = ExtResource("2")
+shader = ExtResource("1")

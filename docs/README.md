@@ -49,7 +49,8 @@ words, with every setting explained. Each folder of code has a one-page README t
 | [zones.md](zones.md) | Jump pads, checkpoints, the fall line, a place with its own music or sky |
 | [hazards.md](hazards.md) | What hurts or moves, and what sets it off |
 | [liquids.md](liquids.md) | Water, lava and your own |
-| [pixel_look.md](pixel_look.md) | The pixel look: switching it off, giving it to another place, painting it |
+| [comic_look.md](comic_look.md) | The drawn comic, the look of the whole game: switching it off, changing its paints, drawing something; the park |
+| [pixel_look.md](pixel_look.md) | The pixel look, there when the comic is off: giving it to another place, painting it |
 
 ## Models, tests, code
 
@@ -69,6 +70,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [enemies_and_bosses_talk.md](design/enemies_and_bosses_talk.md) | Every talk about enemies and bosses, oldest first; a later entry overrules an earlier one |
 | [places_and_levels_talk.md](design/places_and_levels_talk.md) | The talk about places and levels, oldest first; a later entry overrules an earlier one |
 | [graphics_talk.md](design/graphics_talk.md) | The talk about the graphics, oldest first |
+| [art_styles_talk.md](design/art_styles_talk.md) | Other art styles, and how the drawn comic became the look: the talk, what was measured |
 | [online_talk.md](design/online_talk.md) | The talk about playing online with friends |
 | [many_at_once_plan.md](design/many_at_once_plan.md) | The plan for many enemies and shots at once |
 | [weapons_redesign.md](design/weapons_redesign.md) | Weapons for a fast game: step 1 is built, the rest is a proposal |

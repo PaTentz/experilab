@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/enemies/skin.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/hide/skin.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/st_a = PackedColorArray(0.17254902, 0.11372549, 0.11764706, 1, 0.47843137, 0.3372549, 0.24705882, 1, 0.7254902, 0.54901963, 0.38431373, 1)
+shader_parameter/st_b = PackedColorArray(0.2, 0.078431375, 0.16470589, 1, 0.4862745, 0.20392157, 0.3137255, 1, 0.7254902, 0.40784314, 0.43137255, 1)
+shader_parameter/st_sheet = ExtResource("2")

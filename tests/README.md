@@ -35,7 +35,7 @@ measures both (how to run them is at their top). `perf/dead_bodies.gd` measures 
 | | |
 |---|---|
 | `smoke/` | the **suites**: a file about one part of the game, with its **sections** at the top |
-| `helpers/` | what every suite builds on (`suite.gd`; `fight_suite.gd` and `move_suite.gd` add to it), and the runner's parts |
+| `helpers/` | what every suite builds on (`suite.gd`; `fight_suite.gd`, `look_suite.gd` and `move_suite.gd` add to it), and the runner's parts |
 | `smoke_test.gd` | the runner: starts the game, puts everything back between sections, keeps the score |
 | `section_times.txt` | how long each section takes, and the order they run in |
 | `golden/` | recordings of every move and cut, step by step |

@@ -3,6 +3,8 @@
 Everything painted is in big pixels, as in old games. The light on it, the shapes and how things move stay smooth. The talk it came from:
 [design/graphics_talk.md](design/graphics_talk.md).
 
+**It shows only with the drawn comic off** (Lab > World > Comic look > Comic Look; [comic_look.md](comic_look.md)): the comic is the look of the whole game for now.
+
 **Switch it off:** F1, Lab > World > Pixel look. That puts everything back as it was, in the middle of a fight too. The same section has the blood,
 the red of who burns (**Painted Red**) and the Blade's strips of hide (**Strips Of Hide**), each with a switch of its own.
 

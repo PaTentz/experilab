@@ -271,3 +271,8 @@ Knobs: Lab > World > Leprechauns.
 - Caught: the screen goes green with "caught x N" and giggling, you wake on a bench, a new
   white splatter lands somewhere (grass, a bench, the statue, a roof, a tree), the count
   goes up. Count, splatters and each one's memory are saved.
+
+## Made anew (2026-12-25)
+**User:** "DUDE, first of all the park needs to be remade. it looks really "childish" made", "and the npcs". On the leprechauns: "a bit more like "jungle" people? or something like that? i had them in mind to be just a bit more primitive", "(not only old, some could be young too)". On the green cones: "remove them. we should have something like grass in the park? foliage?", and "i would like the foliage, to be affected by weather effects (like wind for example)".
+
+The same places, sizes and people as above, with new looks: real trees, grass that bends in the wind, wild leprechauns, a carved Consultant. How it's made, and its switch: [comic_look.md](../comic_look.md#the-park).

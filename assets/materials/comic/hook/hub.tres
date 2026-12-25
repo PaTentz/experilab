@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/yours/hands.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/hook/hub.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/base = PackedColorArray(0.24705882, 0.28235295, 0.37254903, 1, 0.24705882, 0.28235295, 0.37254903, 1, 0.24705882, 0.28235295, 0.37254903, 1, 0.24705882, 0.28235295, 0.37254903, 1, 0.24705882, 0.28235295, 0.37254903, 1)
+shader_parameter/high = PackedColorArray(0.7372549, 0.78431374, 0.85490197, 1, 0.7372549, 0.78431374, 0.85490197, 1, 0.7372549, 0.78431374, 0.85490197, 1, 0.7372549, 0.78431374, 0.85490197, 1, 0.7372549, 0.78431374, 0.85490197, 1)
+shader_parameter/low = PackedColorArray(0.09019608, 0.105882354, 0.15294118, 1, 0.09019608, 0.105882354, 0.15294118, 1, 0.09019608, 0.105882354, 0.15294118, 1, 0.09019608, 0.105882354, 0.15294118, 1, 0.09019608, 0.105882354, 0.15294118, 1)
+shader_parameter/sheet = ExtResource("2")

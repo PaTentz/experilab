@@ -1,0 +1,12 @@
+{
+	"_": "What every piece of the enemies that aren't raw flesh is made of. big: a smaller number = a bigger brush. texel: metres a dot of its sheet.",
+	"deepmouth": { "texel": 0.0030, "big": 0.62, "pieces": { "well": "stone", "chunk_1": "stone", "chunk_2": "stone", "chunk_3": "stone", "chunk_4": "stone", "chunk_5": "stone", "eels": "eel", "hatchling": "pale" } },
+	"hide": { "texel": 0.0030, "big": 0.75, "pieces": { "skin": "skin", "bits": "claw" } },
+	"witness": { "texel": 0.0032, "big": 0.60, "pieces": { "ring1": "brass", "ring2": "brass", "ring3": "brass", "ring4": "brass", "nerves": "nerve" } },
+	"knock": { "texel": 0.0030, "big": 0.60, "pieces": { "frame": "wood", "leaf": "wood", "arm": "dead", "arm_first": "dead", "arm_thick": "dead", "hand": "dead", "iron": "iron" } },
+	"choir": { "texel": 0.0026, "big": 0.75, "pieces": { "mouth": "mouth", "jaw1": "mouth", "jaw2": "mouth", "jaw3": "mouth", "jaw4": "mouth" } },
+	"undertaker": { "texel": 0.0036, "big": 0.55, "pieces": { "mound": "earth" } },
+	"bride": { "texel": 0.0020, "big": 0.85, "pieces": { "arm_l": "wax", "arm_r": "wax", "belly": "wax", "chest": "wax", "fist_l": "wax", "fist_r": "wax", "foot_l": "wax", "foot_r": "wax", "forearm_l": "wax", "forearm_r": "wax", "head": "wax", "hips": "wax", "his_hand": "wax", "shin_l": "wax", "shin_r": "wax", "thigh_l": "wax", "thigh_r": "wax", "bodice": "lace", "cuff_l": "lace", "cuff_r": "lace", "skirt": "lace", "sleeve_l": "lace", "sleeve_r": "lace", "veil": "lace", "waist": "lace", "his_sleeve": "cloth", "ring": "brass", "spike": "claw" } },
+	"groom": { "texel": 0.0024, "big": 0.75, "pieces": { "arm_l": "wax", "arm_r": "wax", "belly": "wax", "chest": "wax", "fist_r": "wax", "foot_l": "wax", "foot_r": "wax", "forearm_r": "wax", "head": "wax", "hips": "wax", "shin_l": "wax", "shin_r": "wax", "stump": "wax", "thigh_l": "wax", "thigh_r": "wax", "tails": "cloth", "sleeve": "cloth", "clapper": "iron", "link": "iron" } },
+	"guests": { "texel": 0.0030, "big": 0.75, "pieces": { "a": "wax", "b": "wax", "c": "wax" } }
+}

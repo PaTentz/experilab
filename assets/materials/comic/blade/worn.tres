@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/blade/hide.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/blade/worn.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/base = Color(0.47, 0.39, 0.36, 1)
+shader_parameter/high = Color(0.66, 0.6, 0.53, 1)
+shader_parameter/low = Color(0.27, 0.2, 0.23, 1)
+shader_parameter/sheet = ExtResource("2")

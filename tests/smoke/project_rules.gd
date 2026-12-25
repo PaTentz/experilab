@@ -130,7 +130,7 @@ func _unknown_lookups(files: Array, texts: Dictionary, known: Dictionary) -> Arr
 # comments too. (A path that's wrong mostly fails quietly: an empty arena, an enemy without its Lab tab.)
 func _path_checks() -> void:
 	const MADE := ["res://build_info.json", "res://main_tuning.json", "res://lab_docs.json"]   # (made by the export: addons/build_stamp)
-	const PER_PC := ["res://lab", "res://.git", "res://lab/runs", "res://lab/startup"]
+	const PER_PC := ["res://lab", "res://.git", "res://.godot", "res://lab/runs", "res://lab/startup"]
 	const NOT_REAL := ["res://x.tscn", "res://scripts/x.gd", "res://planted.gd"]   # (made-up names some checks use)
 	var rx := RegEx.create_from_string("res://[A-Za-z0-9_./-]*[A-Za-z0-9_](?=(.{0,3}))")
 	var gone := {}
@@ -161,7 +161,7 @@ func _path_checks() -> void:
 # An exported game has everything it asks for: nothing in it names a file (or a class made in one) that export_presets.cfg leaves
 # out. The project itself runs without a word then: only the build is broken.
 func _export_leaves_out_checks() -> void:
-	const NOT_MISSED := ["res://tests/net/net_bots.gd", "res://tests/net/waves_bots.gd"]   # (LaunchOptions asks first whether they're there)
+	const NOT_MISSED := ["res://tests/net/net_bots.gd", "res://tests/net/waves_bots.gd", "res://tools/comic/writer/writer.gd"]   # (LaunchOptions and ComicWorld ask first whether they're there)
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	var filters := []
@@ -284,7 +284,7 @@ func _compile_checks() -> void:
 ## tests call is left over: it goes.
 const FOR_TESTS := ["row_count", "since_on", "since_off", "shown_key", "search_for", "lit_open", "tickets_taken", "start_now", "has_id", "disarm",
 	"unknown_hit", "unknown_weapon", "entry_titles", "current_text", "tab_of", "outline_active", "toon_count", "default_of", "can_afford", "get_ability",
-	"is_ready", "_view_visible", "_muffled", "sweet_spot"]
+	"is_ready", "_view_visible", "_muffled", "sweet_spot", "grows_at"]
 
 
 # Every function and const in scripts/ is named somewhere besides its own line: in a script, a scene, a resource or a dialogue.

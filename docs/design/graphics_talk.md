@@ -432,4 +432,5 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
 **So, for now:**
 - No further place, enemy or weapon gets the pixel look. What was next for it (the Pit's other enemies, VERTIGO, the other weapons, the rest) is off.
 - What has it stays as it is, with its switch, until the user says: the Blade's fight, and the Pit with Rawhide, the Headsman and the Family Reunion.
-- The comic look has its own talk, in the branch `claude/art-styles-2fdce3`; the comic enemies: `docs/comic_enemies.md`.
+- The comic look has its own talk: [art_styles_talk.md](art_styles_talk.md); the comic enemies: `docs/comic_enemies.md`.
+- **In the game since 2026-12-25** ("put it in the game"), on from the start. What has the pixel look shows it when the comic is off: Lab (F1) > World > Comic look > Comic Look.

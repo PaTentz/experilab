@@ -458,6 +458,11 @@ static func _takes_colour(m: MeshInstance3D) -> bool:
 	return _in_paint[mat.shader]
 
 
+## This shader has another text now (ComicWorld): can its paint take a colour? Asked again.
+static func other_paint(s: Shader) -> void:
+	_in_paint.erase(s)
+
+
 ## The colour in the paint of a drawn body now, alpha = how much (its rig hands it on to what isn't a mesh of the body).
 func painted() -> Color:
 	return _painted
