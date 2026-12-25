@@ -12,3 +12,4 @@ title = "THIRD PERSON"
 lab_label = "Third person (a small place to try it)"
 scene = "res://scenes/third_person/third_person_place.tscn"
 sky = ExtResource("2_sky")
+comic_screen = "res://assets/materials/comic/screen_halls.tres"

@@ -33,9 +33,9 @@ signal changed   ## it went on or off
 var lab_section := "Comic look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
 
-const SCREEN := "res://assets/materials/comic/screen.tres"
+const SCREEN := "res://assets/materials/comic/screen.tres"               ## how dark a place is, its shadows, the lines: a place with one of its own says so (ModeInfo.comic_screen)
 const SCREEN_ARENA := "res://assets/materials/comic/screen_arena.tres"   ## where the hall says itself what colour each spot is
-const SHADOWS := 0.18   ## how far you see into the shadows (not in a place that is dark on purpose: ModeInfo)
+const SCREEN_BARE := "res://assets/materials/comic/screen_bare.tres"     ## ...and his other hall, bare rock
 
 static var on := false      ## it's what you see now
 static var _the_one: ComicLook
@@ -130,10 +130,12 @@ func _put_screen() -> void:
 		_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_screen.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_screen)
-	var dark := _info != null and _info.comic_dark
-	_screen.material_override = BackgroundReader.here(SCREEN_ARENA if dark and drawn_arena else SCREEN) as ShaderMaterial
-	_say(&"town", 1.0 if world.city else 0.0)
-	_say(&"see_into", 0.0 if dark else SHADOWS)
+	var path := SCREEN
+	if _info != null and _info.comic_dark:
+		path = SCREEN_ARENA if drawn_arena else SCREEN_BARE
+	elif _info != null and _info.comic_screen != "":
+		path = _info.comic_screen
+	_screen.material_override = BackgroundReader.here(path) as ShaderMaterial
 
 
 func _say(what: StringName, v: Variant) -> void:

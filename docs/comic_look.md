@@ -38,7 +38,7 @@ Open its material and change the colours: the game shows it as soon as you save.
 | a body, a hand, a weapon | `assets/materials/comic/NAME/PIECE.tres` (its own model is `assets/models/NAME/PIECE.res`) |
 | walls and floors that are drawn | `assets/materials/comic/places/NAME.tres` (stands in for `assets/materials/NAME.tres`) |
 | slashes, sparks, the health that flies to you | `assets/materials/comic/effects/` |
-| the lines and shadows over the whole picture | `assets/materials/comic/screen.tres`, in the Blade's hall `screen_arena.tres` |
+| the lines and shadows over the whole picture, and how dark a place is | `assets/materials/comic/screen.tres`; places with one of their own: `screen_*.tres` |
 
 A piece is drawn when it has such a file. Delete the file, and it's in flat paint with a line round it, like everything nobody drew.
 
@@ -71,6 +71,20 @@ It gets flat paint, black shadows and a line round it by itself. To draw it too,
 
 A place says in its file in `resources/modes/` how the comic draws it: **Comic City** (as VERTIGO: a line round everything painted on a wall, colours stay colours in the shade) or
 **Comic Dark** (as the Blade's hall, with his two halls).
+
+**How dark a place is** (user, 2026-12-25: with the comic some places had become "more bright", then "Yes, darker"): as dark as it is with the comic off. The numbers are in the file
+of its last pass, open it in Godot:
+
+| File | Places |
+|---|---|
+| `screen.tres` | the Pit, and every place that says nothing: dark, warm shadows |
+| `screen_arena.tres`, `screen_bare.tres` | the Blade's two halls: nearly black and blue |
+| `screen_city.tres` | VERTIGO: dark streets, what shines stays as bright (**Town Low**: less = blacker streets) |
+| `screen_throat.tres` | the Throat: dark, keeps its orange |
+| `screen_halls.tres` | THE NEW ONES' hall, the endless hall, the third person place: as before |
+
+**Dark**: how much light it takes before a spot isn't in the shadow (more = more shadow). **See Into**: how much you see in the shadows. **Shade Hue**: their colour. **Lit Tones**: how light
+the stone is with little light, enough, a lot. Another place that needs its own: copy one of these files, and choose it as **Comic Screen** in the place's file in `resources/modes/`.
 
 **A new shader needs a comic version.** `tools/comic/writer` writes it out of the game's own, into `assets/shaders/comic/world/`. In the project that happens by itself when the
 game starts and the shader has changed. The `comicfiles` test says when one is old. If its text can't be changed by the rules in `writer.gd`, write the version by hand, without

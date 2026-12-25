@@ -92,7 +92,7 @@ func _switch_checks() -> void:
 	var bare := _last_pass().resource_path
 	_lab("drawn_arena", true)
 	await process_frame
-	_check("comic: the Blade's hall comes in two, by a switch", bare == ComicLook.SCREEN and _last_pass().resource_path == ComicLook.SCREEN_ARENA, [bare, _last_pass().resource_path])
+	_check("comic: the Blade's hall comes in two, by a switch", bare == ComicLook.SCREEN_BARE and _last_pass().resource_path == ComicLook.SCREEN_ARENA, [bare, _last_pass().resource_path])
 	_lab("comic_look", false)
 	for i in 4:
 		await process_frame
@@ -180,7 +180,7 @@ func _place_checks() -> void:
 		seen[mode] = _drawn(f).size()
 		var last := _last_pass()
 		var dark: bool = mode == BLADE
-		if last == null or last.resource_path != (ComicLook.SCREEN_ARENA if dark else ComicLook.SCREEN) or last.get_shader_parameter(&"town") != 0.0 or (last.get_shader_parameter(&"see_into") == 0.0) != dark:
+		if last == null or last.resource_path != (ComicLook.SCREEN_ARENA if dark else ComicLook.SCREEN) or _of_it(last, &"town") != 0.0 or (_of_it(last, &"see_into") == 0.0) != dark:
 			bad.append([DRAWN[mode], last])
 		if seen[mode] == 0:
 			bad.append([DRAWN[mode], "isn't drawn"])
@@ -200,9 +200,33 @@ func _place_checks() -> void:
 	_check("comic: off and on again in the same frame, it's there, once", _last_pass() != null and _comic().find_children("*", "MeshInstance3D", false, false).size() == 1 and _drawn(him).size() >= 15)
 	await _switch_mode(7, 12)
 	var town := _last_pass()
-	_check("comic: VERTIGO has it, with its own colours and soft edges of nothing", town != null and town.get_shader_parameter(&"town") == 1.0 and _comic().world.city and current_scene.find_child("Sun", true, false).shadow_blur == ComicWorld.SMOOTH)
+	_check("comic: VERTIGO has it, with its own colours and soft edges of nothing", town != null and _of_it(town, &"town") == 1.0 and _of_it(town, &"town_low") < 1.0 and _comic().world.city and current_scene.find_child("Sun", true, false).shadow_blur == ComicWorld.SMOOTH)
 	await _switch_mode(12, 12)
-	_check("comic: out of VERTIGO, its colours stay there", _last_pass().get_shader_parameter(&"town") == 0.0 and not _comic().world.city)
+	_check("comic: out of VERTIGO, its colours stay there", _of_it(_last_pass(), &"town") == 0.0 and not _comic().world.city)
+	_dark_checks()
+
+
+# How dark a place is, is in its own last pass (ModeInfo.comic_screen; none: the dark, warm one).
+func _dark_checks() -> void:
+	var bad := []
+	var own := {}
+	for info: ModeInfo in Modes.LIST:
+		if info.comic_screen == "":
+			continue
+		own[info.key] = info.comic_screen.get_file()
+		var m := load(info.comic_screen) as ShaderMaterial
+		if m == null or m.render_priority != -128 or m.shader != (load(ComicLook.SCREEN) as ShaderMaterial).shader:
+			bad.append([info.key, info.comic_screen])
+	var pit := load(ComicLook.SCREEN) as ShaderMaterial
+	var halls := load(MATERIALS + "screen_halls.tres") as ShaderMaterial
+	_check("comic: a place that is as dark as something else says which last pass it has", bad.is_empty() and own.get("vertigo") == "screen_city.tres" and own.get("endless") == "screen_halls.tres" and own.size() >= 5, [bad, own])
+	_check("comic: a place that says nothing is dark, with warm shadows", _of_it(pit, &"see_into") < _of_it(halls, &"see_into") * 0.5 and _of_it(pit, &"shade_hue").x > _of_it(pit, &"shade_hue").z, [_of_it(pit, &"see_into"), _of_it(pit, &"shade_hue")])
+
+
+# What a last pass has there: its own number, or the shader's (0 for the ones asked here; without a window the shader can't be asked).
+func _of_it(m: ShaderMaterial, what: StringName) -> Variant:
+	var v: Variant = m.get_shader_parameter(what)
+	return v if v != null else 0.0
 
 
 func _pixel_checks() -> void:

@@ -11,3 +11,4 @@ title = "THE THROAT"
 lab_label = "The Throat (first look)"
 scene = "res://scenes/levels/throat.tscn"
 sky = ExtResource("2")
+comic_screen = "res://assets/materials/comic/screen_throat.tres"

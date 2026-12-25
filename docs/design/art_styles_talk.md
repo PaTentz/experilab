@@ -451,6 +451,16 @@ Claude asked if the lasting blood and wounds should be drawn for the comic too. 
 **User (2026-12-25), asked whether Big Mouth should bleed purple:** "Yes, purple"
 - In: all its blood is purple, alive and dead (before, only the big drops of a dead one were).
 
+## Dark places (2026-12-25)
+**User:** "(also i have to mention that some places like the pit, the boss arena, and maybe some other, with the comic style have become more "bright". maybe its the colors. they need to darken? i dont know. maybe i am not describing it correctly)"
+
+Measured: they were right. The shadows had been filled with a pale blue (the Pit nearly twice as bright as without the comic, VERTIGO's black streets grey). Shown the Pit and the arena three ways. **User:** "Yes, darker"
+- In: the Pit (all its fights), the Blade's two halls, the Throat and VERTIGO's streets are as dark as without the comic. What shines, the hook rings and the mint edges are as bright as before, red and blood too. Where the numbers are: [comic_look.md](../comic_look.md#draw-something-again).
+- THE NEW ONES' hall and the endless hall weren't brighter: as they were.
+- Small checks where the pen's strokes crossed on the Pit's round pillars are gone.
+
+**User (2026-12-25), when Claude started on the old practice box's colours:** "come on dude, in these practice, stuff, that are old, you dont need to spend time i think..."
+
 ## Not known yet
 - Whether ink is comfortable to look at for a long fight: only playing it tells.
 - Sin City hasn't been looked at while moving, and only with the sword.

@@ -25,7 +25,8 @@ void fragment() {
 	vec3 n = normalize(way), w = pow(abs(n), vec3(8.0));
 	w /= w.x + w.y + w.z;
 	vec2 x_ = vec2(at.z, -at.y) / tile, y_ = at.xz / tile + 0.37, z_ = vec2(at.x, -at.y) / tile + 0.61;
-	vec4 s = texture(sheet, x_) * w.x + texture(sheet, y_) * w.y + texture(sheet, z_) * w.z;
+	vec4 sx = texture(sheet, x_), sy = texture(sheet, y_), sz = texture(sheet, z_), s = sx * w.x + sy * w.y + sz * w.z;
+	s.a = w.y > max(w.x, w.z) ? sy.a : (w.x > w.z ? sx.a : sz.a);   // (strokes go one way or the other: two ways over each other are checks)
 	float far = texture(sheet, x_ * 0.21).b * w.x + texture(sheet, y_ * 0.21).b * w.y + texture(sheet, z_ * 0.21).b * w.z;   // (so it isn't the same again every tile)
 	// lines
 	float k = clamp(fwidth(s.r) * 0.8, 0.004, 0.45), ink = smoothstep(0.5 - k, 0.5 + k, s.r);

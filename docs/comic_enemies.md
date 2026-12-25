@@ -40,7 +40,7 @@ Three things in the shared kit that came with all of them:
 ## The look
 
 - Solid black ink, flat paint in three tones, a thick line round everything, a brushed edge where light ends. **No printed dots, anywhere.** No soft shading, no noise that looks like a photo.
-- One strong colour of its own for each, seen from far off against the blue-grey hall. Never red: red is "only dodge". Raw flesh and blood are much darker than that red.
+- One strong colour of its own for each, seen from far off against dark stone. Never red: red is "only dodge". Raw flesh and blood are much darker than that red.
 - What shines by itself (eyes, a fire inside) is pale or orange, never red, and small.
 - It must read as one clear shape in black from 30 metres, moving. Few big forms first, then a few small ones (teeth, straps, buckles). Big areas stay calm.
 

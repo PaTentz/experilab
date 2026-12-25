@@ -11,3 +11,4 @@ title = "THE NEW ONES"
 lab_label = "THE NEW ONES (you choose who you fight)"
 scene = "res://scenes/enemies/arenas/pick_arena.tscn"
 sky = ExtResource("2_sky")
+comic_screen = "res://assets/materials/comic/screen_halls.tres"

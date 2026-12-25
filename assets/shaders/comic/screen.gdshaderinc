@@ -6,6 +6,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
 uniform vec3 ink : source_color = vec3(0.018, 0.015, 0.024);
 uniform vec4 hall_tones = vec4(0.13, 0.30, 0.55, 0.95);   // his hall, from no light to a lot
+uniform vec3 hall_tint = vec3(1.0);   // laid over all its stone
 uniform vec3 floor_hue : source_color = vec3(0.38, 0.36, 0.44);
 uniform vec3 wall_hue : source_color = vec3(0.26, 0.31, 0.40);
 #ifdef OWN_PAINT
@@ -15,8 +16,12 @@ uniform bool wall_there = false;   // (not in the hole he takes you down: its wa
 #endif
 uniform float dark = 0.30;    // below this much light it is solid black
 uniform bool burning = false;    // somebody burns red now, "only dodge" (comic_look.gd): what is that red keeps it, whatever light falls on it, and no line eats it
-uniform float town = 0.0;        // VERTIGO: a line round everything that is painted on a wall too, and its paint keeps its colour in the shadows (comic_look.gd)
-uniform float see_into = 0.0;    // ...or a flat dark colour, this strong: in every place but the Blade's, which is dark on purpose
+uniform float town = 0.0;        // VERTIGO: a line round everything that is painted on a wall too, and its paint keeps its colour in the shadows
+uniform float town_low = 1.0;    // ...and how light its dark stone is (the streets, the walls between the lights): less = blacker, what shines stands out more
+uniform vec3 shade_hue = vec3(0.62, 0.72, 1.18);   // ...and which colour
+uniform float shade_own = 0.25;    // ...and how much of the thing's own colour, under the light there, stays in it (0 to 1)
+uniform vec3 lit_tones = vec3(0.24, 0.55, 1.25);   // everywhere but the Blade's hall: little light, enough, a lot
+uniform float see_into = 0.0;    // ...or a flat dark colour, this strong: in every place but the Blade's, which is black there on purpose
 
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 
@@ -64,8 +69,8 @@ void fragment() {
 		hue = mix(vec3(1.0), hue, 1.15);
 		vec3 full = max(hue, 0.0) * own;
 		float some = 0.45 + 0.55 * smoothstep(dark * 0.22 - k * 0.4, dark * 0.22 + k * 0.4, e);   // (two depths of shadow: where a little light comes, and where none does)
-		vec3 cold = mix(vec3(0.62, 0.72, 1.18), hue, 0.25 * some) * own * see_into * some;
-		to = mix(ink + cold, full * mix(mix(0.24, 0.55, deep), 1.25, bright) * mix(1.0, 1.7, hot), lit);
+		vec3 cold = mix(shade_hue, hue, shade_own * some) * own * see_into * some;
+		to = mix(ink + cold, full * mix(mix(lit_tones.x, lit_tones.y, deep), lit_tones.z, bright) * mix(1.0, 1.7, hot), lit);
 		if (town > 0.5 && !hall && !drawn && !chain) {
 			vec3 paint = max(mix(vec3(1.0), c / max(l, 1e-4), 1.08), 0.0) * own;
 			vec3 shade = paint / vec3(0.76, 1.10, 1.06);   // (in the shade only the sky's green light falls on it: a yellow would come out green, a red black)
@@ -73,6 +78,7 @@ void fragment() {
 			to = mix(shade, paint * mix(0.70, 1.06, deep), lit);
 			to = mix(ink, to, smoothstep(0.015, 0.045, e));   // (what the pen drew)
 			glows = smoothstep(0.72, 0.86, e);
+			to *= mix(mix(town_low, 1.0, smoothstep(0.03, 0.16, own)), 1.0, glows);
 		}
 		if (drawn) {   // black is only what is drawn black: its shadow is a flat colour of its own
 			bool line = nr.a < 0.551 && !chain;
@@ -98,7 +104,7 @@ void fragment() {
 			float red = 0.32 * smoothstep(1.0 - kp, 1.0 + kp, p) + 0.38 * smoothstep(2.0 - kp, 2.0 + kp, p) + 0.30 * smoothstep(6.0 - kp, 6.0 + kp, p);
 			vec3 paint = mix(wall_hue, floor_hue, step(0.6, (INV_VIEW_MATRIX * vec4(nr.xyz * 2.0 - 1.0, 0.0)).y));
 #endif
-			paint = mix(paint / dot(paint, vec3(0.3, 0.6, 0.1)), vec3(2.1, 0.05, 0.10), red);
+			paint = mix(paint * hall_tint / dot(paint, vec3(0.3, 0.6, 0.1)), vec3(2.1, 0.05, 0.10), red);
 			float k0 = clamp(fwidth(e) * 0.7, 0.0008, 0.01);
 			full = paint * own * (0.10 + 0.40 * smoothstep(0.012 - k0, 0.012 + k0, e) + 0.50 * smoothstep(0.045 - k0, 0.045 + k0, e));   // (no light at all, as when he has drunk it: black)
 			to = ink + full * mix(mix(hall_tones.x, hall_tones.y, lit), mix(hall_tones.z, hall_tones.w, bright), deep * lit);
