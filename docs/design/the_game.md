@@ -175,4 +175,7 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Claude's pick (nothing agreed): 15 m.** The sword reaches 3, a dash carries her 9, the hall of Endless is 72 wide. So close fights feed her without a thought, and after a shot across the hall she has to go in. Out of range it lies there for 6 s as today: get within 15 m in time and it still comes.
 - It's a setting already: Lab > Health & style > Rip it out (health from enemies) > Pickup Distance, 4 today. Today the pieces only come when she isn't at full health, and only heal.
 - **To settle:** the style rank goes up with every kill, from any distance (one from far even pays extra). If the rank is how fed she is, a kill out of range would feed her all the same.
-**Asked by Claude:** 15 m?
+
+**User:** "10m for example"
+**In the plan for now: she absorbs within 10 m** (a starting number, theirs; Claude's 15 is out).
+**Asked by Claude:** does a kill further away than that still lift the style rank? Claude's pick: no, only when she absorbs it, hits from far still give their points. Otherwise the range would only count for health. Worst: killing with the gun from far lifts the rank more slowly, and the FROM FAR bonus (30 m) wouldn't fit kills any more.
