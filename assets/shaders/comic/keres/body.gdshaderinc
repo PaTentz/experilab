@@ -1,6 +1,6 @@
 // Keres's body, drawn as a comic (tools/bodies/keres). Her ink and paint are on one sheet: red = ink (over a half is black), green = the brush strokes light breaks up into,
 // blue = how light the paint is there, alpha = pale shell drawn on her dark skin (over a half: pale). COLOR.a says what a part is made of (see `low`).
-// The shader that takes this in says whose she is (SAYS_WHOSE).
+// The shader that takes this in says whose she is (SAYS_WHOSE), and whether she's drawn in front of the world.
 #include "res://assets/shaders/comic/keres/paint.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 low[8] : source_color;    // the paint in the dark places of: her dark skin, black armour, steel, small lights, mask, eyes, the skull under her hair, pale shell
@@ -10,13 +10,8 @@ uniform vec3 high[8] : source_color;   // where they catch the light: thin pale 
 uniform float glow[8];                 // how much each shines by itself
 uniform vec3 inside : source_color = vec3(0.25, 0.05, 0.03);         // the inside of her armour plates, seen from under them
 uniform vec3 inside_deep : source_color = vec3(0.07, 0.012, 0.02);   // ...and its dark places
-instance uniform float in_front : instance_index(4) = 1.0;   // below 1: her arms as you see them yourself, drawn in front of the world (WeaponModel.draw_in_front)
 uniform float sides = 0.0;             // your own arms, right before your eyes: how much lighter what looks up is painted, and darker what looks aside, so each finger has its own flat sides
 uniform float inside_glow = 0.35;      // how much that shines by itself
-
-void vertex() {
-	Z_CLIP_SCALE = in_front;
-}
 
 // Four flat paints, with edges as sharp as the screen can show. small = how many dots of the sheet one dot of the screen covers, over the first: thin lines fade evenly then, they never break up.
 vec3 painted(int i, float tone, float small) {

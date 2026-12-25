@@ -3,3 +3,8 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #define SAYS_WHOSE NORMAL = kind_said(KIND_YOU, st_true);
 #include "res://assets/shaders/comic/keres/body.gdshaderinc"
+instance uniform float in_front : instance_index(4) = 1.0;   // below 1: her arms as you see them yourself, drawn in front of the world (WeaponModel.draw_in_front)
+
+void vertex() {
+	Z_CLIP_SCALE = in_front;
+}

@@ -70,7 +70,7 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 
 ## Bigger hands, and moves for settings that are off now (2026-12-25, mine)
 
-- Her hands are 1.7 times as big as her arms ask for (tried 1, 1.5, 1.8 and 2.1: at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person. Only the hands grow, from the wrist.
+- Her hands are 1.5 times as big as her arms ask for (2026-12-26: "her hands should be a tad smaller"; 1.7 before; tried 1, 1.4, 1.5, 1.6, 1.8 and 2.1: at 1.4 they begin to look like anybody's, at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person. Only the hands grow, from the wrist.
 - What was missing for settings that are off or different now, turned on one by one and looked at. The hunter has none of these: he goes on as he was.
   - Instant Ground off, a slow Ground Decel: let go of the keys she turns side on, front boot dug in, the sword's tip dragging sparks behind her, till she stands. Before, she ran on the spot.
   - Turning right round with a slow Ground Accel: she whips round at once, slides on backwards low with a hand on the floor, and shoots off out of it.
@@ -152,6 +152,8 @@ The `secondalive` test holds all of this.
 - Nothing of her arms jumps from one picture to the next any more, whatever move follows whatever move: dying in the air or in a slide, guarding out of a run or a dash (the blade came round to the other side of her in one picture), throwing the hook again right after a miss (the hand went straight through her shoulder: the launcher's hand goes in an arc too now), letting go of the hook.
 - Measured at their settings, 180 pictures a second. In a run the blade moves 10 degrees (48 before), the sword's upper arm 22 (44 before). All 346 changes from one move to another: 324 jumps of more than 18 degrees between two pictures before, 145 now, most of them the first moment of a cut, which is meant to snap.
 - An elbow thrown out over its hand, over 30 moves: up to 80% of a move before, now none in most. An arm folded right up: 32% before (cuts), now 5% at most.
+
+2026-12-26, 01:15, with the old arms still in their game and test windows of both on their screen: "still her moves espcedially the fucking arms. i dont know what the fucking problem is and why it is so hard.  feel kinda unnatural. they dont feel how arms would work..... i dont know how to describe it....", "if you need to reword anything its ok. i dont know what would be best", and then "oh ok then. so maybe indeed i saw something else". So it's open until they have played with the new ones. What isn't like a real arm yet, by the code: her shoulders are fixed to her chest (`_shoulder` in `whole_body.gd`: no collarbone, a real one rises and goes along with the arm), and her hand goes first and the arm follows it, where a real arm starts at the shoulder.
 
 The `secondarms` test holds all of it, at 180 pictures a second too (8 of its 13 checks fail on the arms from before).
 
