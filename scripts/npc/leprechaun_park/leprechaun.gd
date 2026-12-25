@@ -449,7 +449,7 @@ func interact_prompt() -> String:
 
 
 func interact(_by: Node = null) -> void:
-	if talking or Talk.busy() or state in [POPPED, GRAB]:
+	if talking or Talk.busy() or park.catching or state in [POPPED, GRAB]:
 		return
 	park.talk_to(self)
 

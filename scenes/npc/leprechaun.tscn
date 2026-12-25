@@ -23,4 +23,5 @@ script = ExtResource("2_look")
 [node name="Bark" parent="." unique_id=529154658 instance=ExtResource("3_bubble")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 visible = false
-edge = Color(0.05, 0.25, 0.1, 1)
+paper = Color(0.9, 0.97, 0.8, 1)
+strip = Color(0.42, 0.8, 0.36, 1)

@@ -7,9 +7,10 @@ extends Marker3D
 const GROUP := &"speech_bubbles"
 const UP_CLOSE := &"read_up_close"   ## the group of every name in the world you can only read from near: in third person the camera is further off than you are (ThirdPerson)
 
-@export var words := Color.WHITE                   ## the colour of their words, and of the line round the bubble
-@export var edge := Color(0.2, 0.05, 0.3)          ## the colour behind the words (it's made darker)
+@export var paper := Color(1.0, 0.93, 0.8)         ## the colour of their bubble: pale, the words on it are black
+@export var strip := Color(1.0, 0.78, 0.22)        ## the colour of the strip with their name on it
 @export_range(1.0, 60.0, 0.5) var read_from := 5.0 ## you see what they say when you're within this many metres (it shows through walls). The Consultant has his own: Text Range
+@export_range(0.0, 3.0, 0.05) var face := 0.45     ## their face is this far down from here, to the chin, in metres: no words go over it
 
 var text := ""         ## what they say now
 var who := ""          ## the name over it ("" = none: you see who it is)

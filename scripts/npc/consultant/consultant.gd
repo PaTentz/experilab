@@ -128,6 +128,7 @@ var _act_y := 0.0
 @onready var _tag: Label3D = %Tag
 @onready var _zzz: Label3D = %Zzz
 @onready var _bark: SpeechBubble = %Bark
+@onready var _words_at := _bark.position.y   ## how high his words are, as set in his scene
 @onready var _hitbox: CollisionShape3D = %Hitbox
 
 
@@ -163,7 +164,8 @@ func _tune() -> void:
 # ---------------------------------------------------------------- interactable (E)
 
 func interact_point() -> Vector3:
-	return _head.global_position
+	var up := _head.global_position - _body.global_position
+	return _body.global_position + Vector3(up.x, up.y * SIZE / _body.scale.y, up.z)   # (without his breathing: _breathe)
 
 
 func interact_prompt() -> String:
@@ -514,6 +516,13 @@ func show_line(text: String, time: float) -> void:
 
 # ---------------------------------------------------------------- look
 
+## Breathing (puffing up). His words and the E on him stay where they are: they'd go up and down with it.
+func _breathe(t: float) -> void:
+	var puff := 1.0 + sin(t * 1.6) * 0.015
+	_body.scale = Vector3(SIZE, SIZE * puff, SIZE)
+	_bark.position.y = _words_at / puff
+
+
 func _animate(delta: float) -> void:
 	# Ducks behind the desk while flinching; otherwise stands tall and puffs up a little.
 	# What he's up to (ConsultantIdle) adds its pose on top: arms, head, how high he is, a prop.
@@ -525,14 +534,14 @@ func _animate(delta: float) -> void:
 	_body.position.y = _duck + _hop + _act_y
 	_hitbox.position.y = _body.position.y + 1.05 * SIZE   # his body moves with him (ducked: only the head shows)
 	var t := Time.get_ticks_msec() * 0.001
-	_body.scale = Vector3(SIZE, SIZE * (1.0 + (0.0 if duck > 0.0 else sin(t * 1.6) * 0.015)), SIZE)   # breathing (puffing up)
+	_breathe(0.0 if duck > 0.0 else t)
 	for i in _muscles.size():
 		var to: Vector3 = p.arms[i]
 		_muscles[i].rotation = _muscles[i].rotation.lerp(to, 1.0 - exp(-16.0 * delta))
 	_head.rotation.x = lerpf(_head.rotation.x, float(p.head_x), k)
 	_mirror.visible = p.prop == "mirror"
 	_banana.visible = p.prop == "banana"
-	_tag.visible = not (talking or _bark.saying())   # (his title is in the bubble then)
+	_tag.visible = not (Talk.is_open and Talk.bubble == _bark) and Talk.passing.box_of(_bark) == null   # (his title is on the bubble you see then)
 	_zzz.visible = bool(p.zzz)
 	if _zzz.visible:   # z, z Z, z Z z... drifting up
 		_zzz.text = ["z", "z Z", "z Z z"][int(t * 1.5) % 3]

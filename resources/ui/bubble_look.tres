@@ -1,6 +1,10 @@
 [gd_resource type="Resource" script_class="BubbleLook" format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/speech/bubble_look.gd" id="1_look"]
+[ext_resource type="FontFile" path="res://assets/fonts/comic.ttf" id="1_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/comic_loud.ttf" id="2_loud"]
+[ext_resource type="Script" path="res://scripts/ui/speech/bubble_look.gd" id="3_look"]
 
 [resource]
-script = ExtResource("1_look")
+script = ExtResource("3_look")
+font = ExtResource("1_font")
+loud = ExtResource("2_loud")

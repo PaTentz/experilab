@@ -176,13 +176,12 @@ func _park_checks() -> void:
 	var ans: Array = await _talk_to_answers(talk)
 	_check("park: E on one = a talk (the game runs on), two answers, worded in full", talk.is_open and not paused and talk.bubble == lep.line_label() and ans.size() == 2 \
 		and not ans.any(func(a: String) -> bool: return a.contains("{{") or a.strip_edges() == ""), ans)
-	# The talk box is its scene; each answer is the answer scene, the picked one on the gold-edged backing.
+	# The talk box is its scene; each answer is the answer scene, and only the picked one is lit up.
 	var rows: Array = talk._answers.get_children()
 	var box_ok: bool = talk._root.scene_file_path == "res://scenes/ui/talk.tscn" and rows.size() == 2 \
 		and rows.all(func(r) -> bool: return r.scene_file_path == "res://scenes/ui/talk_answer.tscn") \
-		and rows[0].get_theme_stylebox("panel").border_color == Color(UiStyle.GOLD, 0.85) and rows[1].get_theme_stylebox("panel") == talk.QUIET
-	_check("talk: the box is its scene, answers are the answer scene, the picked one gold-edged", box_ok,
-		[talk._root.scene_file_path, rows.size(), rows[0].get_theme_stylebox("panel").border_color if rows.size() > 0 else null])
+		and rows[0].picked and not rows[1].picked and rows[0].text == ans[0] and rows[1].number == 2
+	_check("talk: the box is its scene, answers are the answer scene, only the picked one lit up", box_ok, [talk._root.scene_file_path, rows.size(), rows[0].picked, rows[1].picked])
 	# A line of its own (someone else got popped, a neighbour's chat) doesn't come up over the talk.
 	for l in [leps[1], lep]:
 		park.bark(l, "b_hit_other", true)
@@ -244,12 +243,23 @@ func _park_checks() -> void:
 	var splats0: int = park.splatters.splats.size()
 	var count0: int = park.caught_count
 	var on := 0
+	var talk_then = root.get_node("Talk")   # (caught in the middle of a talk: that's over, and no new one while it's green)
+	var chatty = leps.filter(func(l) -> bool: return l.state != "popped")[-1]
+	chatty.interact(player)
+	await _frames(3)
+	var chatted: bool = talk_then.is_open and talk_then.bubble == chatty._bark
 	for l in leps:
-		if l.state != "popped" and on < 3:
+		if l.state != "popped" and l != chatty and on < 3:
 			park.try_grab(l)
 			on += 1
 	await _frames(3)
 	var greened: bool = park.catching and player.held_mult == 0.0
+	var cut: bool = not talk_then.is_open
+	chatty.interact(player)
+	park.net_talk(chatty, chatty.mind.to_dict(), 0)
+	await _frames(2)
+	_check("park: caught in the middle of a talk, it's over, and E starts no other one under the green", chatted and greened and cut and not talk_then.is_open and not chatty.talking, [chatted, greened, cut, talk_then.is_open])
+	talk_then.stop(true)
 	for i in 200:
 		await physics_frame
 		if not park.catching:
@@ -802,7 +812,7 @@ func _consultant_checks() -> void:
 	c.interact(player)
 	await _talk_to_answers(talk)
 	var runs: bool = talk.is_open and not paused and talk.choosing() and talk.bubble == c._bark
-	var head: bool = talk.over_head() and talk._box.words_color == c._bark.words and talk._box.who == c.mind.title()
+	var head: bool = talk.over_head() and talk._box.paper == c._bark.paper and talk._box.strip == c._bark.strip and talk._box.who == c.mind.title()
 	var at0: Vector3 = player.global_position
 	Input.action_press("move_left")
 	await _frames(15)

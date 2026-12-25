@@ -7,6 +7,8 @@ What they look like is in `scenes/ui/` (layout) and `resources/ui/` (themes, col
   `hud/hud_widget.gd`. What a weapon shows, its own code draws.
 - **In a fight**: `scenes/ui/fight_ui.tscn` with `fight_ui.gd`: the boss bars, the small bars (`small_bars.gd`) and the screen it ends with (`fight_end.gd`). The ring
   round the crosshair that shows what you can't see is `hud/threat_ring.gd`, the same for every enemy.
+- **Talking, and the E**: the comic look of the bubbles, your answers and the E is in `speech/`, one file for all of it: `resources/ui/bubble_look.tres`. Where it all goes:
+  [scripts/npc/README.md](../npc/README.md).
 - **What covers what**: `ui_layers.gd`, one list for every screen.
 - **Menus**: `main_menu.gd`, and the pages of the pause menu. The pause menu itself is the autoload `Pause`.
 - **Who has the mouse, and is the game paused**: `screens.gd`, and only that. Every full-screen menu calls `Screens.settle()` as it opens and closes.

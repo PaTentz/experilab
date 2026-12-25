@@ -2,10 +2,11 @@
 
 [ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_psigv"]
 [ext_resource type="PackedScene" path="res://scenes/ui/bubble.tscn" id="2_bubble"]
-[ext_resource type="StyleBox" uid="uid://cha0mo8emtg74" path="res://resources/ui/talk_answer_quiet.tres" id="3_quiet"]
+[ext_resource type="Script" path="res://scripts/ui/speech/key_row.gd" id="3_hints"]
+[ext_resource type="Resource" path="res://resources/ui/bubble_look.tres" id="4_look"]
 
 [node name="Talk" type="Control" unique_id=992491376]
-editor_description = "Talking to someone, run by scripts/autoload/talk.gd: Line is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each). The words here are an example, and the game puts each part in its place.
+editor_description = "Talking to someone, run by scripts/autoload/talk.gd: Line is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each), Hints the keys. The words here are an example, and the game puts each part in its place. How all of it looks: resources/ui/bubble_look.tres.
 In the Lab (F1): World > People talking"
 layout_mode = 3
 anchors_preset = 15
@@ -30,16 +31,15 @@ layout_mode = 0
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="AnswerHint" type="Label" parent="." unique_id=1356882958]
+[node name="Hints" type="Control" parent="." unique_id=1356882958]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 500.0
 offset_top = 420.0
 offset_right = 680.0
-offset_bottom = 440.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.7)
-theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = ExtResource("3_quiet")
-text = "e  say it      esc  leave"
+offset_bottom = 442.0
+mouse_filter = 2
+script = ExtResource("3_hints")
+look = ExtResource("4_look")
+keys = PackedStringArray("e", "esc")
+does = PackedStringArray("say it", "leave")
