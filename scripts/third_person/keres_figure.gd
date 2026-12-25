@@ -42,8 +42,62 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 	_hangs = what == &"held" and i == 0 and not _two_hands() or what == &"idle" or what == &"launcher"
 	super(i, grip, pose, turns, _elbow_way(i, grip.origin) if _hangs else way, what, delta)
 	_hangs = false
+	for b: int in [4 + i * 2, 5 + i * 2]:
+		_no_flip(b, _chest.basis, delta)
 	var hand := _shown_hand(i, pose)
 	hand.basis = hand.basis.orthonormalized().scaled_local(Vector3.ONE * hand_size)
+
+
+func _legs() -> void:
+	super()
+	for b: int in [8, 9, 12, 13]:
+		_no_flip(b, _pelvis.basis, _delta)
+
+
+## No part of an arm or a leg turns over in one picture: round its own length it goes as fast as a joint does. (Stretched out or folded right up, which way it
+## bends says next to nothing, and it could be the other way round a picture later.)
+func _no_flip(b: int, base: Basis, delta: float) -> void:
+	var at := Basis(bones.get_bone_pose_rotation(b))
+	var line := at.y
+	if not _rounds.has(b):
+		_rounds[b] = Joint.new()
+	var z := (_rounds[b] as Joint).go_at_most(base, line, at.z, _turns_at() * delta, _fresh)
+	if z != Vector3.ZERO:
+		bones.set_bone_pose_rotation(b, Basis(line.cross(z), line, z).get_rotation_quaternion())
+
+const JOINTS_TURN := Vector2(28.0, 60.0)   ## radians a second a part of her goes round at most, and in a blow
+var _rounds := {}      ## bone -> the way it faces round its own length
+var _on_handle := Joint.new()
+var _free := [Quaternion.IDENTITY, Quaternion.IDENTITY]   ## how each hand is turned, seen from her chest
+
+
+func _turns_at() -> float:
+	return JOINTS_TURN.y if _s.act_t < _s.act_length or _doing.blade != null else JOINTS_TURN.x
+
+
+## Her hands too: round a handle one goes round it, a free one turns the short way it had begun. And her left one goes round her shoulder, never through it.
+func _settled(i: int, at: Transform3D, what: StringName, delta: float) -> Transform3D:
+	var most := _turns_at() * delta
+	if i == 0 and what in [&"held", &"guard"]:
+		var x := at.basis.x.normalized()
+		var y := _on_handle.go_at_most(_chest.basis, x, at.basis.y, most, _fresh)
+		at.basis = Basis(x, y, x.cross(y))
+		_free[i] = (_chest_in.basis * at.basis).get_rotation_quaternion()
+		return at
+	var to := (_chest_in.basis * at.basis).get_rotation_quaternion()
+	var from: Quaternion = _free[i]
+	var off := from.angle_to(to)
+	if off > most and not _fresh:
+		to = from.slerp(to, most / off)
+		at.basis = _chest.basis * Basis(to)
+	_free[i] = to
+	if i == 0:
+		_on_handle.go_at_most(_chest.basis, at.basis.x.normalized(), at.basis.y, TAU, true)
+	elif what != &"held" and what != &"punch":
+		var out := at.origin - _shoulder(1)
+		var folds := maxf(ARM_FOLDED - out.length(), 0.0) / ARM_FOLDED
+		at.origin += _chest.basis * Vector3(-1.0, -0.6, 0.0).normalized() * ARM_FOLDED * folds * folds * (3.0 - 2.0 * folds)
+	return at
 
 
 ## With bigger hands she holds things that much further from her shoulders, where her arms hang or reach out: her elbows stay as they are.
@@ -759,7 +813,19 @@ func _blade() -> Transform3D:
 		var k := smoothstep(0.2, 1.05, _plays)
 		out.basis = Basis(_chest.basis * Vector3(1.0, 0.0, 0.12).normalized(), -TAU * k) * out.basis
 		_blade_at = out
+	# On its way from one place to another it turns at a sword's speed. (Half a turn away, the short way there can be the other one a picture later.)
+	var cuts := _doing.blade != null or _s.act == "swing" and _s.swing != null and _s.act_t < _s.swing.cuts_till() + STOPS.x
+	var to := (_chest_in.basis * out.basis).get_rotation_quaternion()
+	var off := _blade_was.angle_to(to)
+	if off > BLADE_TURNS * _delta and not (_fresh or cuts or _spin.turning()):
+		to = _blade_was.slerp(to, BLADE_TURNS * _delta / off)
+		out.basis = _chest.basis * Basis(to)
+		_blade_at = out
+	_blade_was = to
 	return out
+
+const BLADE_TURNS := 60.0   ## radians a second, when it isn't cutting or going round into the guard
+var _blade_was := Quaternion.IDENTITY   ## how it was turned, seen from her chest
 
 
 # ---------------------------------------------------------------- her cuts: into it, past it, and round into the next one

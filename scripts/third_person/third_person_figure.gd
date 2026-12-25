@@ -1031,13 +1031,31 @@ class Joint:
 	var out := Vector3.FORWARD   ## ...and out of it (both seen from `base`: his hips, his chest)
 	var speed := 0.0             ## how fast it goes round (radians a second)
 
-	func go(base: Basis, line: Vector3, to: Vector3, quick: float, delta: float, at_once: bool) -> Vector3:
-		var best := to - line * to.dot(line)
+	## Where it was, the line gone to where that is now.
+	func _had(base: Basis, line: Vector3) -> Vector3:
 		var had := base * out
 		var was := base * along
 		if was.dot(line) > -0.999:
 			had = Quaternion(was, line) * had
-		had = (had - line * had.dot(line)).normalized()
+		return (had - line * had.dot(line)).normalized()
+
+
+	## Right there, unless that is further round than `most` (radians): so far, then.
+	func go_at_most(base: Basis, line: Vector3, to: Vector3, most: float, at_once: bool) -> Vector3:
+		var best := to - line * to.dot(line)
+		var had := _had(base, line)
+		if best.length() > 0.001:
+			best = best.normalized()
+			var off := had.signed_angle_to(best, line)
+			had = best if at_once or had == Vector3.ZERO or absf(off) <= most else had.rotated(line, signf(off) * most)
+		along = base.inverse() * line
+		out = base.inverse() * had
+		return had
+
+
+	func go(base: Basis, line: Vector3, to: Vector3, quick: float, delta: float, at_once: bool) -> Vector3:
+		var best := to - line * to.dot(line)
+		var had := _had(base, line)
 		if best.length() > 0.001 and (at_once or had == Vector3.ZERO):
 			had = best.normalized()
 		elif best.length() > 0.001:
