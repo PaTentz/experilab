@@ -426,3 +426,10 @@ Then: "yet"
 **Trouble left for later:** right mouse is the sword's guard today; where the parry goes is open anyway.
 
 **Asked by Claude:** is weaponless only how you start, or something you can always choose?
+
+**User (2026-12-25), on weaponless as something you can always choose:** "maybe yeah, why not? i dont know :/"
+**A maybe, leaning yes.** Nothing has to be decided for it: choosing it is only putting your weapon away.
+**What speaks for it since today (theirs):** the main character is Keres, "awesome powerful", her hands made bigger on purpose, "more cartoony", and her left hand holds nothing. She's made for fists.
+
+**Claude's offer (not a yes yet): try it instead of thinking about it.** The smallest version: weapon away, left mouse is the left fist, right mouse the right one, hold to grab a normal enemy, let go to throw it at the others. Nothing else, in its own copy of the project, so their game stays as it is.
+**Asked by Claude:** should I make that small try?
