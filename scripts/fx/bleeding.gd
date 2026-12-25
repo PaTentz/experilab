@@ -9,7 +9,7 @@ const HALF := Vector2(0.28, 0.44)   ## metres: half a cut as long as a normal hi
 var sword := 0.0                      ## how bloody your sword is, 0..1
 var hands := {"l": 0.0, "r": 0.0}     ## ... and each of your hands
 var you := 0.0                        ## ... and the rest of you
-var whose := {}                       ## the colour of it on each ("sword", "l", "r", "you"), as light: of whoever it came out of, mixed
+var colors := {}                       ## the colour of it on each ("sword", "l", "r", "you"), as light: of whoever it came out of, mixed
 var _on := false
 var _dice := RandomNumberGenerator.new()
 
@@ -44,7 +44,7 @@ func _wash() -> void:
 	sword = 0.0
 	hands = {"l": 0.0, "r": 0.0}
 	you = 0.0
-	whose.clear()
+	colors.clear()
 	_show_yours()
 
 
@@ -95,7 +95,7 @@ func _on_yours(look: WoundLook, what: String, much: float) -> void:
 		return
 	var had: float = sword if what == "sword" else you if what == "you" else hands[what]
 	var is_ := look.color.srgb_to_linear()
-	whose[what] = (whose[what] as Color).lerp(is_, much / (had + much)) if whose.has(what) else is_
+	colors[what] = (colors[what] as Color).lerp(is_, much / (had + much)) if colors.has(what) else is_
 	had = minf(had + much, 1.0)
 	match what:
 		"sword": sword = had

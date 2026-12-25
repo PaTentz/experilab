@@ -159,7 +159,7 @@ func _paint_of(m: MeshInstance3D) -> ShaderMaterial:
 
 # One more on this piece. All given in the world; `back` takes it into the piece's own space.
 func _mark(f: Fighter, g: GeometryInstance3D, back: Transform3D, mid: Vector3, half: Vector3, into: Vector3, wide: float, kind: float, dry := false) -> void:
-	var r := _row_for(f, g)
+	var r := _row_for(g)
 	_told(r, f.def.wounds)
 	var big := back.basis.x.length()   # (it can be drawn bigger than it was made)
 	mid = back * mid
@@ -193,7 +193,7 @@ func _mark(f: Fighter, g: GeometryInstance3D, back: Transform3D, mid: Vector3, h
 		_tell(w.get_ref() as GeometryInstance3D, Vector2(r.at, r.many))
 
 
-func _row_for(f: Fighter, g: GeometryInstance3D) -> Row:
+func _row_for(g: GeometryInstance3D) -> Row:
 	var id := g.get_instance_id()
 	var paint := _paint_of(g as MeshInstance3D)
 	if not _paints.has(paint):
@@ -298,5 +298,5 @@ func show_on(key: String, m: ShaderMaterial) -> void:
 	var much: float = sword if on == "sword" else hands[side] if side != "" else you
 	m.set_shader_parameter(&"st_spread", (ON_BLADE if key.ends_with("/blade") else ON_HILT) if on == "sword" else ON_HAND if side != "" else ON_BODY)
 	m.set_shader_parameter(&"st_bloody", much if _on else 0.0)
-	var is_: Color = whose.get("sword" if on == "sword" else side if side != "" else "you", Color.BLACK)
+	var is_: Color = colors.get("sword" if on == "sword" else side if side != "" else "you", Color.BLACK)
 	m.set_shader_parameter(&"st_whose", Vector3(is_.r, is_.g, is_.b))
