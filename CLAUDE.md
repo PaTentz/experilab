@@ -60,6 +60,7 @@ The hunter ("lets put the hunter in the freezer, i wont be playing him for the t
 - Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
 - Write `PackedStringArray()` for empty exported lists, never `[]`.
 - The Godot editor stays plain: no folder colours or icons of our own (2026-12-23).
+- **Sessions that work at the same time** (2026-12-26): side by side, "but smartly": who starts Godot takes a turn, so nobody spoils a measurement or a whole test run (the how-tos in the memory folder say where). **A tired session changes to a fresh one by itself**, without asking: about 10 memory summaries, or it forgets what they said. It commits on its branch, writes down all the next one needs, starts it and gives them the link.
 - Commit when a change is tested. **Push and export builds only when they ask.** The two go together: every push also gets a new exe and zip in `F:\GODOT\FULL GAMES`, built from what was pushed (2026-12-20). Stop only programs I started.
 
 ## Where things are written
