@@ -602,3 +602,24 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 **User (2026-12-25/26), on the two kinds of upgrades and the three hands:** "are you sure about these?" Then: "i just hadnt completely understood your approach"
 **So no verdict on the hands yet.** Claude said: sure only that a hand's upgrade should change whatever it holds; the three hands, blades as knuckles (against their "her hands dont need to be blades") and growing by use (it pushes you to one weapon, they want to try many) are not. Upgrades for her hands wait until two weapons at once can be played.
 **Order so far:** her bare hands, two weapons at once, the cut bullet, then upgrades.
+
+## 2026-12-26: does the whole concept make sense?
+
+**User:** "does ALL This concept about weapons that we've been talking all these hours make sense? or do you have better approaches? :D"
+Five fresh readers looked at it (a player, a builder, somebody with another way, somebody who only takes away, a judge). On paper: nobody played it.
+
+**The answer: yes. Its heart: one hand makes something, the other hand hits it** (their cut bullet). It gives many synergies without a pair made by hand, and your own fingers do it. No better base found.
+
+**What Claude would change (nothing agreed):**
+- **The halves fly where you look when you cut.** Shoot one, turn, cut: two others drop. Without it, left, right, left, right on the same one is always best.
+- **One kind of upgrade: it makes a weapon's one thing crazier.** The sword splits into three; the halves can be split again. That's the "many upgrades", and where the game breaks. It takes the place of the two kinds (new shapes, and her hands).
+- **Later, not now:** changing shapes with Q / E (two hands, two shapes each: too much to remember at this speed before the base is fun) and upgrades for her hands. B stays, it's theirs.
+- **In Endless** two weapons come up instead of four, and you take one with whichever hand: fits "any weapon in any hand".
+
+**First thing to build, before bare hands (asked):** sword and cannon at once, the guard on F and the side buttons, the cut bullet. First person only. It's the test of the whole idea: alive if after five minutes they go on doing it by themselves and turn to send the halves into somebody else; dead if they're back to only the sword. Only the right arm has cuts today, so the sword would be right and the cannon left at first.
+**What nobody knows before playing:** whether you see what hangs in the air at this speed, whether two hands and a guard are fun or too much, whether it's worth it against a boss.
+
+**From the builder (looked up):** "one weapon in your hands" is asked about in 72 places in 28 files; the guard lives inside the sword and has to move out; from behind it's the dearest part (poses are made for one weapon on the right). Everything that hangs in the air should be one kind of thing (a `Shot`), or each new weapon has to be taught every other kind. Health of enemies and bosses was tuned for one weapon.
+**Another way that lost, but has something:** weapons you don't hold that go off when you dash, guard, kill (50 upgrades from 15 things). The game would play itself. Worth keeping from it: your moves could count as a hand (dash through your own bullet).
+**For when the parry is talked about again, not before:** a perfect guard could leave his blow in the air for your other hand.
+**Asked by Claude:** the cut bullet first, before the bare hands?
