@@ -83,6 +83,9 @@ func _ready() -> void:
 	feet_go_on = true
 	drags_below = 0.30
 	stays_on = true
+	shoulders_swing = 0.34
+	sword_swings = Vector3(0.30, 0.10, 0.05)
+	guard_sways = 1.0
 	swims_free = true
 	follows = HER_FOLLOWS
 	for hand in hands:
@@ -214,6 +217,7 @@ func _whole(delta: float) -> void:
 	var blade := d.act == "swing" and d.swing != null and d.act_t < d.swing.cuts_till()   # (nearly none while it cuts: it stays on its line)
 	var much := liveliness * (1.0 - _guard) * (0.15 if _carry.aims else 1.0) * (0.3 if blade else 1.0) * (0.0 if d.dead or d.lying else 1.0)
 	_much = much if _fresh else _near(_much, much, 90.0 if blade else 30.0, delta)
+	arm_out = (BodyArm.UPPER + BodyArm.FORE) * 0.94 + TO_GRIP * hand_size   # (all but straight)
 	stretch = Vector2(MOST * tanh(_tall.x * _much / MOST), MOST * tanh(_long.x * _much / MOST))
 	_unstretched = Transform3D.IDENTITY
 	if absf(stretch.x) + absf(stretch.y) < 0.0005:
@@ -270,6 +274,7 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 	var spun := clampf(_going[BodyPose.CHEST].y + d.turning, -14.0, 14.0) if _going.size() == BodyPose.PARTS else 0.0
 	_want[BodyPose.LEFT_AT] += Vector3(0.0, 0.004 * absf(spun), -0.010 * spun) * lively
 	_goes_where(going, flat)
+	_takes_it(flat.length())
 	if d.sliding and _air > 0.08:   # (slid off an edge: her legs find nothing under them)
 		var slides := _want
 		_in_the_air(going, flat)
@@ -498,6 +503,42 @@ func struck(from: Vector3, hard: float) -> void:
 	if _hit_from != Vector3.ZERO:
 		_hit = 0.0
 		_hit_hard = clampf(hard, 0.0, 1.0)
+		_hit_side = signf(from.x) if absf(from.x) > 0.35 * from.length() else -_hit_side
+	if _now.size() == BodyPose.PARTS and not _fresh and not _busy_hands():
+		_shove(BodyPose.LEFT_AT, Vector3(-0.30, 0.40, 0.16) * hard, 0.34)
+		_shove(BodyPose.SWORD_AT, Vector3(0.24, 0.34, 0.14) * hard, 0.30)
+
+
+## Her hands do something a hit doesn't break off: a cut, a punch, the guard, a gun that stays on what she aims at.
+func _busy_hands() -> bool:
+	return _doing == null or _doing.guard or _doing.broken > 0.0 or _doing.act_t < _doing.act_length or _model != null and _carry.aims
+
+
+const TAKES := Vector2(0.13, 0.42)   ## seconds a hit has all of her, and till she's herself again
+
+## A hit goes through all of her, whatever she's doing: she's thrown away from where it came from, one shoulder first, her head back, her arms flung open. On the
+## floor her knees give and her feet run on under her; off it the whole of her tips over. (How fast she goes doesn't change.)
+func _takes_it(speed: float) -> void:
+	var d := _doing
+	if _hit > TAKES.y or d.guard or d.broken > 0.0 or d.mantle:
+		return
+	var k := _hit_hard * (1.0 - smoothstep(TAKES.x, TAKES.y, _hit))
+	var away := global_basis.orthonormalized().inverse() * -_hit_from
+	var free := d.on_floor or d.sliding
+	if free:
+		_want[BodyPose.HIPS_AT] += Vector3(0.08 * away.x, -0.11 if not d.sliding else 0.0, 0.10 * away.z) * k
+		_want[BodyPose.HIPS] += Vector3(0.28 * away.z, 0.20 * _hit_side, -0.24 * away.x) * k
+	elif not flipping():
+		_want[BodyPose.TILT] += Vector3(away.z, 0.0, -away.x) * 0.42 * k
+	_want[BodyPose.CHEST] += Vector3(0.72 * away.z, -0.62 * _hit_side, -0.52 * away.x) * k
+	_want[BodyPose.HEAD] += Vector3(0.34 * away.z, 0.30 * _hit_side, -0.30 * away.x) * k
+	if not _busy_hands():
+		_want = BodyPose.mix_some(_want, _pose[&"guard_broken"], 0.85 * k, ARMS)
+	if speed > 0.6 and free:
+		_drives = maxf(_drives, 0.5 * k)
+	_want_quick = lerpf(_want_quick, 2.2, k)
+
+var _hit_side := 1.0        ## which shoulder it takes (1 = her right one): straight from ahead or behind, one after the other
 
 
 ## It folds her over it and carries her off backwards, arms and legs last; with one of your keys down she's herself again in a blink.
@@ -743,6 +784,16 @@ func cut_starts() -> void:
 	var after := slash((s.step + 1) % maxi(_path.st.combo_hits, 1)) if s.move == "" else slash(0)
 	_next = _path.plane(after).side
 	_whirl_due = spins and (s.is_big() or _path.st.combo_hits <= 1) and not _s.sliding
+	var side := _path.plane(s).side
+	if spins and not _whirl_due and not _from_dash and _off_her_feet() and absf(side.x) > 0.5 and absf(_path.angle(s, 1.0)) > ALL_ROUND:
+		flip(Vector3.UP, signf(side.x), 0.38)
+
+
+## Nothing holds her where she is: in the air, or on her hip in a slide.
+func _off_her_feet() -> bool:
+	return _s.sliding or not _s.on_floor and _s.wall == 0.0 and not _doing.pulled and not _doing.mantle
+
+const ALL_ROUND := 3.3      ## radians past where she faces: a slash that goes that far round her spins all of her with it
 
 
 ## How she stands with the blade where the next cut starts.
@@ -757,6 +808,8 @@ func _with_cut() -> void:
 	var s := _s
 	if s.act != "swing" or s.act_t >= s.act_length or _path == null or s.swing == null or s.lying or s.sliding or _from_dash:
 		super()
+		if s.act == "swing" and s.act_t < s.act_length and _path != null and s.swing != null and s.sliding and not _from_dash:
+			_turns_with(s.swing, 0.75)
 		return
 	var t := s.act_t
 	var side := _path.plane(s.swing).side
@@ -798,6 +851,7 @@ func _with_cut() -> void:
 			if _whirls:
 				kicks = BodyPose.mix(kicks, _pose[&"whirl"], smoothstep(0.14, 0.21, t))
 			_want = BodyPose.mix_some(_want, kicks, k * (1.0 - 0.6 * gathers), LEGS)
+			_turns_with(s.swing, 1.0)
 	# Past the end of the blow, and before it a blink of the other way.
 	var over := 0.42 * liveliness * (1.0 if stands else 0.6) * (1.0 - smoothstep(0.02, 0.13, t))
 	for i: int in [BodyPose.HIPS_AT, BodyPose.HIPS, BodyPose.CHEST, BodyPose.LEFT_AT]:
@@ -811,6 +865,21 @@ func _with_cut() -> void:
 		_round_in_front(pose, before, smoothstep(ends - 0.03, s.act_length, t))
 	_want_quick = lerpf(3.8, 1.9, gathers) * k + _want_quick * (1.0 - k)   # (thrown into it, drawn back slower)
 
+
+## Off her feet (or on her hip in a slide) nothing holds her against the blade: all of her swings round after it, as far as the slash goes past her side, and the
+## next cut takes her back the other way. One that goes all round her has her spinning already (cut_starts). (The blade itself stays on the line it hits along.)
+func _turns_with(cut: SwordSwing, much: float) -> void:
+	if flipping():
+		return
+	var t := _s.act_t
+	var side := _path.plane(cut).side
+	var way := signf(side.x) if absf(side.x) > 0.05 else 1.0
+	var share := absf(side.x) / maxf(absf(side.x) + absf(side.y), 0.01)
+	var past := clampf(absf(_path.angle(cut, 1.0)) - ROUND.x, 0.0, ROUND.y)
+	var k := smoothstep(0.0, cut.cuts_till() + 0.05, t) * (1.0 - smoothstep(PAST_IT.y - 0.06, _s.act_length, t)) * much
+	_want[BodyPose.TILT] += Vector3(-0.35 * signf(side.y) * (1.0 - share), way * past * lerpf(0.35, 1.0, share), 0.22 * way * share) * k
+
+const ROUND := Vector2(0.45, 1.25)   ## radians: a slash that goes further than x past where she faces takes her along, up to y
 
 func _round_in_front(from: PackedVector3Array, to: PackedVector3Array, k: float) -> void:
 	if from[BodyPose.SWORD_AT].x > 0.12:

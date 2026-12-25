@@ -898,6 +898,10 @@ func _put_feet(runs: bool, delta: float) -> void:
 var feet_go_on := false         ## as a run ends her feet go on in that very frame
 var drags_below := 0.22         ## metres over the floor: the tip of the sword still sparks
 var swims_free := false         ## in water she has no floor under her, also right over the bottom
+var shoulders_swing := 0.24     ## radians his shoulders turn against his hips with every step
+var sword_swings := Vector3(0.05, 0.05, 0.0)   ## metres his sword hand swings with his steps: ahead, back, and up as it goes ahead
+var guard_sways := 0.0          ## how much his guard goes with his steps as he runs (1 = a hand's breadth)
+var arm_out := 0.58             ## metres from his shoulder to the launcher he holds out at the hook
 
 var _striding := 0.0            ## 0..1: his feet are the stride's
 const TURNS_HIS_STEPS := 15.0   ## 1/s: how quickly his steps go another way
@@ -929,7 +933,7 @@ func _whole(delta: float) -> void:
 func _bones() -> void:
 	var fast := _sway
 	_hips = _now[BodyPose.HIPS] + Vector3(0.0, 0.20 * fast, 0.05 * fast)
-	_lean = _now[BodyPose.CHEST] + Vector3(0.0, -0.24 * fast, -0.03 * fast)
+	_lean = _now[BodyPose.CHEST] + Vector3(0.0, -shoulders_swing * fast, -0.03 * fast)
 	var breath := sin(_clock * 1.7)
 	if _doing.pitch != 0.0 and not _doing.dead:
 		_lean.x += _doing.pitch * (0.16 if _doing.pitch < 0.0 else 0.26) * (1.0 if _s.on_floor else 0.5)
@@ -1147,7 +1151,8 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 
 ## The blade: at rest where the pose has it, in a cut on the cut's own line (the one that hits), in the guard across him.
 func _blade() -> Transform3D:
-	var at := _now[BodyPose.SWORD_AT] + Vector3(0.0, -0.02 * absf(_sway), 0.05 * _sway)
+	var goes := maxf(-_sway, 0.0)
+	var at := _now[BodyPose.SWORD_AT] + Vector3(0.0, sword_swings.z * goes - 0.02 * absf(_sway), sword_swings.y * maxf(_sway, 0.0) - sword_swings.x * goes)
 	var rest := _held_at(at, _now[BodyPose.SWORD_POINTS], _now[BodyPose.SWORD_EDGE])
 	if _path == null:
 		return rest
@@ -1156,6 +1161,8 @@ func _blade() -> Transform3D:
 	var up := _his(_doing.guard_at if _doing.guard_at != null else _path.guard(0))
 	if guards:   # (held up it hangs a little)
 		up = Transform3D(Basis(Vector3.BACK, 0.035 * sin(_clock * 2.3 + 0.8)) * up.basis, up.origin + Vector3(0.0, 0.012 * sin(_clock * 2.3 + 0.4), 0.0))
+		if guard_sways > 0.0:   # (running, his whole upper body works under it)
+			up = Transform3D(Basis(Vector3.BACK, 0.10 * _sway * guard_sways) * up.basis, up.origin + Vector3(0.035 * _sway, -0.035 * absf(_sway), 0.02 * _sway) * guard_sways)
 	if guards != _guard_was:
 		_guard_was = guards
 		_spin.start(_blade_at if guards else up, up if guards else rest, guards, 0.16)
@@ -1378,7 +1385,7 @@ func _left(delta: float) -> void:
 	if _out <= 0.0:
 		_hold_nothing(rest, delta)
 		return
-	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * 0.58), smoothstep(0.0, 1.0, _holds_out)), delta)
+	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * arm_out), smoothstep(0.0, 1.0, _holds_out)), delta)
 
 const ARM_FOLDED := 0.28          ## metres from his shoulder to his hand: nearer his arm doesn't fold
 var _at_hook := Vector3.FORWARD   ## the way to the hook, from his shoulder
