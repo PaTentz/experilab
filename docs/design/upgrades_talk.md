@@ -248,3 +248,25 @@ So: in this talk no lists of what's wrong. They see that themselves; bring an id
 **Claude's pick:** OFF THE LEASH.
 **Near:** OFF THE LEASH: High on Life has living guns that talk, but you hold them; Astral Chain a beast on a chain (memory). LEFTY: Kirby 64 mixes two powers, Vampire Hunter D has a hand with a face (memory). JUGGLING: Go Gun, a small one where you throw your gun and it goes on shooting. Left out: arms torn off bosses that hold their weapon for you (ULTRAKILL gives you a boss's arm, Severed too).
 **Asked by Claude:** which one do they want to go on with?
+
+**User (2026-12-25), on the three wilder ways:** "interesting but let's think more. one detail i forgot to mention, is that maybe the parry comes somehow else. for example dash, is always there, parry could be always there also. these are still vague thoughts"
+So: "interesting" (no yes). The parry could be something you always have, not the sword's.
+
+**What that opens (Claude's, nothing agreed):** nobody has to hold the sword to be safe any more. So any two weapons are fine, and no weapon needs a guard of its own. It takes the reason away for most of what was said above about the sword staying in your hand (the four kinds stay).
+
+**The parry was already always there once:** the punch can parry; it's off in their tuning. Their words then (2026-12-17): "i hardly used it because it doesnt feel satisfying man... i dont even rememeber i have it. it doesnt feel really vital to the gameplay" ([weapon_looks.md](weapon_looks.md), "The parry").
+The sword's perfect guard is what they really use: 1,477 perfect ones and 582 plain ones in the 40 newest recordings. So an always-there parry has to matter every time, or it's forgotten again.
+
+**1. SAME PARRY, DIFFERENT MONSTER (Claude's):** one parry, one timing, always. What you hold decides what becomes of his blow:
+- **Sword:** it stays in the blade, your next cut is his blow (HOLD THIS, from the first five).
+- **Hand cannon:** the barrel swallows it, your next shot fires it: the Headsman's swing flies across the hall.
+- **The tick:** it drinks the blow and is fat at once.
+- **CATHERINE (the wheel):** the blow goes into the wheel, and off she goes.
+- **Two weapons in your hands:** both get it, and that's the pair: sword and cannon, the shot flies and swings.
+So you learn one thing and every new weapon gives it a new end. The pairs come from the parry, which they do 13 times a minute.
+
+**2. WHITE: GO IN. RED: GET OUT (Claude's, the wilder half):** the parry IS the dash. Dash into a white one as it glints and you crash into his blow and parry it; from a red one you dash away. One button, and the two colours already say which.
+Then right mouse is free: left mouse is one hand, right mouse the other. (Holding your guard up would be gone.)
+**Near:** Sekiro: step into a thrust and you stamp on the blade (memory). Steelrising: the counter depends on the weapon. The dash as the parry with the two colours: not found in a quick look.
+
+**Asked by Claude:** is the parry the dash into him, or a button of its own?
