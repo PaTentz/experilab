@@ -377,3 +377,13 @@ Hold and let go (the rail gun, the bow, the cannon's beam) isn't a kind of its o
 **IDENTITY CRISIS (Claude's, the rare one that breaks it):** your weapon counts as every kind. THE LITTER on a gatling gun: hundreds of little guns. A sword that counts as single-shot leaves little swords in the walls that cut when you cut. Near: Balatro's Pareidolia, where every card counts as a face card (memory).
 
 **Asked by Claude:** are these six the kinds?
+
+## 2026-12-25: from the start, again
+
+**User:** "i think we need to start thinking from the start?"
+So: no answer on the six kinds or IDENTITY CRISIS. Everything above waits; bring none of it back as a list. Small steps, one question, short.
+
+**What holds so far (theirs):** many more weapons, of different kinds (melee, single-shot, multi-shot, things you let loose, utility, maybe others). A weapon starts as what you expect, upgrades make it mad (roughly agreed). Synergies that rarely break the game. No gun in the left hand. The parry is open. Weapons first, not enemies.
+
+**Claude's way to start:** go through the game as the player does, from the first minute, and only decide what comes next. First: what's in your hands when you open the game for the first time?
+**Claude's pick:** only the sword (and your punch). It's what they play with most, and then the first gun is something you find.
