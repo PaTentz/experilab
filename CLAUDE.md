@@ -32,7 +32,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - Body parts (head, body, arms, legs): hitting different ones can do different things, with every weapon. Not a rule for all: an enemy, big or small, may have none, or MANY (2026-12-23).
 - Enemies' attacks hit only the player, never each other (2026-12-23).
 - What tells you about attacks is the same for every enemy and every boss, always (2026-12-18): red = only dodge, a white glint = parry now; what you can't see is on the one ring round the crosshair (up = in front, down = behind): always the same mark, only its color changes: purple = the boss, white / red = an attack. No enemy or boss makes its own (`docs/boss_kit.md`, "What the colour of an attack means" and "The ring: what you can't see").
-- **Look: modern-retro** (2026-12-23, for the whole game, one place at a time; so far the Blade's fight, and the Pit with Rawhide, the Headsman or the Family Reunion): everything painted, blood, explosions, shots, the HUD and menus in big pixels; light, shapes, movement, the crosshair and its ring and the white glint smooth (`docs/pixel_look.md`).
+- **Look: the drawn comic** (2026-12-25, was modern-retro): "we will be using the drawn comic/cartoony art style from now on", "we are still experimenting, but for the time being we are going with that style". Drawn, not a filter over the picture. In the game so far: the ten new enemies (`docs/comic_enemies.md`); the Blade, the Pit and its enemies, VERTIGO, its park and people, your hand, sword and body are on trial in the branch `claude/art-styles-2fdce3`. What already has the big pixels (the Blade's fight, and the Pit with Rawhide, the Headsman or the Family Reunion: `docs/pixel_look.md`) stays as it is until they say.
 - Effects: each has its own character, not everything bursts. All have an on/off switch.
 - Anything that flies off needs an end in the open (distance and time, both settings).
 - First person, but the player looks round all the time: things beside and behind count. Third person is a choice for the whole game (2026-12-24; F5, pause menu, Lab; it starts in first person): what you make is looked at from behind him too (`docs/design/third_person_talk.md`).
@@ -65,6 +65,6 @@ Posture. Old bosses and enemies (`legacy/`, reference only). Chainsaw, whip, bom
 ## Where things are written
 - Enemies and bosses: `docs/design/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
 - The player's body (kept 2026-12-19 "for the time being"; in the game: his arms as you see them yourself; no legs, as in ULTRAKILL and DOOM, 2026-12-19): `docs/design/player_body.md`.
-- Graphics: `docs/design/graphics_talk.md`, `docs/pixel_look.md`.
+- Graphics: `docs/comic_enemies.md`, `docs/design/graphics_talk.md`, `docs/pixel_look.md`; the comic's own talk is in the branch `claude/art-styles-2fdce3`, in its `docs/design`.
 - Weapons: `docs/design/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.
