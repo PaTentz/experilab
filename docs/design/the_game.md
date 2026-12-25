@@ -45,9 +45,9 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Claude's pick:** THE BARREL first (their speed-run idea, and it uses the moving, which no boss is about yet). Most bosses stay duels, these come between them.
 
 ## Who Keres is, and feeding (talk, 2026-12-26)
-**User:** "open a new session to discuss this", with this text. It starts in the middle of a word and at point 3, so a part is missing (asked for):
+**User:** "open a new session to discuss this", with this text (the first letter was cut off when pasted; the user: "it said You're...."). It has a point 3; whether there are a 1 and a 2 they haven't said:
 
-> ou're alone against overwhelming hordes of hostile creatures.
+> You're alone against overwhelming hordes of hostile creatures.
 > Your identity is fundamentally different from that of a conventional robot soldier: you're a self-sustaining predator designed to survive through violence.
 > 3. What is KERES?
 > KERES is the operating system installed in these specialized androids.
@@ -87,4 +87,4 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **Near (memory):** DOOM's glory kills (they stop you), ULTRAKILL (stand close and the blood heals), Prototype (he eats people for health). Catching them as they fall, at full speed: none known.
 - **For building:** at today's values speed over 10 m/s on the ground is gone at once, so being fed has to raise how fast she runs, a push alone wouldn't be felt.
 
-**Open:** the missing part of the text, and who wrote it. Is Keres her, or the system inside her ("SHE'S KERES" / "KERES is the operating system")? "These androids": are there more of her? Does this go with SENTIENT (KERES would be the living thing, the android the body it wears), replace it, or has it nothing to do with it?
+**Open:** whether there are points 1 and 2, and who wrote the text. Is Keres her, or the system inside her ("SHE'S KERES" / "KERES is the operating system")? "These androids": are there more of her? Does this go with SENTIENT (KERES would be the living thing, the android the body it wears), replace it, or has it nothing to do with it?
