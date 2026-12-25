@@ -342,3 +342,17 @@ With the new ones: CATHERINE rolls over the ceiling full of guns, shooting all r
 **Runners-up:** EVERYTHING IS A BULLET (whatever loose thing you shoot flies off like a bullet: the rib, the slug, the tick, the wheel); LAST BULLET (hold, the gun swallows you, let go and you're the shot); or their own tossed bullet back on right mouse (built, only a switch).
 **Open:** how many, how long they stay, how hard they hit; what becomes of the charged beam, which was their wish too.
 **Asked by Claude:** THE LITTER, or should the cannon stay plain?
+
+**User (2026-12-25), on THE LITTER:** "yeah ok that sounds kinda cool. but i would expect something like that from an upgrade let's say. As a user, when i first open the game, i would still expect that the sword will cut, and the hand cannnon will shoot. i dont know if you get what i am saying because i may not describe it correctly"
+**Liked, as an upgrade: THE LITTER** ("kinda cool"). So the hand cannon itself isn't reworked: it shoots.
+**How Claude understands it (asked, not confirmed):** a weapon starts as the thing you expect: you see it and know what it does. The mad part comes later, as upgrades. So nothing has to be explained when you start, and everything mad is something you found.
+
+**Claude's example (nothing agreed): from plain to broken in three upgrades**
+1. You start: the sword cuts, the hand cannon shoots.
+2. **THE LITTER** (cannon): its shots stay where they hit, as little guns that fire whenever you attack.
+3. **CUT AND PASTE** (cannon): it fires your last cut instead of a bullet. The little ones are hand cannons too, so they fire it as well: one cut of yours and twelve more come out of the walls.
+4. **SOMEBODY'S GETTING THIS** (sword): a cut that hits nobody isn't over, it flies on, off the walls, till it hits somebody. Now none of the thirteen misses.
+Each is one plain rule, none of them mentions the others. It breaks the game only with all three, and every cut still has to be yours. (Each flying cut needs an end, by time.)
+
+**For the eight new weapons this means (Claude's):** each keeps its one plain thing you see at first sight (the wheel rolls, the tick drinks, the slug eats), and gets its madness from upgrades too.
+**Asked by Claude:** is that how they see it?
