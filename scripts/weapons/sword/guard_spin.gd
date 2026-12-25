@@ -22,6 +22,8 @@ var _was_normal := false   ## how the hand holds it at the lower end
 var _let_go := 0.5   ## ...where the hand lets go
 var _thumb := Vector3.UP   ## where the thumb pointed as it let go
 var _settle := 9.0   ## seconds since it was caught
+var _leaned := Quaternion.IDENTITY   ## how far it leans besides that turn, and how far the end it goes to has turned meanwhile, a picture ago
+var _moved := Quaternion.IDENTITY
 var _regrip := 0.0   ## seconds left of a quick change of grip (the turn was cut short)
 
 const CARRY := 2.5   ## the furthest a wrist takes the blade round before it has to let go (radians)
@@ -47,6 +49,7 @@ func loose() -> bool:
 func start(from: Transform3D, to: Transform3D, up: bool, time: float) -> void:
 	to_normal = up
 	_regrip = 0.0
+	_moved = Quaternion.IDENTITY
 	if _turning:
 		_k_from = _k
 		_down = _down_now
@@ -61,6 +64,7 @@ func start(from: Transform3D, to: Transform3D, up: bool, time: float) -> void:
 	_len = maxf(time * clampf(_turn / 3.8, 0.4, 1.4), 0.01)
 	_let_go = 1.0 if _was_normal and _turn <= CARRY else clampf(minf(_turn * 0.55, CARRY) / maxf(_turn, 0.01), 0.1, 0.6)
 	_thumb = Vector3.ZERO
+	_leaned = Quaternion.IDENTITY
 	_k = 0.0 if up else 1.0
 	_k_from = _k
 	_down_now = _down
@@ -87,9 +91,9 @@ func pose(to: Transform3D, delta: float) -> Transform3D:
 		# The end it goes to may move meanwhile (you speed up, the guard turns to a hit): it gets there all the same.
 		var gone := absf(_k - _k_from) / maxf(absf((1.0 if to_normal else 0.0) - _k_from), 0.001)
 		if to_normal:
-			_up_now = _up.interpolate_with(to, gone)
+			_up_now = _on_to(_up, to, gone)
 		else:
-			_down_now = _down.interpolate_with(to, gone)
+			_down_now = _on_to(_down, to, gone)
 		if _k != (1.0 if to_normal else 0.0):
 			return _way(_k, _down_now, _up_now)
 		if to_normal:
@@ -106,10 +110,24 @@ func pose(to: Transform3D, delta: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.BACK, -0.16 * push) * to.basis, to.origin + Vector3(0.01, -0.03, 0.0) * push)
 
 
+## From `from` on to `to`, which moves meanwhile, k of it done.
+func _on_to(from: Transform3D, to: Transform3D, k: float) -> Transform3D:
+	_moved = _same_way(to.basis.orthonormalized() * from.basis.orthonormalized().inverse(), _moved)
+	return Transform3D(Basis(Quaternion.IDENTITY.slerpni(_moved, k)) * from.basis, from.origin.lerp(to.origin, k))
+
+
+## That turn, going round the way it went a picture ago (`was`): about half a turn off, one way there is as short as the other, and it would jump from one to
+## the other from picture to picture.
+static func _same_way(turn: Basis, was: Quaternion) -> Quaternion:
+	var q := turn.orthonormalized().get_rotation_quaternion()
+	return -q if q.dot(was) < 0.0 else q
+
+
 ## The way from `down` to `up`, k of it done.
 func _way(k: float, down: Transform3D, up: Transform3D) -> Transform3D:
 	var whole := Basis(Vector3.BACK, -_turn) * down.basis
-	var rest := Basis().slerp((up.basis * whole.inverse()).orthonormalized(), smoothstep(0.0, 0.8, k))   # (what the turn alone doesn't give: leaning ahead)
+	_leaned = _same_way(up.basis * whole.inverse(), _leaned)   # (what the turn alone doesn't give: leaning ahead)
+	var rest := Basis(Quaternion.IDENTITY.slerpni(_leaned, smoothstep(0.0, 0.8, k)))
 	var free := clampf(inverse_lerp(_let_go, 1.0, k), 0.0, 1.0) if _let_go < 1.0 else 0.0
 	return Transform3D((rest * Basis(Vector3.BACK, -_turn * _ease(k)) * down.basis).orthonormalized(),
 		down.origin.lerp(up.origin, smoothstep(0.0, 1.0, k)) + Vector3(0.0, 0.05, 0.0) * sin(PI * free))

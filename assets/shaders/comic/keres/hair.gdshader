@@ -1,7 +1,7 @@
 shader_type spatial;
 // Keres's hair, drawn as a comic: every lock is a stroke of the brush that lies flat to you however it flies, with a thin ink line where it ends, a few big flat
 // shadows, and one black line round all of it. Nothing casts a shadow on it (that would be noise on hair); her own light falls on it as one big form.
-render_mode cull_disabled, ambient_light_disabled, shadows_disabled;
+render_mode cull_disabled, ambient_light_disabled, shadows_disabled, depth_draw_always;
 #include "res://assets/shaders/third_person/strands.gdshaderinc"
 #include "res://assets/shaders/comic/keres/paint.gdshaderinc"
 uniform vec3 deep : source_color = vec3(0.17, 0.145, 0.195);   // between the tails, under everything
@@ -82,7 +82,7 @@ void fragment() {
 		float ink = (1.0 - smoothstep(max(t, one) - one * 0.7, max(t, one) + one * 0.7, e)) * clamp(t / one, 0.0, 1.0);
 		paint(c, 1.0 - ink, ALBEDO, ROUGHNESS);
 		NORMAL = normalize(NORMAL + VIEW * 0.45);   // (big calm lights on it: what looks at you is lit with you)
-		EMISSION = in_dark * c * (1.0 - ink);
+		EMISSION = by_itself(c, 1.0 - ink, in_dark);
 	}
 	st_true = normalize(NORMAL);
 	NORMAL = kind_said(KIND_YOU, st_true);

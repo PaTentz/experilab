@@ -27,6 +27,7 @@ A fast first-person action game in Godot 4.8, made by the user for themselves an
 - **Enemies:** 20+ normal ones planned; each is one look and one thing it does, two lines. Then stronger ones, mini-bosses, bosses. Some throw things (since 2026-12-16). New ones could be: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor. A human shape is fine. Each its own material. They don't explode when they die. Bigger than today's.
 - **Places** could be the same: weird, nightmarish, otherworldly, lovecraftian, hellish, sci-fi, surreal, unsettling, gory, and if it fits SOMETIMES: extreme/absurd humor.
 - **Levels:** big places are the main fighting places (open or closed, full of things to run on, not empty): room to use the speed all around, lots of enemies spread everywhere. Narrow ones are links between them, with enemies too.
+- **Never more than 30 enemies alive at the same time, in every place** (2026-12-26): "let's keep that as a rule for now. no more than 30 enemies. (if we want them to appear more, we could have new ones respawn when one dies)".
 - **Bosses:** hard and smart: beating one can take days or weeks, as long as every death teaches you something (2026-12-18, was about 10 tries); several phases. A later phase is the same boss, with exactly the same behavior; only how often he uses his moves changes (2026-12-20): never a new way of fighting, no extras of mine. Every boss door is open.
 - What state an enemy is in is clear from its animations (2026-12-23).
 - Body parts (head, body, arms, legs): hitting different ones can do different things, with every weapon. Not a rule for all: an enemy, big or small, may have none, or MANY (2026-12-23).
@@ -60,6 +61,7 @@ The hunter ("lets put the hunter in the freezer, i wont be playing him for the t
 - Arenas without a boss: no countdown, no clock (`FightArena.has_boss()`). Full-screen menus go through `Screens.settle()`.
 - Write `PackedStringArray()` for empty exported lists, never `[]`.
 - The Godot editor stays plain: no folder colours or icons of our own (2026-12-23).
+- **Sessions that work at the same time** (2026-12-26): side by side, "but smartly": who starts Godot takes a turn, so nobody spoils a measurement or a whole test run (the how-tos in the memory folder say where). **A tired session changes to a fresh one by itself**, without asking: about 10 memory summaries, or it forgets what they said. It commits on its branch, writes down all the next one needs, starts it and gives them the link.
 - Commit when a change is tested. **Push and export builds only when they ask.** The two go together: every push also gets a new exe and zip in `F:\GODOT\FULL GAMES`, built from what was pushed (2026-12-20). Stop only programs I started.
 
 ## Where things are written

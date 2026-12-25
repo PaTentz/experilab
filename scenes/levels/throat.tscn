@@ -348,12 +348,12 @@ count = 1
 [sub_resource type="Resource" id="pack43"]
 script = ExtResource("51")
 fighter = ExtResource("52")
-count = 5
+count = 4
 
 [sub_resource type="Resource" id="pack45"]
 script = ExtResource("51")
 fighter = ExtResource("61")
-count = 5
+count = 3
 
 [sub_resource type="Resource" id="pack46"]
 script = ExtResource("51")

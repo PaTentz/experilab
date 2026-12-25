@@ -3,6 +3,8 @@
 Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is built.
 
 ## SENTIENT (talk, 2026-12-22)
+**In the freezer (2026-12-26), the user:** "eh i've kinda droped the sentient idea, or at least put it in the freezer". Don't build on it or bring it up until they do.
+
 **User:** "I wanna talk about what the game could be. I am think the game called SENTIENT. and basically all bosses, will be sentient weapons (like the blade). how does this sound and can you push further? could that work? how could upgrades work, how could the story go? anything i am missing?"
 
 **Older words of theirs that belong here:** start with nothing, every weapon and ability comes from the boss built around it (2026-12-09, a rough idea, not decided); "i LOVE rachet and clanks weapon variety and synergies" (2026-12-10); upgrades: "I gotta think them through and carefully" (2026-12-10).
@@ -43,3 +45,174 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **THE MAIDEN (you fight the arena).** An iron maiden, you're inside, her lid comes down slowly. She's blind: her spikes come out where you touched her, a moment later. Fast: they miss you and hit what's behind you. So you aim for her: run past her own hinges and she stabs them. Three hinges, and she can't close any more. Worst: the sword does little. Known: bosses that hurt themselves are common.
 - **THE SHIELD (the one that never attacks).** As fast as you, always between you and something. It does nothing to you; what you do comes back: your cut flies back in the shape you swung it. Parry your own cut and it goes back faster, until it cracks. Behind it: the last living person, hiding from you. Stop attacking and it lets you go; the game never says so. Worst: many will never find out they could stop. Known: hitting a shot back and forth (Zelda), sparing a boss (Undertale). Not found: one that only gives your own blows back. Near: THE BLADE's rally.
 **Claude's pick:** THE BARREL first (their speed-run idea, and it uses the moving, which no boss is about yet). Most bosses stay duels, these come between them.
+
+## Who Keres is, and feeding (talk, 2026-12-26)
+
+**Where it stands (2026-12-26; loosely agreed: "something like that for now and we 'll see"; nothing built, and nothing gets built until they say so):**
+- She is Keres, an android that lives by killing, alone against hordes. The system in her has the same name.
+- She feeds by herself when she kills: no button. She absorbs what a dead one leaves within 10 m (a starting number).
+- It makes her faster, running and cutting, about 40% at X and 50% at XXX, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
+- How fed she is = the style rank, D to XXX (today it ends at X; XX and XXX are new). Any kill lifts it, however far away.
+- The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
+- Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
+- Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
+
+The talk itself:
+**User:** "open a new session to discuss this", with this text (the first letter was cut off when pasted; the user: "it said You're...."). It has a point 3; whether there are a 1 and a 2 they haven't said:
+
+> You're alone against overwhelming hordes of hostile creatures.
+> Your identity is fundamentally different from that of a conventional robot soldier: you're a self-sustaining predator designed to survive through violence.
+> 3. What is KERES?
+> KERES is the operating system installed in these specialized androids.
+> It governs their physical capabilities, combat processes, threat assessment and, most importantly, their ability to harvest resources from killed enemies.
+> The defining feature of the KERES system is its feeding mechanism.
+> KERES becomes stronger by killing.
+> When you kill enemies, your system extracts usable resources from them. These resources can potentially be converted into:
+>
+> * Energy to sustain the android.
+> * Regenerative capabilities.
+> * Increased physical performance.
+> * Enhanced combat capabilities.
+> * Additional resources for weapons and equipment.
+>
+> Killing isn't simply something the android was programmed to do. It's fundamental to how it survives.
+
+**Looked up: what of the five is in the game today (their MAIN)**
+
+| In the text | Today |
+|---|---|
+| Energy to sustain her | no: nothing runs down |
+| Regeneration | yes, by fighting: every hit gives health back (any weapon, from any distance), more while a blow just taken can still be won back; the dead spill red pieces that heal. Health that comes back by itself is off |
+| Physical performance | no: a kill never makes her faster |
+| Combat | not from killing. Being faster hits harder (double at 25 m/s, triple at 60; she runs 10, a dash is 60) |
+| Resources for weapons | no. Ammo never runs out, coins exist but buy nothing |
+
+- In their last Endless rounds (23 and 25 December) they had full health about three quarters of the time (78% of 2,925 moments, the short breaks counted too). So feeding that only heals is mostly not felt.
+- The six small new ones (Big Mouth, Headless Chicken, Heartthrob, Jack, Potluck, Tenpin) and Milk Teeth hold no health: they leave none when they die. Those are the crowds she would feed on.
+
+**Claude's first answer (nothing agreed):**
+- **Strongest in the text:** she is a predator, and killing keeps her alive.
+- **Worst:** a machine that lives on the blood of those it kills is ULTRAKILL's V1.
+- **What makes her her own: her name.** In the Greek myths the Keres are spirits of violent death who fly over the battle and fall on the dying to drink their blood. V1 fills up, she hunts.
+- **The idea, EAT ON THE RUN:** who you kill takes a moment to fall. Run or dash through him before he hits the floor, and she eats him in passing, without slowing down. The colour goes out of him and into her: he lands as an empty drawing, only the ink lines, and her arms fill with red.
+  You get health as today, and while she's fed she's faster. Faster already hits harder, so one bite is health, body and combat at once, with no new number to look at. Nobody eaten for a while: back to normal, never below it.
+- **Worst thing about it:** alone with a boss there's nobody to eat.
+- **Near (memory):** DOOM's glory kills (they stop you), ULTRAKILL (stand close and the blood heals), Prototype (he eats people for health). Catching them as they fall, at full speed: none known.
+- **For building:** at today's values speed over 10 m/s on the ground is gone at once, so being fed has to raise how fast she runs, a push alone wouldn't be felt.
+
+**Open:** whether there are points 1 and 2, and who wrote the text. Is Keres her, or the system inside her ("SHE'S KERES" / "KERES is the operating system")? "These androids": are there more of her? Does this go with SENTIENT (KERES would be the living thing, the android the body it wears), replace it, or has it nothing to do with it?
+
+**User (does eating them as they fall, at full speed, sound like her?):** "Not really"
+**Out: EAT ON THE RUN.** Why, they haven't said.
+**Asked by Claude:** does the feeding happen by itself when she kills, or is it something you do? Claude's pick: by itself, as their text has it ("When you kill enemies, your system extracts usable resources from them"); what you feel is then how she changes, not one more thing to do.
+
+**User (does she feed by herself when she kills, or do you do something for it?):** "By herself"
+**Decided: the feeding happens by itself when she kills.** No button, no extra thing to do.
+**Claude's proposal (nothing agreed): the style rank IS how fed she is.** The game has it already: fighting well lifts it from D to X, doing nothing lets it fall, and today it only multiplies healing (up to 2.5 times). It would become something you see and feel on her: with each rank she runs and hits faster, and more red light breaks through her arms, till at X she's all predator.
+- **Why:** no new meter, and it works alone against a boss too, where there's nobody to kill: perfect guards and hits lift the rank.
+- **Worst:** she's strongest when you're winning anyway, and weakest when you need it.
+- **Near (memory):** Vergil in Devil May Cry gets stronger the better you fight; ULTRAKILL's rank only helps you heal.
+**Asked by Claude:** does she lose it again when she stops killing, or keep it? Claude's pick: she loses it. What stays for good is the upgrades ([upgrades_talk.md](upgrades_talk.md)), and in Endless they want every try to start the same.
+
+**User (when she stops killing, does she lose that strength again or keep it?):** "She loses it"
+**Decided: the strength from feeding goes away again when she stops killing.**
+**Looked up (the 40 newest recordings, time in fights by rank, about):** against the Blade X 22%, SSS 17%, SS 16%, S 15%, A 12%, B to D 19%; in Endless X 23%, SSS 16%, SS 14%, S 16%, A 14%, B to D 18%. So they go through all of it, all the time: it would be felt, and X can't be made as if it were rare.
+**Claude's numbers for the style rank as how fed she is (nothing agreed, first guesses):** at D she is exactly as today, never weaker. Up to X she runs 14 instead of 10, and her cuts come faster. Running 14 hits about a quarter harder by itself (speed is damage already). A hit on her costs rank, so strength too, as it does today.
+- **For building:** every place has to work at D. Jumps go further when she's fed. The damage from speed counts from Run Speed up (`momentum.gd`): raise only how fast she goes, not that number, or the extra quarter is gone. The Blade was tuned for her as she is now, so he'd get easier at X.
+**Asked by Claude:** the style rank as how fed she is: yes?
+
+**User (should the style rank be how fed she is?):** "to be honest i might make the base "general" speed and haste or whatever a bit slower. but i m not sure yet. so i cant answer your question. do you have an optimal answer for your question?"
+**So: not decided.** They may make her base speed and haste a bit slower, not sure yet.
+**Claude's answer (nothing agreed): yes, the rank, and in shares of the base, not in fixed numbers.** Up to 40% faster at X, a seventh of that per rank, for running and cutting. (Replaces "14 instead of 10".) Then the base can change any time and the feeding fits by itself.
+- **The two ideas help each other:** with a base of 8 she runs about 10 at S to SS, today's speed, and 11.2 at X. They're at S or higher about 70% of the time in fights. So a slower base isn't a slower game, today's speed is what she gets by killing.
+- **Worst:** the rank only counts in fights. Walking round VERTIGO, and the first seconds of every fight, she'd be slower than today.
+- **Order:** the base first, by feel, in the Lab. The feeding is tuned after it.
+
+**User:** "what is the optimal?"
+**Claude's answer (nothing agreed): the rank, a base of 8, up to 40% more at X.** 8 at D, 11.2 at X. Why 8: worked out from the time they spend at each rank in the 40 newest recordings, she then runs 10 on average in fights, exactly as today (7.9 in Endless, 8.1 against bosses). So the fights stay about as they are tuned, only up and down instead of flat. With +25% the base would be 8.6 to 8.7, with +50% 7.5 to 7.7. The 40% itself is a guess, to be felt.
+- **Assumes** they climb the ranks as fast with a slower start. Nobody played it.
+- **Three settings go together,** or she's faster in the air than on the ground: Run Speed, Air Move Speed, Dash Exit Speed (all 10 today). Being fed has to raise all three. Her haste: the same share on her cuts, base open.
+- Most enemies already run faster than she does (up to 20), so she dashes away from them, as today.
+
+**User (the rank, a base of 8, up to 40% faster at X, as the plan?):** "yeah something like that for now and we 'll see"
+**The plan for now, loosely agreed ("we 'll see"), not built and not to be built until they say so:**
+- She feeds by herself when she kills, and loses the strength again when she stops.
+- How fed she is = the style rank. D is her base, X the most: up to about 40% faster, running and cutting. Base speed about 8 (Run Speed, Air Move Speed and Dash Exit Speed together).
+- You see it on her: more red light breaks through her arms with each rank.
+**Asked by Claude next:** is KERES her, or something living inside her? Claude's pick: it's her. The android is only the body she wears, and there never was anybody else in it. Then she is a weapon that's alive, like the bosses in SENTIENT, from the first minute, and nobody has told you. Worst: "the machine was the living thing" is a known turn (Claude's, nothing agreed).
+
+**User (is KERES her, or something living inside her? Claude's pick leaned on SENTIENT):** "eh i've kinda droped the sentient idea, or at least put it in the freezer"
+**So: SENTIENT is in the freezer,** and the pick that leaned on it is out: no living weapon, no finding out near the end. She is Keres (theirs: "SHE'S KERES"), an android that feeds; the system in her has the same name.
+**Claude's proposal (nothing agreed): why she's alone.** Their text says "these specialized androids", and also "You're alone". Both are true if there were more of her and she's the last: when there was nothing left to kill, they fed on each other, and she ate the rest. You see it in the places: dead ones built like her, sucked empty.
+- **Worst:** in ULTRAKILL the machines also fight over the last blood (memory). So never a living second one as a rival: that's V2.
+**Asked by Claude:** were there others like her?
+
+**User (were there others like her?):** "i had in mind that maaaaaybe later on we find there are some other "versions" of keres alive. you are for example Keres9 (vague thoughts all that)"
+**Theirs, vague, not decided: later on you find other versions of Keres, alive. You are, for example, Keres9.** It takes the place of Claude's "she ate the rest".
+**Claude's proposal on top (nothing agreed): the older ones never lose what they eat.** You do: you stop killing and it's gone (the plan above). They keep all of it, so each has grown into what she ate, and hardly looks like you any more. Keres9 is the first that burns it off again. So a rule you have felt from the first fight suddenly has a reason, and they are no copies of you.
+- **Worst: Alien Resurrection** (memory): Ripley is number 8 there and finds 1 to 7, gone wrong. There they're a sad room she walks through; here they're alive, and big from eating.
+- **Keep away from:** one that looks and fights like you. That's V2 in ULTRAKILL.
+**Asked by Claude:** when you find one, do you fight her? Claude's pick: yes, as bosses.
+
+**User:** "i m not sure i accurately understand how you mean the "ate" verb"
+**What Claude means by it:** only the feeding from their text: she kills, and KERES pulls out of the body what it can use. No mouth, no chewing. In you it becomes strength and is used up. In the older versions (Claude's proposal) it isn't used up: it stays in their bodies, which grow with everyone they kill, bones, meat and arms of the dead. Better words from now on: "feeds", "takes".
+**Asked by Claude:** do they like that the older ones keep everything they take?
+
+**User (do they like that the older versions keep everything they take?):** "eh kinda like it for now. i havent thought of something better. unless you have"
+**So: kinda liked, for now.** Its weak spot (Claude's): if all of them keep everything, they all end up the same big heap of dead.
+**Claude's better version (nothing agreed): each older one takes only ONE thing, one line of their own list, and it went too far.** Keres9 is the first who got the whole list right.
+
+| Line in their text | The version that takes only that |
+|---|---|
+| Energy to sustain her | not thought up yet |
+| Regeneration | she can't stop healing: every wound grows shut with more flesh than before. She is the one as big as a house |
+| Physical performance | burnt down to nearly nothing, bones and tendons, and faster than you |
+| Combat | not thought up yet |
+| Weapons and equipment | takes only what they fought with: a body made of a thousand weapons |
+
+- **Why it's better:** each looks different and fights different, and you see at once what she takes.
+- **Worst:** a boss each is a lot of bosses, and they are big ones to make. Two or three would do; the others you find dead.
+**Asked by Claude:** is that better than all of them keeping everything?
+
+**User:** "dude i dont know why we are discussing about the other keres which i told you laaater and vaguely... does it matter that much....?"
+**So: the other versions wait.** For much later, vague, theirs to bring up. All of Claude's on it above (they keep everything, one thing each, bosses) waits with it, nothing agreed.
+
+**Back to the feeding.** Looked up: when somebody dies, red pieces fall on the floor by the body, come to you only from about 4 m, and are gone after 6 s. That doesn't fit "By herself".
+**Claude's proposal (nothing agreed):** what she takes comes to her by itself from anywhere, and goes into her arms; that's when the red light in them gets stronger. Worst: killing from far away feeds her as well as close up.
+**Asked by Claude:** does it come to her from anywhere?
+
+**User (should what she takes fly to her from anywhere?):** "there should be a max range where you can absorb i think"
+**Theirs: a max range for absorbing.** Not from anywhere, then; inside the range it still comes by itself.
+**Claude's pick (nothing agreed): 15 m.** The sword reaches 3, a dash carries her 9, the hall of Endless is 72 wide. So close fights feed her without a thought, and after a shot across the hall she has to go in. Out of range it lies there for 6 s as today: get within 15 m in time and it still comes.
+- It's a setting already: Lab > Health & style > Rip it out (health from enemies) > Pickup Distance, 4 today. Today the pieces only come when she isn't at full health, and only heal.
+- **To settle:** the style rank goes up with every kill, from any distance (one from far even pays extra). If the rank is how fed she is, a kill out of range would feed her all the same.
+
+**User:** "10m for example"
+**In the plan for now: she absorbs within 10 m** (a starting number, theirs; Claude's 15 is out).
+**Asked by Claude:** does a kill further away than that still lift the style rank? Claude's pick: no, only when she absorbs it, hits from far still give their points. Otherwise the range would only count for health. Worst: killing with the gun from far lifts the rank more slowly, and the FROM FAR bonus (30 m) wouldn't fit kills any more.
+
+**User (should a kill from further than 10 m still lift the style rank?):** "yes any kill but the style system should be abit more intricate. it should also count weapon changes, ability combinations (like we are now designing in  the "weapons, upgrades and synergies" session) and other stuff if needed" Then: "what is your opinion?"
+- **Decided: any kill lifts the rank,** however far away. The 10 m are for what she absorbs.
+- **Wanted (theirs): the style meter counts more:** weapon changes, combinations of abilities, other things if needed.
+**Looked up:**
+- Repeating yourself already pays less, up to nothing, and using something else rests it (freshness). But a weapon change earns nothing by itself, and of combinations only a few fixed ones do (the pistol's tossed bullet, wet and shocked...).
+- In the 40 newest recordings at least three quarters of the points for named moves come from guarding: perfect guards, blows and shots sent back, the cut right after. Weapons were changed 90 times in all of them.
+**Claude's opinion (nothing agreed):** good, it makes her strength something you get by playing with everything you have.
+- **A weapon change counts only when the new weapon hits right after it.** Else people mash the button.
+- **Combinations pay the most, by a rule and not from a list:** each different thing in the same chain pays more than the one before. Shoot, cut the bullet, a half kills somebody: three. A new weapon then counts by itself, as in the weapons talk (a weapon has its one thing, no pairs made by hand).
+- **Other things only where something you do in a fight earns nothing yet.**
+- **Guards keep paying what they pay:** alone with a boss they are most of what you do, and she'd starve.
+- **Worst:** more ways to earn means X comes even more easily, and they're there a fifth of the time already. The ranks would have to cost more.
+
+**User (to Claude's opinion on the style meter):** "yes i agree"
+**In the plan for now:** a weapon change counts only when the new weapon hits right after it; combinations pay the most; other things are added only where the meter misses something she does in a fight.
+Not shown to them yet when they agreed, so still only Claude's: combinations by a rule (each different thing in one chain pays more than the one before), guards keep paying what they pay, the ranks cost more.
+**Asked by Claude:** does a longer chain of different things pay more and more?
+**For building (checked 2026-12-26):** the cut bullet is made in the worktree of the branch `two-hands` (not committed there yet, not in main till the user says so). It says `player.did` "bullet_cut" when one hand's shot is cut by the other hand's blade; it earns no points yet. Later combinations are to say their own moment the same way (`scripts/weapons/together/` there), so the style meter can listen.
+
+**User (should a longer chain of different things pay more and more?):** "Yes, more and more"
+**In the plan for now: each different thing in the same chain pays more than the one before.**
+
+**User (is this Keres, or is something missing?):** "yes for the time being we are kinda fine. we should also do it up to xxx."
+**So: the plan stands for the time being,** and the style ranks go on past X: **X, XX, XXX** (that's how Claude reads "up to xxx").
+**What Claude makes of it (first guesses):** each rank adds as much as before, so X stays at 40% and XXX is about 50% faster: 12 m/s with a base of 8. The base of 8 still fits. X needn't cost more points then: with two above it, it may stay as easy to reach as it is, and XXX is the rare one.

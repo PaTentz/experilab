@@ -194,6 +194,17 @@ func _throat_checks() -> void:
 	p.invulnerable = true
 	var lv = get_first_node_in_group("level")
 	var o: Vector3 = lv.global_position
+	# Whoever you leave alive on the way, never more than 30 at once (the user's rule, 2026-12-26). Its big fights come one after the other: the crown's only live once the cathedral's is won.
+	var there := 0
+	var fight := 0
+	for q in lv.find_children("*", "EnemyGroup", true, false):
+		if not q.get_parent() is Encounter:
+			there += q.size()
+		elif q == q.get_parent().groups()[0]:
+			fight = maxi(fight, q.size())
+		else:
+			fight = maxi(fight, q.get_parent().next_at + q.size())
+	_check("the throat: never more than 30 enemies alive at once", there > 0 and fight > 0 and there + fight <= 30, [there, fight])
 	for q in lv.find_children("*", "EnemyGroup", true, false):   # (its enemies: not during the checks of the place)
 		q.process_mode = Node.PROCESS_MODE_DISABLED
 		q.take_back()
@@ -412,7 +423,7 @@ func _crown_checks(lv, p) -> void:
 	var box := AABB(here[0].global_position - o, Vector3.ZERO)
 	for f in here:
 		box = box.expand(f.global_position - o)
-	_check("the crown: its enemies are there before you, all over it", here.size() > 15 and box.size.x > 80.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
+	_check("the crown: its enemies are there before you, all over it", here.size() > 12 and box.size.x > 80.0 and box.size.y > 25.0 and box.size.z > 85.0, [here.size(), box])
 	var breath = lv.get_node("Zones/Breath")
 	var blew: bool = breath.blowing and not lv.get_node("Zones/Breathing").blowing
 	_put(p, o + Vector3(0, 0.1, 14))

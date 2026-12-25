@@ -39,9 +39,21 @@ func reach(delta: float) -> void:
 func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3, what: StringName, delta: float) -> void:
 	if i == 1 and what == &"held" and pose == &"round":
 		pose = &"wide"
-	_hangs = what == &"held" and i == 0 and not _two_hands() or what == &"idle" or what == &"launcher"
+	_hangs = what in [&"held", &"guard"] and i == 0 and not _two_hands() or what == &"idle" or what == &"launcher"
+	if what == &"idle":   # (whatever that hand did before, it goes on from there in an arc)
+		if _hand_for[i] != what and not _fresh:
+			(_arcs[i] as Arc).is_at(_chest_in.basis * ((_hand_at[i] as Transform3D).origin - _shoulder(i)))
+		_hand_for[i] = what
+		_hand_k[i] = 1.0
+		grip = _hangs_free(i, grip.origin, delta)
+	elif what == &"launcher":   # (out at the hook too: thrown straight up her hand goes round her shoulder, in a straight line it would go through it)
+		_hand_for[i] = what
+		_hand_k[i] = 1.0
+		grip.origin = _in_an_arc(i, grip.origin, delta, _s.rope is Vector3)
 	super(i, grip, pose, turns, _elbow_way(i, grip.origin) if _hangs else way, what, delta)
 	_hangs = false
+	if i == 1 or not held.visible:
+		(_arcs[i] as Arc).is_at(_chest_in.basis * ((_hand_at[i] as Transform3D).origin - _shoulder(i)))
 	for b: int in [4 + i * 2, 5 + i * 2]:
 		_no_flip(b, _chest.basis, delta)
 	var hand := _shown_hand(i, pose)
@@ -166,7 +178,6 @@ func _ready() -> void:
 	stays_on = true
 	steps_apart = true
 	shoulders_swing = 0.34
-	sword_swings = Vector3(0.30, 0.10, 0.05)
 	guard_sways = 1.0
 	swims_free = true
 	follows = HER_FOLLOWS
@@ -195,15 +206,20 @@ func fresh() -> void:
 	_walk = 0.0
 	_hit = 9.0
 	_air = 0.0
+	_pumps.fill(0.0)
 
 
 ## Caught by the hook she's off her feet at once: she doesn't run the last of the floor at its speed (dragged along it slowly, she steps). Walking her hips and arms swing with her steps too, and
 ## the slower she walks the longer a step takes.
 func _step(now_flat: Vector3, delta: float) -> void:
 	stride.slowest = lerpf(ThirdPersonStride.SLOWEST, 0.9, _walk)
+	for i in 2:   # (a hand that has something to do stops swinging)
+		if _hand_for[i] != &"idle":
+			_pumps[i] = _near(_pumps[i], 0.0, 16.0, delta)
 	super(Vector3.ZERO if _doing.pulled and (not _drags or now_flat.length() > DRAGGED) else now_flat, delta)
 	var k := smoothstep(0.0, 1.0, _steps) * _walk
 	_sway = lerpf(_sway, stride.swing, 0.6 * k)
+	_swings_far = lerpf(_step_fast * smoothstep(0.0, 1.0, _steps), 1.0, 0.6 * k)
 	_step_hips += Vector3(0.022 * sin(TAU * stride.phase), -0.014 * cos(2.0 * TAU * (stride.phase - 0.27)), 0.0) * k
 
 
@@ -841,6 +857,15 @@ func _blade() -> Transform3D:
 		var k := smoothstep(0.2, 1.05, _plays)
 		out.basis = Basis(_chest.basis * Vector3(1.0, 0.0, 0.12).normalized(), -TAU * k) * out.basis
 		_blade_at = out
+	# Between two things it does her hand goes round her shoulder with it, never past it.
+	var moves := _path != null and not _carry.aims and not (_doing.blade != null or _doing.guard or _spin.turning() or _stuck > 0.0 or _doing.lying) \
+			and not (_s.act == "swing" and _s.swing != null and _s.act_t < _s.swing.cuts_till() + STOPS.x)
+	_moves_it = moves
+	if moves:
+		out.origin = _in_an_arc(0, out.origin, _delta)
+		_blade_at = out
+	else:
+		_arcs[0].is_at(_chest_in.basis * (out.origin - _shoulder(0)))
 	# On its way from one place to another it turns at a sword's speed. (Half a turn away, the short way there can be the other one a picture later.)
 	var cuts := _doing.blade != null or _s.act == "swing" and _s.swing != null and _s.act_t < _s.swing.cuts_till() + STOPS.x
 	var to := (_chest_in.basis * out.basis).get_rotation_quaternion()
@@ -851,6 +876,21 @@ func _blade() -> Transform3D:
 		_blade_at = out
 	_blade_was = to
 	return out
+
+## (Pulled in toward her shoulder only while it cuts or guards: on its way back her arm would fold up for it.)
+func _pulled_in(at: Transform3D) -> Vector3:
+	if not _moves_it:
+		return super(at)
+	_pull = _near(_pull, 0.0, 24.0, _delta)
+	return (_shoulder(0) - at.origin).normalized() * _pull
+
+var _moves_it := false      ## her blade is on its way from one thing to the next
+
+
+## (A cut is over in a blink: her fist is round the handle as fast.)
+func _fist_follows() -> float:
+	return 80.0
+
 
 const BLADE_TURNS := 60.0   ## radians a second, when it isn't cutting or going round into the guard
 var _blade_was := Quaternion.IDENTITY   ## how it was turned, seen from her chest
@@ -1014,30 +1054,159 @@ var _crosses := false      ## this one ends on her left, and she needs the blade
 
 # ---------------------------------------------------------------- her arms: an elbow and a wrist only go so far
 
-const WRIST_BENDS := 0.2           ## radians her free hand points away from her forearm at most
+const BENDS_BACK := 0.42           ## radians her free hand bends back with her arm up or flung out
 const HELD_UP := 0.26              ## radians the launcher points up from her hand (its "Hand": hook_launcher.tscn)
 const PALM_IN := 0.6               ## radians a hand that holds nothing turns in from its thumb straight ahead, her arm hanging
 const BLADE_ALONG := 1.0           ## radians the blade points along her forearm or back over it at most (0 = straight across it)...
-const BLADE_ROUND := 1.75          ## ...and round it, from where her fist has it by itself
+const BLADE_ROUND := Vector2(2.35, 1.75)   ## ...and round it, from where her fist has it by itself: out to her side, and in across her
+const TURNS_BACK := 1.0            ## radians past straight the other way it still goes out to her side (what's further in comes round across her)
 
 
-## The way that elbow points by itself with her hand there: behind her with her arm down, under it with her arm ahead, over it with her arm behind her,
-## and always a little outward.
+## An arm hangs on a ball: her hand goes round her shoulder in arcs, never straight past it, or her arm would fold right up and throw its elbow out and over
+## like a puppet's. Where a pose or a move has her hand is only where it's on its way to.
+class Arc:
+	var way := Vector3.DOWN   ## from her shoulder to her hand, seen from her chest...
+	var far := 0.6            ## ...and how far (metres)
+
+	func is_at(off: Vector3) -> void:
+		far = off.length()
+		if far > 0.05:
+			way = off / far
+
+	## On to `to`, but no nearer to her shoulder than `least` has it there.
+	func goes(to: Vector3, least: Callable, quick: Vector2, delta: float, at_once: bool) -> Vector3:
+		var there := to.normalized() if to.length() > 0.12 else (to + way * (0.12 - to.length())).normalized()
+		var off := way.angle_to(there)
+		var axis := way.cross(there)
+		if at_once:
+			way = there
+		elif off > 0.0001:
+			axis = axis.normalized() if axis.length() > 0.0001 else Vector3.UP
+			way = way.rotated(axis, minf(off * (1.0 - exp(-quick.x * delta)), quick.y * delta)).normalized()
+		var out := maxf(to.length(), least.call(way))
+		far = out if at_once else lerpf(far, out, 1.0 - exp(-quick.x * delta))
+		return way * far
+
+const ARC := Vector2(40.0, 15.0)   ## how quickly her hand goes round there (1/s), and radians a second at most
+const THROWS := Vector2(60.0, 30.0)   ## ...and out to where the hook goes
+const STRAIGHT := 0.92             ## how much of its length an arm has at least that hangs, swings back or is flung out to her side...
+const FOLDS := 0.34                ## ...and metres from her shoulder to what she holds at least, with her hand in front of her or over her head
+var _arcs: Array[Arc] = [Arc.new(), Arc.new()]
+
+
+## That hand on its way there (her own space), in an arc. `throws`: out at the hook, wherever that is.
+func _in_an_arc(i: int, to: Vector3, delta: float, throws := false) -> Vector3:
+	var from := _shoulder(i)
+	var off := _chest_in.basis * (to - from)
+	return from + _chest.basis * _arcs[i].goes(off if throws else _can_reach(i, off), _least.bind(i), THROWS if throws else ARC, delta, _fresh)
+
+
+## No arm goes far behind her back, and the higher it is the less.
+func _can_reach(i: int, off: Vector3) -> Vector3:
+	var g := 1.0 if i == 0 else -1.0
+	var far := off.length()
+	if far < 0.001:
+		return off
+	var to := off / far
+	to.z = minf(to.z, lerpf(0.78, 0.30, smoothstep(-0.8, 0.1, to.y)))
+	to.x = g * maxf(to.x * g, lerpf(-1.0, 0.12, smoothstep(-0.35, 0.15, to.z)))
+	return to.normalized() * far
+
+
+func _least(way: Vector3, i: int) -> float:
+	var long := (BodyArm.UPPER + BodyArm.FORE) * STRAIGHT + TO_GRIP * hand_size * 0.9
+	var bends := maxf(smoothstep(0.1, -0.65, way.z), 0.85 * smoothstep(0.35, 0.85, way.y))
+	return lerpf(long, FOLDS, bends) * (1.0 - _pumps[i])
+
+
+## (An elbow that goes where it goes by itself has no such place.)
+func _elbow_out(i: int, at: Vector3, way: Vector3) -> Vector3:
+	return way if _hangs else super(i, at, way)
+
+
+## The way that elbow points by itself with her hand there: down and a little out with her hand ahead of her, behind her with her arm down, down and back with
+## it out to her side, ahead with it over her head. (Turned along with her arm from straight ahead: the one way that has no such place is up behind her back.)
 func _elbow_way(i: int, at: Vector3) -> Vector3:
 	var g := 1.0 if i == 0 else -1.0
-	var to := (_chest.basis.inverse() * (at - _shoulder(i))).normalized()
-	var way := Vector3(g, -0.2, -0.5).normalized()   # (up over her head: outward)
-	if to.y < 0.95:
-		way = (Quaternion(Vector3.DOWN, to) * Vector3(0.45 * g, 0.0, 1.0).normalized()).lerp(way, smoothstep(0.55, 0.95, to.y))
-	way += Vector3(0.3 * g, -1.0, 0.0) * maxf(-to.x * g, 0.0) * 1.2   # (across her chest: down, not into it)
+	var to := (_chest_in.basis * (at - _shoulder(i))).normalized()
+	var ahead := Vector3(0.24 * g, -0.34, -0.91).normalized()
+	var way := Quaternion(ahead, to) * Vector3(0.45 * g, -1.0, 0.1).normalized() if to.dot(ahead) > -0.999 else Vector3(g, 0.0, 0.0)
+	if _pumps[i] > 0.0:
+		way = way.lerp(_swung[i], _pumps[i])
 	return (_chest.basis * way).normalized()
 
 
+# Running, a hand with nothing in it swings from her shoulder against her legs, its elbow bent and close by her side.
+const PUMPS := Vector4(40.0, 44.0, 104.0, 80.0)     ## degrees: her upper arm ahead and back, her elbow bent ahead and back
+const STROLLS := Vector4(20.0, 20.0, 34.0, 16.0)    ## ...and walking
+var _pumps: Array[float] = [0.0, 0.0]   ## 0..1: how much that arm does so
+var _swung: Array[Vector3] = [Vector3.BACK, Vector3.BACK]   ## ...and where its upper arm points then, seen from her chest
+
+
+func _pumps_there(i: int, delta: float) -> Vector3:
+	var g := 1.0 if i == 0 else -1.0
+	var swings := -_swings_there() * g
+	var d := _doing
+	var busy := d.act in ["swing", "punch"] and d.act_t < d.act_length or d.guard or d.broken > 0.0 or _hit < TAKES.y or _drags or _drives > 0.6
+	_pumps[i] = _near(_pumps[i], 0.0 if busy else smoothstep(0.0, 1.0, _steps), 16.0, delta)
+	var by := PUMPS.lerp(STROLLS, _walk) * PI / 180.0
+	var hangs := (Vector3.DOWN + _chest_in.basis * Vector3.DOWN).normalized()
+	var a := swings * (by.x if swings > 0.0 else by.y)
+	var bent := lerpf(by.w, by.z, swings * 0.5 + 0.5)
+	var upper := hangs.rotated(Vector3.RIGHT, a) + Vector3(0.16 * g, 0.0, 0.0)
+	var fore := hangs.rotated(Vector3.RIGHT, a + bent) - Vector3(0.12 * g * maxf(swings, 0.0), 0.0, 0.0)
+	_swung[i] = upper.normalized()
+	return _swung[i] * BodyArm.UPPER + fore.normalized() * (BodyArm.FORE + TO_GRIP * hand_size)
+
+
+## Her hand with nothing in it: there, straight on from its forearm; the higher the arm the further back it bends (straight on it would droop like a claw).
+func _hangs_free(i: int, to: Vector3, delta: float) -> Transform3D:
+	var pumps := _pumps_there(i, delta)
+	var off := _chest_in.basis * (to - _shoulder(i))
+	var at := _in_an_arc(i, _shoulder(i) + _chest.basis * off.lerp(pumps, _pumps[i]), delta)
+	var way := _elbow_way(i, at) if _fresh else _elbows[i].now(_chest.basis, (at - _shoulder(i)).normalized())   # (where her elbow is, not where it's going)
+	var fore := _forearm(i, at, way)
+	var thumb := _folds(fore, way).rotated(fore, PALM_IN * (1.0 if i == 1 else -1.0))
+	var raised := smoothstep(-0.85, -0.35, _arcs[i].way.y) * (1.0 - _pumps[i])
+	fore = fore.rotated(thumb.normalized(), BENDS_BACK * raised * (-1.0 if i == 0 else 1.0))
+	return Transform3D(Basis(thumb, -fore, thumb.cross(-fore)), at)
+
+
+## How her steps swing her arms, as _sway: a little early, as an arm takes a moment to get there and goes ahead with the knee, not with the foot.
+func _swings_there() -> float:
+	return cos(TAU * (stride.phase + ARMS_LEAD)) * _swings_far
+
+const ARMS_LEAD := 0.12   ## of two steps
+var _swings_far := 0.0    ## 0..1
+
+
+## An elbow that hangs by itself is quicker than one that holds something up.
+func _elbow_follows(i: int, what: StringName) -> float:
+	return maxf(super(i, what), 45.0) if what == &"idle" else super(i, what)
+
+
+## Her sword arm swings a little with her steps too, all of it from the shoulder. It keeps its line: her chest turns with every step, her arm and the blade don't
+## turn with it, or the blade would whip half round her at every step.
+func _sword_hand() -> Vector3:
+	var goes := -_swings_there() * deg_to_rad(SWORD_SWINGS)
+	return SHOULDER + _as_steady((_now[BodyPose.SWORD_AT] - SHOULDER).rotated(Vector3.RIGHT, goes))
+
+const SWORD_SWINGS := 9.0   ## degrees ahead, and as far back
+
+
+func _at_rest() -> Transform3D:
+	return _held_at(_sword_hand(), _as_steady(_now[BodyPose.SWORD_POINTS]), _as_steady(_now[BodyPose.SWORD_EDGE]))
+
+
+## A way seen from her chest as it is between two steps -> the same way seen from her chest now.
+func _as_steady(way: Vector3) -> Vector3:
+	return _chest_in.basis * (_leaning(_lean - _chest_sways()) * way)
+
+
 ## The way that forearm goes with what her hand holds there, her hand straight on from it...
-func _forearm(i: int, at: Vector3) -> Vector3:
+func _forearm(i: int, at: Vector3, way: Vector3) -> Vector3:
 	var from := _shoulder(i)
 	var to := (at - from).normalized()
-	var way := _elbow_way(i, at)
 	var fore := BodyArm.FORE + TO_GRIP * hand_size
 	var far := clampf(from.distance_to(at), 0.05, (BodyArm.UPPER + fore) * 0.999)
 	var along := clampf((BodyArm.UPPER * BodyArm.UPPER + far * far - fore * fore) / (2.0 * BodyArm.UPPER * far), -1.0, 1.0)
@@ -1046,8 +1215,7 @@ func _forearm(i: int, at: Vector3) -> Vector3:
 
 
 ## ...and the way her elbow folds: where her thumb points by itself.
-func _folds(i: int, at: Vector3, fore: Vector3) -> Vector3:
-	var way := _elbow_way(i, at)
+func _folds(fore: Vector3, way: Vector3) -> Vector3:
 	return -(way - fore * way.dot(fore)).normalized()
 
 
@@ -1072,16 +1240,24 @@ func _held_at(at: Vector3, points: Vector3, edge: Vector3) -> Transform3D:
 	if _path == null:
 		return super(at, points, edge)
 	var hand := _half() + _chest.basis * at
-	var fore := _forearm(0, hand)
-	var by_itself := _folds(0, hand, fore) * (-1.0 if _path.st.hand_grip == BladeStats.HandGrip.REVERSE else 1.0)
-	var side := fore.cross(by_itself)
+	var way := _elbow_way(0, hand)
+	var fore := _forearm(0, hand, way)
+	var by_itself := _folds(fore, way) * (-1.0 if _path.st.hand_grip == BladeStats.HandGrip.REVERSE else 1.0)
+	var side := fore.cross(_folds(fore, way))   # (out, away from her)
 	var b := (_chest.basis * points).normalized()
 	var along := asin(clampf(b.dot(fore), -1.0, 1.0))
 	var turned := atan2(b.dot(side), b.dot(by_itself) + 0.3 * absf(b.dot(fore)))   # (along her arm any way round would do: the one it has by itself)
 	along = _no_more_than(along, BLADE_ALONG)
-	turned = _no_more_than(turned, BLADE_ROUND)
+	turned = wrapf(turned, TURNS_BACK - PI, TURNS_BACK + PI)
+	turned = _no_more_than(turned, BLADE_ROUND.x if turned > 0.0 else BLADE_ROUND.y)
+	_blade_round = turned if _fresh else lerpf(_blade_round, turned, 1.0 - exp(-BLADE_COMES * _delta))   # (the one side it can be furthest round and the other are a picture apart)
+	turned = _blade_round
 	b = (by_itself * cos(turned) + side * sin(turned)) * cos(along) + fore * sin(along)
 	return super(at, _chest.basis.inverse() * b, edge)
+
+
+const BLADE_COMES := 24.0    ## 1/s: how quickly it goes round there
+var _blade_round := 0.0     ## how far round her forearm the blade is from where it would be by itself (radians)
 
 
 ## `v`, but never past `most` either way (from two thirds of it on it gives less and less).
@@ -1097,38 +1273,31 @@ func _right(delta: float) -> void:
 	if held.visible or _s.lying:
 		super(delta)
 		return
-	var k := smoothstep(0.0, 1.0, _steps)
-	var ahead := maxf(-_sway, 0.0)
-	var behind := maxf(_sway, 0.0)
-	var other := _now[BodyPose.LEFT_AT] * Vector3(-1.0, 1.0, 1.0) + Vector3(0.02 * absf(_sway), 0.05 * ahead - 0.05 * behind, 0.13 * behind - 0.26 * ahead)
-	var at := _half() + _chest.basis * _now[BodyPose.SWORD_AT].lerp(other, k)
-	var fore := _forearm(0, at)
-	var thumb := _folds(0, at, fore).rotated(fore, -PALM_IN)
-	_arm(0, Transform3D(Basis(thumb, -fore, thumb.cross(-fore)), at), &"round" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
+	_arm(0, Transform3D(Basis.IDENTITY, _half() + _chest.basis * _now[BodyPose.SWORD_AT]), &"fist" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
 
 
-## Her free hand points along her forearm, wherever the arm swings: pointing another way, her elbow would come up for it.
+## (An arc and the way her steps swing it come in _arm, once it's known what the hand does.)
+func _left_hand() -> Vector3:
+	return _now[BodyPose.LEFT_AT]
+
+
+## The launcher points along her forearm, wherever the arm is: pointing another way, her elbow would come up for it.
 func _left(delta: float) -> void:
 	var points := _now[BodyPose.LEFT_POINTS]
-	var ahead := maxf(_sway, 0.0)   # (her steps swing it: ThirdPersonFigure._left)
-	var behind := maxf(-_sway, 0.0)
-	var at := _half() + _chest.basis * (_now[BodyPose.LEFT_AT] + Vector3(-0.02 * absf(_sway), 0.05 * ahead - 0.05 * behind, 0.13 * behind - 0.26 * ahead))
-	var fore := _forearm(1, at)
-	_thumb = _folds(1, at, fore).rotated(fore, PALM_IN)
-	if _out > 0.0:
+	if _out > 0.0 or _s.rope is Vector3:
+		var at := _half() + _chest.basis * _left_hand()
+		var way := _elbow_way(1, at)
+		var fore := _forearm(1, at, way)
+		_thumb = _folds(fore, way).rotated(fore, PALM_IN)
 		fore = fore.rotated(fore.cross(_thumb).normalized(), HELD_UP)
-	fore = _chest.basis.inverse() * fore
-	var off := fore.angle_to(points)
-	if off > WRIST_BENDS:
-		var axis := fore.cross(points)
-		_now[BodyPose.LEFT_POINTS] = fore.rotated(axis.normalized(), WRIST_BENDS * smoothstep(0.0, 0.3, PI - off)) if axis.length() > 0.001 else fore
+		_now[BodyPose.LEFT_POINTS] = _chest_in.basis * fore
 	super(delta)
 	_now[BodyPose.LEFT_POINTS] = points
 
 
-## Her left hand with nothing in it goes straight on from her forearm (_left), her thumb where the launcher's top would be; running she makes a fist, as her right one does.
+## Her left hand with nothing in it goes straight on from her forearm (_hangs_free); running she makes a fist, as her right one does.
 func _hold_nothing(rest: Transform3D, delta: float) -> void:
-	_arm(1, Transform3D(Basis(rest.basis.y, rest.basis.z, rest.basis.x), rest.origin), &"round" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
+	_arm(1, Transform3D(Basis.IDENTITY, rest.origin), &"fist" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
 
 
 func _makes_fists() -> bool:

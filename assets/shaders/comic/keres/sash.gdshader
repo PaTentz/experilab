@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, ambient_light_disabled;
+render_mode cull_disabled, ambient_light_disabled, depth_draw_always;
 #include "res://assets/shaders/comic/keres/paint.gdshaderinc"
 #include "res://assets/shaders/third_person/strands.gdshaderinc"
 // Torn black cloth, drawn: a few flat folds with an ink line in each, dark wine inside, and an end torn into long points.
@@ -68,7 +68,7 @@ void fragment() {
 	paint(c, left, ALBEDO, ROUGHNESS);
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	EMISSION = c * left * 0.14;   // (enough to tell its folds from black in the dark)
+	EMISSION = by_itself(c, left, vec3(0.14));   // (enough to tell its folds from black in the dark)
 	st_true = normalize(NORMAL);
 	NORMAL = kind_said(KIND_YOU, st_true);
 }
