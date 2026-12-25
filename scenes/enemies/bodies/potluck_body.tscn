@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/bodies/potluck_rig.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/thumps.tres" id="x2"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/spills.tres" id="x3"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/lurches.tres" id="x4"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/rips.tres" id="x5"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/slaps.tres" id="x6"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/clacks.tres" id="x7"]
+[ext_resource type="Resource" path="res://resources/enemies/potluck/flops.tres" id="x8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/potluck/sack.res" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/body_part.gd" id="x10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/potluck/arm.res" id="x11"]
+[ext_resource type="Script" path="res://scripts/enemies/moves/hit_shape.gd" id="x12"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+resource_local_to_scene = true
+radius = 0.96
+height = 2.06
+
+[sub_resource type="CapsuleShape3D" id="r2"]
+radius = 0.27
+height = 2.4
+
+[node name="Body" type="Node3D"]
+editor_description = "The body of a Potluck: a sack that is fat, thin or flat, and the arm with the knife in it. PotluckRig (scripts/enemies/bodies) moves it. Keep the names of the nodes: the animations and the script find them by name. The sack is made by tools/bodies/potluck_sack.sh, the arm and what falls out of it by tools/comic."
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("x1")
+thumps = ExtResource("x2")
+spills = ExtResource("x3")
+lurches = ExtResource("x4")
+rips = ExtResource("x5")
+slaps = ExtResource("x6")
+clacks = ExtResource("x7")
+flops = ExtResource("x8")
+
+[node name="Sack" type="MeshInstance3D" parent="Rig"]
+mesh = ExtResource("x9")
+custom_aabb = AABB(-1.9, -0.3, -1.9, 3.8, 3.1, 3.8)
+
+[node name="Part" type="Area3D" parent="Rig/Sack"]
+script = ExtResource("x10")
+
+[node name="Ball" type="CollisionShape3D" parent="Rig/Sack/Part"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.03, 0)
+shape = SubResource("r1")
+
+[node name="Reach" type="Node3D" parent="Rig"]
+editor_description = "The middle of the sack: the arm goes out from here, toward you."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+
+[node name="Arm" type="MeshInstance3D" parent="Rig/Reach"]
+mesh = ExtResource("x11")
+visible = false
+
+[node name="Knife" type="Area3D" parent="Rig/Reach"]
+script = ExtResource("x12")
+editor_description = "What the knife hits. It lies 6 cm beside the blade: aimed right through your middle, the physics sometimes finds nothing (two capsules whose middle lines cross)."
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Rig/Reach/Knife"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.06, 0, -1.65)
+shape = SubResource("r2")
+
+[node name="Root" type="Marker3D" parent="Rig/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
+
+[node name="Tip" type="Marker3D" parent="Rig/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.8)

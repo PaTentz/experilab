@@ -34,6 +34,7 @@ func bring(which: int) -> void:
 	Fx.clear_dead()
 	var at := spots(ArenaSpot.Kind.SPAWN)
 	var line := lineups[chosen]
+	Fighters.fight_on(self, line.at_once if line.at_once > 0 else at_once)
 	var n := 0
 	for e in line.who:
 		if e == null or e.fighter == null:

@@ -71,6 +71,8 @@ extends Resource
 @export_range(5.0, 500.0, 1.0) var farthest := 60.0
 ## The same by time: it bursts after this many seconds of touching nothing (thrown off the map).
 @export_range(0.5, 30.0, 0.1) var longest_fall := 4.0
+## There are too many dead bodies (Lab > Hits & kills > When you kill, Max Dead Bodies) and all of them still fly. On: this one flies on, and the first that comes to rest sinks away. Off: the oldest bursts in the air.
+@export var flies_out := false
 
 @export_group("Its body")
 ## What its torn ends, its guts and its lumps are made of. Empty = the same as its skin (a skin that is a picture of its own body, laid out on it, has to say it here).

@@ -418,9 +418,10 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	_check("grenade: its explosion, the one when it's shot in the air and a barrel's each have their own sparks and ring (4 m is 4 m, however big it is)",
 		got == {"touch": [[111], [0.3], 8.0], "air": [[222], [0.6], 4.0], "barrel": [[333], [0.02], 7.7]}, got)
 	# A new explosion looks like the others from the start: a thin faint ring, 300 big sparks that end (what its files are copied from).
+	# (The Heartthrob's has a look of its own.)
 	var fresh := ExplosionLook.new()
 	var folder := "res://resources/fx/explosions/"
-	var others: Array = Array(DirAccess.get_files_at(folder)).filter(func(f: String) -> bool: return f.ends_with(".tres") and not f.ends_with("_sparks.tres")).map(func(f: String) -> ExplosionLook: return load(folder + f))
+	var others: Array = Array(DirAccess.get_files_at(folder)).filter(func(f: String) -> bool: return f.ends_with(".tres") and not f.ends_with("_sparks.tres") and f != "heartthrob_explosion.tres").map(func(f: String) -> ExplosionLook: return load(folder + f))
 	var alike: bool = others.all(func(look: ExplosionLook) -> bool:
 		return look.explosion_ring == fresh.explosion_ring and look.explosion_ring_width == fresh.explosion_ring_width and look.explosion_smoke_time == fresh.explosion_smoke_time \
 			and look.sparks.count == 300 and look.sparks.size == 4.0 and look.sparks.time == 0.8 and look.sparks.max_distance > 0.0)
@@ -429,9 +430,11 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 	# Everything that explodes has a look and sparks nothing else uses, each in the Lab, and its old tuning came along.
 	var booms := []
 	var without := []
-	var dirs: Array = ["res://resources/enemies/shots", "res://scenes/level_kit/hazards"]
+	var dirs: Array = ["res://scenes/level_kit/hazards"]
 	for weapon: String in DirAccess.get_directories_at("res://resources/weapons"):
 		dirs.append("res://resources/weapons/" + weapon)
+	for enemy: String in DirAccess.get_directories_at("res://resources/enemies"):
+		dirs.append("res://resources/enemies/" + enemy)
 	for dir: String in dirs:
 		for file: String in DirAccess.get_files_at(dir):
 			var thing: Object = load(dir.path_join(file))
@@ -442,7 +445,7 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 					continue
 			elif not "blast_radius" in thing or thing.blast_radius <= 0.0:
 				continue
-			var own: Array = [thing.explosion] + ([thing.air_explosion] if thing.get("shoot_size") else [])
+			var own: Array = [thing.explosion] + ([thing.air_explosion] if thing.get("shoot_size") and thing.air_explosion != null else [])
 			if thing is Node:
 				thing.free()
 			for look in own:
@@ -456,8 +459,8 @@ func _own_explosion_checks(player, gun, at: Vector3) -> void:
 		for e: String in [s, s + " sparks"]:
 			if lab.has_section(e) and LabLayout.places().has(e):
 				in_lab.append_array(lab.find_section(e).objects)
-	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 22 and not twice
-		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 22 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
+	_check("explosions: everything that explodes has its own look and sparks, shared with nothing, and all of them are in the Lab", without.is_empty() and booms.size() == 24 and not twice
+		and booms.all(func(l) -> bool: return in_lab.has(l)) and in_lab.size() == 24 and TuningMigrations.EXPLOSION_SIZES.keys().all(func(k: String) -> bool: return LabLayout.EXPLOSIONS.has(k)) and TuningMigrations.EXPLOSION_SIZES.size() == 9, [without, booms.size(), in_lab.size()])
 	var old: Dictionary = TuningMigrations.carry_over({"FX": {"explosion_ring": 0.2, "tracers_enabled": false}, "Explosion sparks": {"count": 300, "max_distance": 7.0}})
 	var again: Dictionary = TuningMigrations.carry_over(old.duplicate(true))
 	var mine: Dictionary = TuningMigrations.carry_over({"Assault rifle grenade": {"air_blast_radius": 12.0, "self_push": 9.0}, "Explosion sparks": {"max_distance": 6.0}})

@@ -3,6 +3,9 @@ extends RefCounted
 ## The dead bodies that lie around (DeadBody), and how your hits find them. Whatever of yours hits calls this after it's done with the
 ## living: they always come first, and a dead one never stops a shot, takes a hit from someone alive or gets in your way.
 
+## What else lies about from an enemy and isn't a body (PotluckThings): a node in this group goes when the bodies go (clear), and each explosion calls its blown(at, radius).
+const LEFTOVERS := &"dead_leftovers"
+
 static var all: Array[DeadBody] = []   ## the ones you can hit, the oldest first
 
 
@@ -15,13 +18,24 @@ static func clear() -> void:
 	for b: DeadBody in all.duplicate():
 		b.queue_free()
 	all.clear()
+	Fx.get_tree().call_group(LEFTOVERS, &"queue_free")
 
 
 ## One more: too many (Fx.max_dead_bodies), and the oldest that's down on the floor sinks away (none is: the oldest).
 static func add(b: DeadBody) -> void:
 	all.append(b)
+	thin_out()
+
+
+## Too many of them: see add(). One that may fly out first (DeadBodyLook.flies_out) only goes once it has come to rest (DeadBody asks again then).
+static func thin_out() -> void:
 	while all.size() > maxi(Fx.max_dead_bodies, 1):
-		all[maxi(all.find_custom(func(d: DeadBody) -> bool: return d.is_down), 0)].sink()
+		var goes := all.find_custom(func(d: DeadBody) -> bool: return d.is_down and (d.is_still() or not d.look.flies_out))
+		if goes < 0:
+			goes = all.find_custom(func(d: DeadBody) -> bool: return not d.look.flies_out)
+		if goes < 0:
+			return
+		all[goes].sink()
 
 
 ## A shot of yours went along `way` (points) and ended at `end`: it goes through every dead body before that. `damage`: how much it does that far
@@ -123,6 +137,7 @@ static func slammed(at: Vector3, radius: float, damage: float, by: Player, cut: 
 ## An explosion, whoever's: it tears apart what lies in it. Yours (`by`): `damage` is what it does in its middle, `same` the shot it came out of (one
 ## that went through it and then blew up beside it is one hit).
 static func blasted(at: Vector3, radius: float, by: Player = null, damage := 0.0, same := 0) -> void:
+	Fx.get_tree().call_group(LEFTOVERS, &"blown", at, radius)
 	for b: DeadBody in all.duplicate():
 		if Fx.now() - b.born < 0.2:   # (what it killed: that has its own)
 			continue

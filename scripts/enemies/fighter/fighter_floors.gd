@@ -24,6 +24,7 @@ const WAIT := 0.5          ## you have to be there this long (a jump over it isn
 const LOOK := 0.25         ## it looks for a leap this often (seconds)
 const TRIES := 4           ## ...this many places each time
 const PLACES := 24
+const BESIDE := 8          ## ...and this many more right beside you, for one that leaps there (FighterDef.leaps_beside_you)
 const LIP := 0.35          ## it steps up onto an edge this high (the side of a ramp's low end), metres
 const STUCK := 1.0         ## it has got nowhere for this long: it leaps out of where it is (seconds)
 const FAR := 20.0          ## it doesn't leap further than this along the ground (metres)
@@ -156,17 +157,18 @@ static func _way_there(f: Fighter, to: Vector3) -> bool:
 static func _leap_there(f: Fighter) -> bool:
 	var g := f.floors
 	var space := f.get_world_3d().direct_space_state
+	var places := PLACES + (BESIDE if f.def.leaps_beside_you > 0.0 else 0)
 	for i in TRIES:
-		var n := (g.first + i) % PLACES
+		var n := (g.first + i) % places
 		@warning_ignore("integer_division")
-		var far: float = [4.5, 8.0, 12.0][n / 8]
+		var far: float = [4.5, 8.0, 12.0, f.def.leaps_beside_you][n / 8]
 		var p := g.at + Vector3.FORWARD.rotated(Vector3.UP, TAU * ((n % 8) + 0.5 * float(n >= 8)) / 8.0) * far
 		var floor_hit := LevelRay.hit(f, space, p + Vector3.UP * 1.2, p + Vector3.DOWN * 0.8)
 		if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < 0.7 or LevelRay.blocked(f, space, g.at + Vector3.UP, p + Vector3.UP):
 			continue
 		if _leap_to(f, floor_hit["position"], [1.5, 3.5, 6.0]):
 			return true
-	g.first = (g.first + TRIES) % PLACES
+	g.first = (g.first + TRIES) % places
 	return false
 
 
