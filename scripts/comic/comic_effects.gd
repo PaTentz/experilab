@@ -9,6 +9,11 @@ const POOLS := "res://assets/textures/comic/blood/"      ## the shape of each po
 const SOLID := 0.0005                                    ## what we set as "how see-through": anything else in there is the game's word
 const STAR := 1.1                                        ## the black star behind a parry glint, how much bigger than it
 
+const DUST := "res://scenes/fx/land_dust.tscn"             ## what you throw up as you land...
+const DRAWN_DUST := "res://scenes/fx/land_dust_drawn.tscn"   ## ...and what it is in the comic: all of this of it
+const DUST_IS: Array[StringName] = [&"mesh", &"amount", &"lifetime", &"explosiveness", &"emission_sphere_radius", &"direction", &"spread", &"flatness", &"gravity", &"initial_velocity_min",
+	&"initial_velocity_max", &"damping_min", &"damping_max", &"scale_amount_min", &"scale_amount_max", &"scale_amount_curve"]
+
 var world: ComicWorld
 var _health: Array[WeakRef] = []    # the pieces of health
 var _sparks: Array[WeakRef] = []
@@ -37,6 +42,12 @@ func fit(g: GeometryInstance3D) -> bool:
 		world.soft(g, &"material_override", _look("slash" if yours else "his_slash"))
 		if not yours:
 			_trails.append(weakref(g))
+		return true
+	if g is CPUParticles3D and g.scene_file_path == DUST:
+		var drawn: Node = (BackgroundReader.here(DRAWN_DUST) as PackedScene).instantiate()
+		for what in DUST_IS:
+			world.soft(g, what, drawn.get(what))
+		drawn.free()
 		return true
 	var over := g as GPUParticles3D
 	if over != null and _are_sparks(over):

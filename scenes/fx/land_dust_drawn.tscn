@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_dust.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="puff"]
+shader = ExtResource("1")
+shader_parameter/paint = Color(0.6, 0.54, 0.55, 1)
+shader_parameter/under = Color(0.47, 0.41, 0.44, 1)
+
+[sub_resource type="SphereMesh" id="cloud"]
+material = SubResource("puff")
+radius = 0.15
+height = 0.22
+radial_segments = 28
+rings = 14
+
+[sub_resource type="Curve" id="grows"]
+_data = [Vector2(0, 0.5), 0.0, 4.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -2.6, 0.0, 0, 0]
+point_count = 3
+
+[node name="LandDust" type="CPUParticles3D"]
+editor_description = "The dust under your feet as you land hard, in the comic (ComicEffects gives land_dust.tscn all of this while that look is on): puffs that roll out along the floor."
+emitting = false
+amount = 44
+lifetime = 0.36
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("cloud")
+emission_shape = 1
+emission_sphere_radius = 0.24
+direction = Vector3(1, 0, 0)
+spread = 180.0
+flatness = 1.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 1.4
+initial_velocity_max = 3.6
+damping_min = 9.0
+damping_max = 12.0
+scale_amount_min = 0.4
+scale_amount_max = 1.15
+scale_amount_curve = SubResource("grows")
