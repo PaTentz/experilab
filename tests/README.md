@@ -41,6 +41,7 @@ measures both (how to run them is at their top). `perf/dead_bodies.gd` measures 
 | `golden/` | recordings of every move and cut, step by step |
 | `levels/`, `data/` | small levels and files only the tests use |
 | `editor_check.tscn` | the levels side by side: a full run opens it in the editor and looks for errors |
+| `closing.gd` | closes the game at two bad moments (a file still being read, work still queued): a full run checks that it ends |
 | `perf/`, `net/` | what `run_perf.sh`, `same_fight.sh` and `run_net.sh` run |
 
 ## Adding a check

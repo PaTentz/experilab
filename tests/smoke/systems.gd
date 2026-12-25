@@ -43,17 +43,18 @@ func _reader_checks() -> void:
 	slow.set_meta(&"many", many)
 	ResourceSaver.save(slow, path)
 	slow = null
-	var got := {"reading": false, "theirs": null, "mine": null}
+	var got := {"reading": false, "meanwhile": false, "theirs": null, "mine": null}
 	BackgroundReader.ask(path)
 	for i in 200:
 		await process_frame
 		if BackgroundReader._on == path:
 			break
 	(func() -> void: got.theirs = BackgroundReader.now(path)).call_deferred()
-	got.reading = BackgroundReader._on == path and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	got.reading = BackgroundReader._on == path and BackgroundReader._got == null and BackgroundReader._thread.is_alive()
 	got.mine = BackgroundReader.now(path)
+	got.meanwhile = got.theirs != null
 	await process_frame
-	_check_all("reader: needed twice while the game waits for it, a file is read once and both have it", {"it was still being read": got.reading, "there": got.mine is Gradient,
+	_check_all("reader: needed twice while the game waits for it, a file is read once and both have it", {"it was still being read": got.reading, "the other asked while this one waited": got.meanwhile, "there": got.mine is Gradient,
 		"the same": got.mine != null and got.mine == got.theirs, "whole": got.mine != null and got.mine.get_meta(&"many", PackedFloat32Array()).size() == LONG, "nothing is on": BackgroundReader._on == ""}, got)
 	BackgroundReader.forget(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
