@@ -10,11 +10,15 @@ extends NavigationRegion3D
 ##
 ## One much taller than the others (TallMover.needs_room) gets one too, with only the floor that has that much room over it: it goes round a
 ## low gate. That is a navigation map of its own, made when the first one like that shows up (NavPath.own_map).
+##
+## Something stands in somebody's way that isn't on the map (a crate, a gate that came down): a copy of it, cut along that thing (NavCut), for
+## everybody who ran into it, until nobody needs it any more.
 
 const CELL := 0.25        ## = the navigation map's default cell size
 const CLIMB := 0.25       ## no climbing: a 0.8 m rim is a wall to walk round
 const MAX_SLOPE := 40.0   ## degrees
 const MOST_LAYERS := 30   ## (a navigation layer is one bit of 32: 1 = everyone's)
+const CUT_KEPT := 10.0    ## a copy that's cut along something is thrown away when nobody asked for it this long (seconds)
 const TALL_RADIUS := 1.75 ## a tall one keeps at least this far from walls and edges, and from what hangs too low for it (metres)
 
 var baked := false        ## it's ready: enemies path on it
@@ -26,6 +30,8 @@ var _level: Level
 var _t0 := 0
 var _instead: NavigationMesh   # use() asked for this one before the level's own was baked
 var _tall := {}                # metres of room -> [its navigation map, its region, the mesh in it]
+
+var _cuts: Array[NavCut] = []
 
 var changes := false      ## its place changes (ArenaLayouts): that bakes the tall ones' maps too, for each way it can stand
 
@@ -115,8 +121,87 @@ func use_with_room(nm: NavigationMesh, room: float) -> void:
 	_make_sure_in_map(nm, _tall[room][1], _tall[room][0])
 
 
+# ---------------------------------------------------------------- round something that isn't on the map
+
+## The navigation map for `walker`, who knows that something stands along each of `lines` ([one end, the other end]): like its own (`tall`, or the one of
+## that navigation layer), cut along them. Invalid: its place has none, or it isn't made yet (ask again).
+static func map_without(walker: Node3D, lines: Array, tall: RID, layer: int) -> RID:
+	for l: Level in walker.get_tree().get_nodes_in_group("level"):
+		if l.nav != null and l.bounds().grow(1.0).has_point(walker.global_position):
+			return l.nav._map_without(lines, l.nav._mesh_of(tall, layer))
+	return RID()
+
+
+func _mesh_of(tall: RID, layer: int) -> NavigationMesh:
+	if tall.is_valid():
+		for t: Array in _tall.values():
+			if t[0] == tall:
+				return t[2]
+		return null
+	return across[layer].navigation_mesh if across.has(layer) else navigation_mesh
+
+
+func _map_without(lines: Array, mesh: NavigationMesh) -> RID:
+	if mesh == null:
+		return RID()
+	var now := Engine.get_physics_frames()
+	var here := global_transform.affine_inverse()
+	lines = lines.map(func(line: Array) -> Array: return [here * (line[0] as Vector3), here * (line[1] as Vector3)])
+	var cut: NavCut
+	for c: NavCut in _cuts:
+		if c.mesh == mesh and _same_lines(c.lines, lines):
+			cut = c
+	if cut == null:
+		for c: NavCut in _cuts.duplicate():
+			if now - c.asked > CUT_KEPT * Engine.physics_ticks_per_second:
+				_throw_away(c)
+		cut = NavCut.new()
+		cut.mesh = mesh
+		cut.lines = lines
+		cut.task = WorkerThreadPool.add_task(cut.make)
+		_cuts.append(cut)
+	cut.asked = now
+	if cut.task >= 0:
+		if not WorkerThreadPool.is_task_completed(cut.task):
+			return RID()
+		WorkerThreadPool.wait_for_task_completion(cut.task)
+		cut.task = -1
+		cut.map = NavigationServer3D.map_create()
+		NavigationServer3D.map_set_cell_size(cut.map, NavCut.CELL)
+		NavigationServer3D.map_set_cell_height(cut.map, NavCut.CELL)
+		NavigationServer3D.map_set_active(cut.map, true)
+		cut.region = NavigationServer3D.region_create()
+		NavigationServer3D.region_set_navigation_layers(cut.region, 0xFFFFFFFF)
+		NavigationServer3D.region_set_transform(cut.region, global_transform)
+		NavigationServer3D.region_set_map(cut.region, cut.map)
+		NavigationServer3D.region_set_navigation_mesh(cut.region, cut.made)
+	return cut.map
+
+
+static func _same_lines(some: Array, others: Array) -> bool:
+	if some.size() != others.size():
+		return false
+	for i in some.size():
+		var a: Array = some[i]
+		var b: Array = others[i]
+		if (a[0].distance_to(b[0]) > 0.4 or a[1].distance_to(b[1]) > 0.4) and (a[0].distance_to(b[1]) > 0.4 or a[1].distance_to(b[0]) > 0.4):
+			return false
+	return true
+
+
+func _throw_away(cut: NavCut) -> void:
+	_cuts.erase(cut)
+	if cut.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(cut.task)
+	if cut.map.is_valid():
+		NavigationServer3D.free_rid(cut.region)
+		NavigationServer3D.free_rid(cut.map)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		for c: NavCut in _cuts.duplicate():
+			_throw_away(c)
 		for t: Array in _tall.values():
 			NavigationServer3D.free_rid(t[1])
 			NavigationServer3D.free_rid(t[0])

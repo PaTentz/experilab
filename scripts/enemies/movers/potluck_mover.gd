@@ -28,6 +28,9 @@ const CHEST := 0.9       # it looks for walls this high over the floor (metres)
 const DROP := 2.6        # floor this much lower than where it is is still floor (metres)
 const MOST := 1.85       # no lurch is faster than this many times its speed
 const LEAST := 0.5       # a lurch shorter than this (metres) is none
+const SHORTEST := 2.0    # the next corner nearer than this: it lurches on round it (metres)
+const GOOD := 0.7        # a lurch that a wall cuts off sooner than this share of it isn't good: it looks for a better one...
+const WIDER := 0.7       # ...this much to the side (radians)
 const RISES := 0.12      # it's at its fastest from this share of a lurch...
 const EASES := 0.58      # ...to this one
 const SHARE := 0.73      # as fast as that it would go all the time to get as far
@@ -38,10 +41,12 @@ var _long := 0.5         # ...of this many
 var _wait := 0.0         # seconds it still stands
 var _step := Vector3.INF # where it goes: its goal, or the next corner on its way there
 var _speed := 0.0
+var _walled := 0         # so many lurches in a row a wall stood right where it had to go
 var _deep := DROP        # floor that much lower than where it is will do now
 
 
 func _ready() -> void:
+	nav.corner_reached = ROOM   # (no nearer to a wall than that: it doesn't get right to a corner)
 	_wait = randf() * (lurch_time + catch_time)   # (a crowd doesn't start in step)
 
 
@@ -81,7 +86,8 @@ func placed(_f: Fighter) -> void:
 func _goes_on(f: Fighter, delta: float) -> void:
 	if way != Vector3.ZERO:
 		_t += delta
-		if f.is_on_wall() and way.dot(f.get_wall_normal()) < 0.0:
+		if f.is_on_wall() and way.dot(f.get_wall_normal()) < 0.0 and not FighterFloors.step_up(f, way):   # (a low edge: up onto it; a wall: back off it)
+			_ran_into(f, _step)
 			way = way.bounce(f.get_wall_normal()) * off_walls
 			way.y = 0.0
 		if _t >= _long:
@@ -105,21 +111,46 @@ func _now() -> float:
 
 
 func _lurches(f: Fighter) -> void:
-	var to := _step - f.global_position
-	to.y = 0.0
+	_looks_ahead(f)
 	_long = lurch_time * randf_range(1.0 - uneven, 1.0 + uneven)
 	var from_others := Fighters.push_apart(f, apart) if apart > 0.0 else Vector3.ZERO
 	var turn := deg_to_rad(sideways) * randf_range(-1.0, 1.0) * (0.35 if nav.detour else 1.0)
-	var far := minf(_speed * (_long + catch_time) / maxf(cos(turn), 0.5), to.length())
-	var go := to.normalized() * far if far > arrive else Vector3.ZERO
-	for side: float in [1.0, -1.0, 0.0]:
-		var there := _as_far_as_it_can(f, (go.rotated(Vector3.UP, turn * side) + from_others).limit_length(_speed * MOST * _long * SHARE))
-		if there.length() > LEAST:
+	var round_it := nav.further(f.global_position, SHORTEST) if nav.detour and not nav.leap else _step
+	for to: Vector3 in [round_it, _step] if round_it != _step else [_step]:
+		var cuts := to != _step   # (a corner so near that a whole lurch would go for half a metre: round it, if nothing's in the way)
+		to = (to - f.global_position) * Vector3(1, 0, 1)
+		var far := minf(_speed * (_long + catch_time) / maxf(cos(turn), 0.5), to.length())
+		var go := to.normalized() * far if far > arrive else Vector3.ZERO
+		var best := Vector3.ZERO
+		for by: float in [turn, -turn, 0.0] if cuts else [turn, -turn, 0.0, WIDER, -WIDER, WIDER * 1.7, -WIDER * 1.7]:
+			var wants := (go.rotated(Vector3.UP, by) + from_others).limit_length(_speed * MOST * _long * SHARE)
+			var there := _as_far_as_it_can(f, wants)
+			if there.length() > (wants.length() - 0.05 if cuts else maxf(wants.length() * GOOD, LEAST)):
+				best = there
+				break
+			if not cuts and there.length() > LEAST and there.dot(go) > best.dot(go):   # (a wall cuts it short: maybe wider off it goes further)
+				best = there
+		if best != Vector3.ZERO:
 			_t = 0.0
-			way = there / (_long * SHARE)
+			way = best / (_long * SHARE)
 			thrown.emit(way)
 			return
 	_wait = catch_time + 0.1
+
+
+# A wall stands right where it has to go: it was thrown off its way, so it looks for it anew. The next time too: that wall is none it knew of, so round it.
+func _looks_ahead(f: Fighter) -> void:
+	var on := (_step - f.global_position) * Vector3(1, 0, 1)
+	var chest := f.global_position + Vector3.UP * CHEST
+	if on.length() < ROOM or not LevelRay.blocked(f, f.get_world_3d().direct_space_state, chest, chest + on.limit_length(ROOM + LEAST)):
+		_walled = 0
+		return
+	_walled += 1
+	if _walled < 2:
+		nav.stuck()
+	else:
+		nav.stuck(f, on, true)
+		_walled = 0
 
 
 # That lurch, shorter if there's a wall on the way. Zero: no floor to stop on.

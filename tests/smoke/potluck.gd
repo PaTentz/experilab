@@ -485,6 +485,111 @@ func _beaten(player) -> void:
 	await _over(player)
 
 
+## The way to you goes over the low end of the hall's ramp, and it stands at the side of that: up onto it and on, not against it for seconds. (The Scapegoat keeps with the others: it never comes.)
+func _low_edges(player, arena: Node) -> void:
+	await _crowd_free(arena.find_children("*", "Fighter", true, false))
+	var took := {}
+	var held := {}
+	for who: String in ["potluck", "headless_chicken", "milk_teeth", "tenpin"]:
+		var f = _spawn_fighter(Vector3(-8.8, 0.02, -11.0), {}, "res://scenes/enemies/%s.tscn" % who)
+		_put(player, Vector3(19.0, 0.1, -9.0))
+		f.target = player
+		f.notice()
+		for m in f.def.moves:
+			f.blocked[m.id] = true
+		f.brain_on = true
+		held[who] = false
+		var ticks := 0
+		while f.global_position.x < -5.0 and ticks < 300:
+			player.velocity = Vector3.ZERO
+			await physics_frame
+			ticks += 1
+			held[who] = held[who] or (f.is_on_wall() and f.global_position.y < 0.1)
+		took[who] = ticks
+		await _crowd_free([f])
+	_check("the hall: whoever comes to the side of a ramp's low end steps up onto it and goes on", took.values().all(func(t: int) -> bool: return t > 10 and t < 150), [took, held])
+
+
+## Something stands in their way that their paths know nothing of. In the open: round it. All across the ramp up to you: up by the other one, and what stood there is
+## forgotten after a while. No way round at all: they go on trying the one they have.
+func _other_ways(player) -> void:
+	var took := {}
+	var crate := _in_the_way(Vector3(0, 0.75, -44.0), Vector3(1.0, 1.5, 7.0))
+	for who: String in ["potluck", "headless_chicken", "milk_teeth", "tenpin", "sidekick"]:
+		var f = await _comes(player, who, Vector3(-8.0, 0.02, -44.0), Vector3(14.0, 0.1, -44.0))
+		took[who] = await _gets(player, f, Vector3(14.0, 0.1, -44.0), func() -> bool: return f.global_position.x > 3.0, 720)
+		await _crowd_free([f])
+	crate.queue_free()
+	_check("the hall: a crate stands in their way that isn't on their map: they go round it", took.values().all(func(t: int) -> bool: return t > 20 and t < 720), took)
+	var stand := Vector3(40.0, 5.1, 14.0)   # (a metre off where they can walk: up there something stands beside you)
+	var on_foot := {"jumps_floors": 0.0, "walk_speed": 12.5}   # (else some leap over it; and as fast as the quickest: it's a long way)
+	var below := Vector3(39.0, 0.02, 44.0)
+	took.clear()
+	for who: String in ["headless_chicken", "tenpin"]:
+		var f = await _comes(player, who, below, stand, on_foot)
+		took[who] = await _gets(player, f, stand, func() -> bool: return f.global_position.z < 20.0, 400)
+		await _crowd_free([f])
+	_check("the hall: up a ramp to you in one go, also when you stand a little off where they can walk", took.values().all(func(t: int) -> bool: return t > 60 and t < 200), took)
+	var wall := _in_the_way(Vector3(39.0, 4.0, 30.0), Vector3(26.0, 9.0, 1.0))
+	took.clear()
+	var known := {}
+	var last
+	for who: String in ["headless_chicken", "tenpin"]:
+		last = await _comes(player, who, below, stand, on_foot)
+		took[who] = await _gets(player, last, stand, func() -> bool: return last.global_position.y > 4.5 and last.global_position.z < 26.0, 1500)
+		await _gets(player, last, stand, func() -> bool: return not last.mover.nav.knows_better(), 420)
+		known[who] = last.mover.nav.knows_better()
+		await _crowd_free([last])
+	_check("the hall: the ramp up to you is blocked: they come up the other one, 80 m away, and forget what blocked it", took.values().all(func(t: int) -> bool: return t > 300 and t < 1500)
+		and not known.values().has(true), [took, known])
+	var other := _in_the_way(Vector3(39.0, 4.0, -30.0), Vector3(26.0, 9.0, 1.0))
+	last = await _comes(player, "headless_chicken", below, stand, on_foot)
+	var there: int = await _gets(player, last, stand, func() -> bool: return last.global_position.z < -29.0 and last.global_position.y > 1.5, 1500)
+	await _gets(player, last, stand, func() -> bool: return false, 60)
+	var tries: Vector3 = last.global_position
+	other.queue_free()
+	var free: int = await _gets(player, last, stand, func() -> bool: return last.global_position.y > 4.5, 600)
+	_check("the hall: both ramps are blocked: they try the other one too, go on trying, and come up as soon as one is free", there < 1500 and tries.z < -25.0 and tries.y < 4.0 and free < 600, [there, tries, free])
+	wall.queue_free()
+	await _crowd_free([last])
+
+
+func _in_the_way(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = Layers.SOLID
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	(c.shape as BoxShape3D).size = size
+	b.add_child(c)
+	root.add_child(b)
+	b.global_position = at
+	return b
+
+
+# One of them, without its attacks, on its way to you.
+func _comes(player, who: String, from: Vector3, you: Vector3, def_values := {}):
+	var f = _spawn_fighter(from, def_values, "res://scenes/enemies/%s.tscn" % who)
+	_put(player, you)
+	f.target = player
+	f.notice()
+	for m in f.def.moves:
+		f.blocked[m.id] = true
+	f.brain_on = true
+	await _frames(1)
+	return f
+
+
+# Ticks until it's there; you stay where you are.
+func _gets(player, f, you: Vector3, there: Callable, most: int) -> int:
+	for i in most:
+		if there.call():
+			return i
+		player.global_position = you
+		player.velocity = Vector3.ZERO
+		await physics_frame
+	return most
+
+
 func _hall() -> void:
 	var player = await _switch_mode(HALL, 20)
 	var arena: Node = root.find_children("*", "PickArena", true, false)[0]
@@ -537,5 +642,7 @@ func _hall() -> void:
 		if by == "Home":
 			await _frames(30)
 	_check("potluck: all six dead, then Home or Retry: nothing that fell out of them is left", left.values().all(func(n: Array) -> bool: return n[0] >= 6 * (THINGS + 1) - 6 and n[1] == 0), left)
+	await _low_edges(player, arena)
+	await _other_ways(player)
 	player.invulnerable = false
 	await _mode_back()

@@ -26,6 +26,7 @@ const TRIES := 4           ## ...this many places each time
 const PLACES := 24
 const BESIDE := 8          ## ...and this many more right beside you, for one that leaps there (FighterDef.leaps_beside_you)
 const LIP := 0.35          ## it steps up onto an edge this high (the side of a ramp's low end), metres
+const STEPS: Array[float] = [0.2, 0.4]   ## ...and this far in over it, or, if that's not enough to stand there, this far (metres)
 const STUCK := 1.0         ## it has got nowhere for this long: it leaps out of where it is (seconds)
 const FAR := 20.0          ## it doesn't leap further than this along the ground (metres)
 
@@ -70,7 +71,7 @@ static func come(f: Fighter, delta: float) -> bool:
 		g.stuck = 0.0
 	g.stuck += delta
 	if g.stuck > 0.2 and f.is_on_floor():
-		_step_up(f)
+		step_up(f, _heading(f))
 	if g.stuck > STUCK and f.def.jumps_floors > 0.0 and f.is_on_floor():
 		g.stuck = 0.0
 		if _leap_out(f):
@@ -93,15 +94,22 @@ static func _heading(f: Fighter) -> Vector3:
 	return to.normalized()
 
 
-# A low edge stops its feet where the navmesh goes on: up onto it.
-static func _step_up(f: Fighter) -> void:
-	var way := _heading(f) * 0.4
+## A low edge stops its feet where its way (`to`: that way, flat) goes on: up onto it, just as high as it is. True: it's up there.
+static func step_up(f: Fighter, to: Vector3) -> bool:
+	var way := Vector3(to.x, 0.0, to.z).normalized()
 	var xf := f.global_transform
-	if way == Vector3.ZERO or not f.test_move(xf, way) or f.test_move(xf, Vector3.UP * LIP):
-		return
+	if way == Vector3.ZERO or not f.test_move(xf, way * STEPS[-1]) or f.test_move(xf, Vector3.UP * LIP):
+		return false
 	xf.origin += Vector3.UP * LIP
-	if not f.test_move(xf, way):
-		f.global_position = xf.origin + way
+	for far in STEPS:
+		if f.test_move(xf, way * far):
+			return false
+		var up := xf.translated(way * far)
+		var edge := KinematicCollision3D.new()
+		if f.test_move(up, Vector3.DOWN * (LIP + 0.05), edge) and edge.get_normal().y > 0.75:   # (else there's nothing up there to stand on)
+			f.global_position = up.origin + edge.get_travel()
+			return true
+	return false
 
 
 # It's somewhere its body can't walk out of (a low corner under a ramp): over to the nearest floor it can walk on.

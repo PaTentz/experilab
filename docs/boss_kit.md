@@ -303,6 +303,10 @@ What it wants is in its `FighterDef`, in the groups Moving and Your speed: `keep
 `jumps_floors` (leaps up to your floor), `hide_out_of_reach` (you're where it can't hit you, so it waits where you can't see it).
 
 - **Walls and holes**: `FighterFloors` keeps walkers from stepping, leaping or dodging off an edge they can't come back from.
+- **Low edges**: every walker steps up onto what's no higher than 0.35 m (the side of a ramp's low end) without slowing down (`FighterFloors.step_up`).
+- **Something in the way that the navigation doesn't know** (a crate, a gate that came down): who runs into it sees how wide it is and goes round it, or by quite
+  another way (the ramp on the other side), by a copy of the navigation that's cut along it (`NavPath.stuck`, `LevelNav.map_without`, `NavCut`). It forgets it once it's
+  gone, or 5 seconds after it needed to know. No other way: it goes on trying the one it has.
 - **Air paths**: `AirPath` finds the way round floors for what flies. In a very big level (VERTIGO) it flies straight.
 - **Patrols**: draw a Path3D under an EnemyGroup, or set `round_path` on the Fighter.
 - **Far away** (`FighterDef.sleep_beyond`, `dozing_beyond`) it sleeps or thinks slowly. Past `give_up_range` from its home it walks back.

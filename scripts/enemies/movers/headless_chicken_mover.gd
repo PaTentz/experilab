@@ -55,11 +55,17 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	_look_in -= maxf(delta, Fighter.think_gap)
 	if _look_in <= 0.0:
 		_look_in = LOOKS
-		_direct = _way_free(f, at)
+		if _on == Vector3.ZERO and not _floor_by(f, you, at):   # (you stand at an edge: by you on the other side, or right at you)
+			_lane = -_lane
+			at = _runs_to(f, you, speed)
+			if _on == Vector3.ZERO and not _floor_by(f, you, at):
+				_lane = 0.0
+				at = _runs_to(f, you, speed)
+		_direct = _way_free(f, at) and not nav.knows_better()
 		if not _direct and _on != Vector3.ZERO:   # (a wall, or a hole: on another way, or he turns round here)
 			_on = _another_way(f)
 			at = _runs_to(f, you, speed)
-			_direct = _way_free(f, at)
+			_direct = _way_free(f, at) and not nav.knows_better()
 	if not _direct:
 		super(f, at, speed, delta)
 		_want += _from_others(f)
@@ -138,12 +144,22 @@ func _any_lane() -> float:
 
 
 func _go(f: Fighter, delta: float) -> void:
+	if _stuck_at(f, _want, _want.length(), delta) and _by_the_level(f, _want):   # (it sees over it, but can't step up onto it: by its path, and round that)
+		nav.stuck(f, _want, true)
+		_direct = false
 	f.velocity.x = move_toward(f.velocity.x, _want.x, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, _want.z, accel * delta)
 
 
 func _from_others(f: Fighter) -> Vector3:
 	return (Fighters.push_apart(f, apart) * 6.0).limit_length(5.0) if apart > 0.0 else Vector3.ZERO
+
+
+# There's floor by you, where he means to come by. (You in the air: he needs none there.)
+static func _floor_by(f: Fighter, you: Node3D, at: Vector3) -> bool:
+	var space := f.get_world_3d().direct_space_state
+	var from := Vector3(at.x, you.global_position.y + 0.6, at.z)
+	return LevelRay.blocked(f, space, from, from + Vector3.DOWN * 3.2) or not LevelRay.blocked(f, space, you.global_position + Vector3.UP * 0.6, you.global_position + Vector3.DOWN * 2.6)
 
 
 # Nothing of the level between him and there, and floor under it on the way.

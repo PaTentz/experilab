@@ -115,7 +115,7 @@ func drive(f: Fighter, goal: Vector3, speed: float, delta: float) -> void:
 	_look_in -= maxf(delta, Fighter.think_gap)
 	if _look_in <= 0.0:
 		_look_in = LOOKS
-		_direct = d < NEAR and _way_free(f, at)
+		_direct = d < NEAR and _way_free(f, at) and not nav.knows_better()
 	if not _direct:
 		super(f, at, speed, delta)
 		_want += _from_others(f)
@@ -188,6 +188,9 @@ func _round_you(you: Vector3, to: Vector3, d: float, delta: float) -> Vector3:
 
 
 func _go(f: Fighter, delta: float) -> void:
+	if _stuck_at(f, _want, _want.length(), delta) and _by_the_level(f, _want):   # (it sees over it, but can't step up onto it: by its path, and round that)
+		nav.stuck(f, _want, true)
+		_direct = false
 	f.velocity.x = move_toward(f.velocity.x, _want.x, accel * delta)
 	f.velocity.z = move_toward(f.velocity.z, _want.z, accel * delta)
 

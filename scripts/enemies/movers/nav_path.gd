@@ -8,6 +8,9 @@ extends RefCounted
 ## Jump links (NavigationLink3D placed in the level) join floors at different heights: when the way goes
 ## through one, `leap` is set and leap_from / leap_to say where it starts and lands. A
 ## walker that can jump (the charger) walks to leap_from and jumps; others ignore it.
+## Something the navmesh doesn't know holds it up (stuck()): it looks how wide that is and goes by a copy of the navmesh that's cut along it
+## (LevelNav.map_without), so round it, or by quite another way. No other way: it goes on trying the one it has. It forgets it once it's gone, or
+## a few seconds after it needed to know.
 ##
 ## One per walker:  var nav := NavPath.new()   ...   walk_toward(nav.next(self, goal, delta), ...)
 
@@ -17,10 +20,15 @@ static var queries := 0      ## path queries made, every walker together (tests,
 const REFRESH := 0.3         ## at least this many seconds between path queries
 const GOAL_MOVED := 1.5      ## ...and only once the goal moved this far (metres) since the last one
 const REFRESH_MAX := 1.5     ## ...or this long passed anyway (a door opened, a wall went)
+const SOON := 0.05           ## ...or this long, while the way round something is still being worked out
 const OWN_FLOOR := 4.0       ## a goal up to this much higher or lower (metres) is still meant to be on its own floor (you jumped)
 const FLOOR := 1.5           ## (by its own map) this much higher or lower is another floor (metres)
 const TIGHT := 0.5           ## it ran into something as it cut a corner (stuck()): now it goes on to this share of corner_reached before it turns...
 const TIGHT_FOR := 1.0       ## ...for this long (seconds)
+const FORGETS := 5.0         ## it knows what held it up for this long after it needed to (seconds)
+const KNEE := 0.45           ## it looks how wide that is this high over the floor (higher than what it steps up onto: FighterFloors.LIP), metres
+const SEES := 24             ## ...and this far to either side (metres)
+const MOST_WALLS := 4        ## it knows of so many of them
 const EDGE_STEP := 1.0       ## it looks for the edge this far at a time, and stays this far from it (metres)
 
 var path := PackedVector3Array()   ## last path (for the debug view)
@@ -37,6 +45,10 @@ var _since := 0.0                  # (seconds since the last query)
 var _goal_was := Vector3.INF       # (the goal at the last query)
 var _height_was := 0.0             # (how high it was itself then)
 var _tight := 0.0                  # (seconds it still goes right up to its corners)
+var _walls: Array = []             # what held it up: [one end, the other end, a spot before it, one behind it]
+var _walls_until := 0              # (the tick it forgets them)
+var _stuck_at := Vector3.INF       # (where it was stuck last...)
+var _stuck_ago := 0.0              # (...so long ago)
 var layers := 1                    ## the navigation layers it paths on (LevelNav.layers_for: walkers lava can't hurt cross it)
 var own_map := RID()               ## a map of its own (LevelNav.map_with_room: a tall one goes round a low gate). It never leaves that: you where it can't go, it stands as near as it gets
 
@@ -59,6 +71,9 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	_refresh -= delta
 	_since += delta
 	_tight -= delta
+	_stuck_ago += delta
+	if not knows_better():
+		_walls.clear()
 	if _goal_was == Vector3.INF or (_refresh <= 0.0 and (goal.distance_squared_to(_goal_was) > GOAL_MOVED * GOAL_MOVED or _since >= REFRESH_MAX
 			or absf(pos.y - _height_was) > FLOOR)):   # (it fell off an edge: from up there it looked different)
 		_height_was = pos.y   # (an empty path - off the navmesh - waits too: each query of a big map costs ~0.2 ms)
@@ -68,7 +83,10 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 		_edge = Vector3.INF
 		if not _on_its_own(body, map, pos, goal):
 			_query(map, pos, goal)
+			_go_round(body, pos)
 			_look_down(body, goal)
+		else:
+			_go_round(body, pos)
 		_i = 1
 	# Pass corners as they're reached, but never a jump's take-off: the walker jumps there.
 	while _i < path.size() - 1 and _flat(pos, path[_i]) < passes_at() and not _is_link(_i):
@@ -84,15 +102,54 @@ func next(body: Node3D, goal: Vector3, delta: float) -> Vector3:
 	return Vector3(c.x, pos.y, c.z)
 
 
+## Its next corner, or, if that's nearer than `far` metres, the spot so far along its way, round the corner (for one that goes in jerks: PotluckMover).
+func further(pos: Vector3, far: float) -> Vector3:
+	var at := pos
+	for i in range(_i, path.size()):
+		var d := _flat(at, path[i])
+		if d >= far or _is_link(i):
+			return path[i] if i == _i or d < far else at.lerp(path[i], far / d)
+		far -= d
+		at = path[i]
+	return at
+
+
 ## A corner counts as passed this near to it (metres).
 func passes_at() -> float:
 	return corner_reached * (TIGHT if _tight > 0.0 else 1.0)
 
 
-## It pushes against something and gets nowhere (a corner cut too short: the side of a ramp): its way anew, and right up to the corners for a while.
-func stuck() -> void:
+## It pushes against something and gets nowhere (a corner cut too short, say): its way anew, and right up to the corners for a while. `body`: it's something of
+## the level that holds that one up, on its `way`. Twice at the same place (or `surely`): it isn't the corner, so it looks for another way.
+func stuck(body: CollisionObject3D = null, way := Vector3.ZERO, surely := false) -> void:
 	_goal_was = Vector3.INF
 	_tight = TIGHT_FOR
+	if body == null:
+		return
+	var pos := body.global_position
+	var again := surely or (_stuck_at.distance_to(pos) < 1.0 and _stuck_ago < 2.0)
+	_stuck_at = pos
+	_stuck_ago = 0.0
+	way.y = 0.0
+	if not again or way.length() < 0.01:
+		return
+	var wall := _how_wide(body, way.normalized())
+	if wall.is_empty():
+		return
+	_stuck_at = Vector3.INF
+	_walls_until = Engine.get_physics_frames() + ceili(FORGETS * Engine.physics_ticks_per_second)
+	for known: Array in _walls:
+		if wall[2].distance_to(Geometry3D.get_closest_point_to_segment(wall[2], known[0], known[1])) < 0.8 \
+				and absf((known[1] - known[0]).normalized().dot((wall[1] - wall[0]).normalized())) > 0.9:   # (it knows that one)
+			return
+	_walls.append(wall)
+	if _walls.size() > MOST_WALLS:
+		_walls.pop_front()
+
+
+## It knows of something in its way that it can't get through.
+func knows_better() -> bool:
+	return not _walls.is_empty() and Engine.get_physics_frames() < _walls_until
 
 
 ## Where its way ends: at the goal, or as near to it as it gets. INF: it has none.
@@ -135,6 +192,77 @@ func reset() -> void:
 	_refresh = 0.0
 	detour = false
 	leap = false
+	_walls.clear()
+
+
+# ---------------------------------------------------------------- another way
+
+# What's in its way there: its two sides as far as it sees, and a spot before and behind it. Empty: nothing.
+func _how_wide(body: CollisionObject3D, way: Vector3) -> Array:
+	var space := body.get_world_3d().direct_space_state
+	var eye := body.global_position + Vector3.UP * KNEE
+	var into := way
+	var at := eye + way
+	var hit := LevelRay.hit(body, space, eye, eye + way * 2.5)
+	if not hit.is_empty() and (hit["normal"] as Vector3).y < 0.7:
+		at = hit["position"]
+		into = -(hit["normal"] as Vector3)
+	else:   # (just its shoulder is held up)
+		var who := body as CharacterBody3D
+		if who == null or not who.is_on_wall():
+			return []
+		into = -who.get_wall_normal()
+	into.y = 0.0
+	into = into.normalized()
+	var side := into.cross(Vector3.UP)
+	var from := at - into * 0.35
+	var sides := []
+	for s: float in [-1.0, 1.0]:
+		var far := 0.0
+		var step := 1.0
+		while step > 0.1 and far < SEES:
+			var last := from + side * s * far
+			var next_to := last + side * s * step
+			if LevelRay.blocked(body, space, last, next_to):   # (a corner: it goes on that way, but not for him)
+				far += 1.0
+				break
+			var there := LevelRay.hit(body, space, next_to, next_to + into)
+			if there.is_empty() or (there["normal"] as Vector3).y > 0.7:
+				step *= 0.5
+			else:
+				far += step
+		sides.append(from + side * s * far + into * 0.35)
+	return [sides[0], sides[1], from, from + into]
+
+
+# What it knows stands in its way: is there a way that doesn't lead through it? None: the one it has.
+func _go_round(body: Node3D, pos: Vector3) -> void:
+	if _walls.is_empty() or path.size() < 2:
+		return
+	var space := body.get_world_3d().direct_space_state
+	_walls = _walls.filter(func(w: Array) -> bool: return LevelRay.blocked(body as CollisionObject3D, space, w[2], w[3]))   # (that one's gone)
+	if _walls.is_empty():
+		return
+	var map := LevelNav.map_without(body, _walls.map(func(w: Array) -> Array: return [w[0], w[1]]), own_map, layers)
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) == 0:   # (it isn't made yet: it asks again soon)
+		_since = REFRESH_MAX
+		_refresh = SOON
+		return
+	var had := path
+	var had_types := _types
+	_query(map, pos, had[-1])
+	if path.size() < 2 or _flat(path[-1], had[-1]) > 1.0 or absf(path[-1].y - had[-1].y) > FLOOR:
+		path = had
+		_types = had_types
+	elif _long(path) > _long(had) + 0.5:   # (on its way round it: it still needs to know)
+		_walls_until = Engine.get_physics_frames() + ceili(FORGETS * Engine.physics_ticks_per_second)
+
+
+static func _long(way: PackedVector3Array) -> float:
+	var far := 0.0
+	for i in way.size() - 1:
+		far += way[i].distance_to(way[i + 1])
+	return far
 
 
 # By its own map, if it has one: as near to `goal` as that goes. Somewhere that map isn't (it was knocked there): by everybody's, back onto it.
@@ -183,6 +311,8 @@ func _look_down(body: Node3D, goal: Vector3) -> void:
 	if absf(path[-1].y - here.y) <= 1.5:
 		if not _floor_at(body, goal, path[-1].y):
 			_edge = path[-1]
+		return
+	if absf(path[-1].y - goal.y) < 1.5 and _floor_at(body, goal, goal.y):   # (you stand on that floor, only a little off where it can walk: at a wall, by a crate)
 		return
 	# The nearest the navmesh gets to it is another floor (it would run off this one, or all the way down):
 	# it stays on its own, as far that way as it goes.

@@ -101,6 +101,7 @@ func _goes_on(f: Fighter, delta: float) -> void:
 			hopping = false
 		else:
 			if f.is_on_wall() and _way.dot(f.get_wall_normal()) < 0.0:
+				_ran_into(f, _step)
 				_way = _way.bounce(f.get_wall_normal()) * off_walls
 				_way.y = 0.0
 			f.velocity.x = _way.x
