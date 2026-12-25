@@ -38,6 +38,7 @@ Open its material and change the colours: the game shows it as soon as you save.
 | a body, a hand, a weapon | `assets/materials/comic/NAME/PIECE.tres` (its own model is `assets/models/NAME/PIECE.res`) |
 | walls and floors that are drawn | `assets/materials/comic/places/NAME.tres` (stands in for `assets/materials/NAME.tres`) |
 | slashes, sparks, the health that flies to you | `assets/materials/comic/effects/` |
+| the dust as you land hard | `scenes/fx/land_dust_drawn.tscn` (stands in for `scenes/fx/land_dust.tscn`) |
 | the lines and shadows over the whole picture | `assets/materials/comic/screen.tres`, in the Blade's hall `screen_arena.tres` |
 
 A piece is drawn when it has such a file. Delete the file, and it's in flat paint with a line round it, like everything nobody drew.

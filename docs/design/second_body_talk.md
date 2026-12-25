@@ -113,6 +113,28 @@ In first person:
 - Empty, the hand hangs open beside her; running it is a fist, as the right one is with nothing in it.
 - `_bring_launcher` in `scripts/third_person/third_person_figure.gd` ("at least for the time being": to have it in her hand all the time again, `_out` stays 1).
 
+## All of her once more (2026-12-25)
+
+The user: "are you sure there is nothing else to do to her? her animations, her limbs, the animation transitions or whatever else is needed?" There was. To the list of it: "Fix them". What is different now (the third cut, the run's legs, the stops, the start of the slide and the punch were good and stayed):
+
+- Guard: the sword never leaves her hand, she takes the handle round in her fist (before, it hung beside an open hand). Running, the guard sways with her steps.
+- Slam: sword drawn back over her head, knees up, and it all comes down into the floor; she goes down on wide legs. A slash out of it starts from there.
+- Jump: going up, at the top and coming down are three poses. The leg in front is the one that was in front in the run. In it both legs show from behind too.
+- Hair: it streams out behind her in one piece as she runs, isn't thrown over her head at the top of a jump, and stays out of her face.
+- A hit goes through all of her, standing, running, in a slide and in the air. In first person it knocks the sword or the gun in your hand.
+- Running, the sword arm swings with her steps. On the hook her legs hang apart.
+- A slash that goes all round her turns her with it in the air and in a slide, never on her feet.
+- No arm, leg, hand or sword turns over from one picture to the next. Out of a wide stance she steps a foot at a time. In a slide her boots lie on the floor, not in it.
+- The cloth at her hip is curved round it: no thin line from any side.
+- First person: after a slash your hand stays in the picture, and the arm goes down out of it, not up over your health.
+- Landing hard throws up a drawn cloud of dust (`scenes/fx/land_dust_drawn.tscn`); with the comic look off it's the white cubes again.
+
+New settings:
+- Lab (F1) > Weapons > Sword > Angles and width of the cuts > Hand Stays In View (0.75; 1 = the hand goes as far out as the slash takes it, as it was).
+- Lab (F1) > Weapons > Sword > Sway > Hit Jolts, and Lab (F1) > Weapons > All weapons: how they look in your hands > Guns: sway > Hit Jolts (both 5; 0 = a hit doesn't move it). Jolts goes on for jumps, landings, dashes and the hook. The sword used to have hits in Jolts too; with a stiff Sway Spring you never saw one, so hits have a spring of their own.
+
+The `secondalive` test holds all of this.
+
 ## Not made
 
 - Blood on you (the comic look) shows on the hunter's materials only, not on hers: not asked yet.
