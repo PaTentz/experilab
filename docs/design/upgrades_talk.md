@@ -329,3 +329,16 @@ So: weapons only, no enemy names in the examples.
 **Claude's pick:** MIDWIFE: it's never the same weapon twice.
 **Near:** MIDWIFE: Splatterhouse. ESCARGOT: Stranger's Wrath. BLESS YOU: Ratchet & Clank's Suck Cannon. CATHERINE: Bloodborne's wheel, which you hold; ULTRAKILL's saw blades. FREELOADER: ULTRAKILL's drill. SPARE RIB: Overwatch's ice wall (memory). ROCK BOTTOM: Inversion. SPIT ROAST: not found.
 **Asked by Claude:** which one do they want in their hand first?
+
+**User (2026-12-25), on the eight:** "wait these sound different that the hand cannon we have now. should we rework the cannon? or not?"
+
+**The hand cannon today (looked up):** a click is one straight shot (10, head 20, two a second in their tuning), holding right mouse is the charged beam. In the 40 newest recordings: 175 shots, 1 beam, in hand 6% of the time (nearly all of them are the Blade alone). Against a crowd, the one time it was tried: 50 shots, 20 kills. They praised how it looks; how shooting it feels they never said.
+Their own words on what it should be: "it makes for a reason to change weapons" (2026-12-15), and after trying the first go at that: "IT DID NOT MAKE ME CHANGE WEAPONS".
+
+**Claude's answer (nothing agreed): keep how it looks, rework what it does.**
+**THE LITTER:** every shot is a tiny hand cannon that bites into what it hits (a wall, the ceiling, somebody's back) and stays. From then on, whenever you attack, with ANY weapon, they all fire where you look. So you plant, change to the sword, and one cut is a cut and twelve shots. That's the reason to change weapons.
+With the new ones: CATHERINE rolls over the ceiling full of guns, shooting all round. ESCARGOT's slug crawls about with guns on its back. SPARE RIB planted full is a tower. BLESS YOU sniffs them up and sneezes the whole hall full. FREELOADER, cut open, throws its guns into everybody near. An arm MIDWIFE tore off goes on shooting while you hit with it. Nothing with ROCK BOTTOM.
+**Near:** Gradius, helpers that copy your shots (memory); Borderlands 3, a thrown gun that becomes a turret. Planted ones that fire with every weapon you use: not found in a quick look.
+**Runners-up:** EVERYTHING IS A BULLET (whatever loose thing you shoot flies off like a bullet: the rib, the slug, the tick, the wheel); LAST BULLET (hold, the gun swallows you, let go and you're the shot); or their own tossed bullet back on right mouse (built, only a switch).
+**Open:** how many, how long they stay, how hard they hit; what becomes of the charged beam, which was their wish too.
+**Asked by Claude:** THE LITTER, or should the cannon stay plain?
