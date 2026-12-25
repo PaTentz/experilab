@@ -5,29 +5,29 @@ extends Camera3D
 ## goes through them, and one that's between it and him goes see-through (ThirdPersonSeeThrough).
 
 @export_group("Where it stands")
-@export_range(1.0, 12.0, 0.1) var distance := 3.4   ## how far behind him the camera is, in metres. More = you see more round him and he is smaller, less = closer to the action
-@export_range(-2.0, 2.0, 0.05) var side := 0.65   ## how far to his right the camera stands, in metres: it keeps him off the crosshair. 0 = right behind him, below 0 = over his left shoulder
-@export_range(-1.0, 3.0, 0.05) var height := 0.35   ## how far above his eyes the camera is, in metres. More = you look down over him, less = you are level with his head
-@export_range(0.0, 1.0, 0.05) var slide_drop := 0.6   ## how much of the way down the camera goes with him when he slides. 1 = all of it, 0 = it stays up
+@export_range(1.0, 12.0, 0.1) var distance := 3.4   ## how far behind her the camera is, in metres. More = you see more round her and she is smaller, less = closer to the action
+@export_range(-2.0, 2.0, 0.05) var side := 0.65   ## how far to her right the camera stands, in metres: it keeps her off the crosshair. 0 = right behind her, below 0 = over her left shoulder
+@export_range(-1.0, 3.0, 0.05) var height := 0.35   ## how far above her eyes the camera is, in metres. More = you look down over her, less = you are level with her head
+@export_range(0.0, 1.0, 0.05) var slide_drop := 0.6   ## how much of the way down the camera goes with her when she slides. 1 = all of it, 0 = it stays up
 @export_group("Going fast")
-@export_range(0.0, 8.0, 0.1) var fast_distance := 0.8   ## how much further back the camera goes when he is very fast, in metres. 0 = always the same distance
+@export_range(0.0, 8.0, 0.1) var fast_distance := 0.8   ## how much further back the camera goes when she is very fast, in metres. 0 = always the same distance
 @export_range(15.0, 100.0, 1.0) var fast_at := 45.0   ## the speed (m/s) where it is all the way back. Less = you get there sooner
-@export_range(50.0, 110.0, 1.0) var view_angle := 75.0   ## the field of view from behind him, in degrees (first person has its own: Camera). More = you see more to the sides and he is smaller
-@export_range(0.0, 1.0, 0.05) var speed_view := 0.2   ## how much of the widening of your first-person view (going fast) you also get here. 1 = all of it (he gets very small), 0 = the view never widens
+@export_range(50.0, 110.0, 1.0) var view_angle := 75.0   ## the field of view from behind her, in degrees (first person has its own: Camera). More = you see more to the sides and she is smaller
+@export_range(0.0, 1.0, 0.05) var speed_view := 0.2   ## how much of the widening of your first-person view (going fast) you also get here. 1 = all of it (she gets very small), 0 = the view never widens
 @export_range(60.0, 130.0, 1.0) var widest := 92.0   ## the widest the view from behind gets, in degrees
-@export_group("Following him")
-@export_range(0.0, 0.5, 0.01, "suffix:s") var follow_time := 0.07   ## how long the camera takes to come after him. More = he pulls away from it when he takes off, less = it's stuck to him
-@export_range(0.0, 0.5, 0.01, "suffix:s") var follow_time_up := 0.12   ## the same for jumps and falls. More = a jump lifts him up the screen, less = the camera goes up with him
-@export_range(0.1, 5.0, 0.1) var most_ahead := 1.5   ## the furthest he can ever get from where the camera expects him, in metres, however fast he goes
+@export_group("Following her")
+@export_range(0.0, 0.5, 0.01, "suffix:s") var follow_time := 0.07   ## how long the camera takes to come after her. More = she pulls away from it when she takes off, less = it's stuck to her
+@export_range(0.0, 0.5, 0.01, "suffix:s") var follow_time_up := 0.12   ## the same for jumps and falls. More = a jump lifts her up the screen, less = the camera goes up with her
+@export_range(0.1, 5.0, 0.1) var most_ahead := 1.5   ## the furthest she can ever get from where the camera expects her, in metres, however fast she goes
 @export_group("Walls")
 @export_range(0.1, 0.6, 0.01) var room := 0.25   ## how far the camera stays off walls, floors and ceilings, in metres
 @export_range(0.0, 2.0, 0.05, "suffix:s") var back_out_time := 0.3   ## after a wall pushed it in: how long it takes to go back out. (In is always at once.) Less = it jumps back, more = it stays close for a while
-@export_range(0.0, 1.0, 0.05, "suffix:s") var side_time := 0.15   ## something is right behind the camera's shoulder: it moves in behind him, or over his other shoulder, if there's more room. How long that takes. Less = it hops across
-@export_range(0.0, 1.0, 0.05, "suffix:s") var pillar_time := 0.35   ## a thin thing between him and the camera (a pillar) may hide him this long before the camera comes in. 0 = it always comes in at once
-@export_range(0.0, 3.0, 0.05) var fade_from := 1.3   ## nearer than this (metres) he starts to go see-through, so he never fills your screen
+@export_range(0.0, 1.0, 0.05, "suffix:s") var side_time := 0.15   ## something is right behind the camera's shoulder: it moves in behind her, or over her other shoulder, if there's more room. How long that takes. Less = it hops across
+@export_range(0.0, 1.0, 0.05, "suffix:s") var pillar_time := 0.35   ## a thin thing between her and the camera (a pillar) may hide her this long before the camera comes in. 0 = it always comes in at once
+@export_range(0.0, 3.0, 0.05) var fade_from := 1.3   ## nearer than this (metres) she starts to go see-through, so she never fills your screen
 @export_group("Enemies in the way")
-@export_range(0.0, 1.0, 0.05) var enemy_see_through := 0.8   ## an enemy between the camera and him goes this see-through (all of its layers together), so it never hides you. 1 = he's gone while he's there, 0 = he stays solid and covers your screen
-@export_range(0.05, 1.0, 0.05, "suffix:s") var enemy_fade_time := 0.15   ## how long he takes to go see-through and to come back. Less = at once, more = softer
+@export_range(0.0, 1.0, 0.05) var enemy_see_through := 0.8   ## an enemy between the camera and her goes this see-through (all of its layers together), so it never hides you. 1 = you don't see it at all, 0 = it stays solid and covers your screen
+@export_range(0.05, 1.0, 0.05, "suffix:s") var enemy_fade_time := 0.15   ## how long it takes to go see-through and to come back. Less = at once, more = softer
 @export_group("Shake and lean")
 @export_range(0.0, 1.0, 0.05) var shake := 0.5   ## how much of your first-person view's shaking and knocks you also get here
 @export_range(0.0, 1.0, 0.05) var kicks := 0.5   ## how much of your first-person view's short kicks (it punches in on a parry, a kill, a punch) you also get here. More = they hit harder, 0 = none

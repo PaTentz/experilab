@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/iron_part.gdshader: don't change it here. (made from: bfcc3d8be97fade3f3b3741651726615)
+// Written by tools/comic/writer from res://assets/shaders/city/iron_part.gdshader: don't change it here. (made from: b7b7da65ee0fb6f6a1e95735d6e378df)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 varying vec3 st_at;

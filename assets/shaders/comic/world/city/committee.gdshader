@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/committee.gdshader: don't change it here. (made from: 80043e0873df3ae7c8d99249a57c1eaa)
+// Written by tools/comic/writer from res://assets/shaders/city/committee.gdshader: don't change it here. (made from: 2a6184c08b8199c57302d26de8eed66f)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 varying vec3 st_at;

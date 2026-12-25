@@ -14,14 +14,17 @@ signal became   ## you play another one now (`who`)
 		if who != was and is_node_ready():
 			_become()
 			became.emit()
-@export_range(0.5, 2.5, 0.05) var hand_size := 1.7   ## (Keres) how big her hands are next to her arms. More = like a cartoon: you see from far what they do, but what she holds looks smaller in them
-@export var arms := true   ## you see your own arms: one holds your weapon, the left one punches and holds the hook's launcher. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
+@export_range(0.5, 2.5, 0.05) var hand_size := 1.7   ## how big her hands are next to her arms. More = like a cartoon: you see from far what they do, but what she holds looks smaller in them
+@export var arms := true   ## you see your own arms: one holds your weapon, the left one punches, and holds the hook's launcher while you use it. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
 @export var legs := false   ## you see your own boots and shins when you look down
 @export var legs_in_slide := false   ## your boots are out in front of you while you slide
 
 var lab_section := "Your body"   ## its section in the Lab (F1)
 var lab_tab := "Camera & controls"   ## the Lab tab that section sits in
 
+## The hunter is in the freezer (the user, 2026-12-25: "i wont be playing him for the time being"): he's kept whole and the tests still run him, but nothing
+## in the Lab is about him. false: he's back, Who and all.
+const HUNTER_FROZEN := true
 const HUNTER := 0
 const KERES := 1
 const ARMS: Array[String] = ["res://scenes/player/body/arms_hunter.tscn", "res://scenes/player/body/arms_keres.tscn"]   ## (as `who` counts them; the scene has hers already)
@@ -49,9 +52,14 @@ func _ready() -> void:
 		_become()
 
 
-## (Lab) Her hands are the ones that can be bigger. The legs are the hunter's: she has none here.
+## (Lab) Who you play, and what is only the hunter's: his legs (she has none here).
+func lab_leaves_out() -> Array:
+	return ["who", "legs", "legs_in_slide"] if HUNTER_FROZEN else []
+
+
+## (Lab, once he's back) Her hands are the ones that can be bigger, the legs are his.
 func lab_needs() -> Dictionary:
-	return {"hand_size": {"who": [KERES]}, "legs": {"who": [HUNTER]}, "legs_in_slide": {"who": [HUNTER]}}
+	return {} if HUNTER_FROZEN else {"hand_size": {"who": [KERES]}, "legs": {"who": [HUNTER]}, "legs_in_slide": {"who": [HUNTER]}}
 
 
 ## The arms of the one you play now, in the place of the ones before.

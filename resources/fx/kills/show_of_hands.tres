@@ -89,7 +89,6 @@ script = ExtResource("x4")
 script = ExtResource("x6")
 cut_glow_color = Color(0.17, 0.018, 0.03, 1)
 inside_color = Color(0.17, 0.018, 0.03, 1)
-blood_color = Color(0.17, 0.018, 0.03, 1)
 gore = ExtResource("x5")
 hits_to_burst = 16
 hits_to_open = 12

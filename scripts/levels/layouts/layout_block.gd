@@ -42,7 +42,9 @@ static func of(parts: Array, hall: AABB, mover: LevelMover = null) -> LayoutBloc
 			b.add_child(Piece.shape_node(p["shape"], inv * xf, p["surface"]))
 			b.solid.append([p["shape"], xf])
 		if mesh != null:
-			b.add_child(Piece.mesh_node(mesh, inv * xf, p["mat"]))
+			var seen := Piece.mesh_node(mesh, inv * xf, p["mat"])
+			_tell_where(seen, xf)
+			b.add_child(seen)
 			var its := xf * mesh.get_aabb()
 			b._tops.append(inv * its)
 			box = its if box.size == Vector3.ZERO else box.merge(its)
@@ -51,6 +53,12 @@ static func of(parts: Array, hall: AABB, mover: LevelMover = null) -> LayoutBloc
 	if mover != null:
 		b._look_ahead(hall)
 	return b
+
+
+# Drawn stone goes by where a thing is: this goes by its place in the hall, so its bricks don't run over it while it slides (drawn_stone.gdshader).
+static func _tell_where(seen: MeshInstance3D, xf: Transform3D) -> void:
+	for i in 3:
+		seen.set_instance_shader_parameter([&"belongs_x", &"belongs_y", &"belongs_z"][i], Vector4(xf.basis.x[i], xf.basis.y[i], xf.basis.z[i], xf.origin[i]))
 
 
 ## From where a block with this box stands to where the hall's side it came out of hides it. What stands on the floor comes out of the floor

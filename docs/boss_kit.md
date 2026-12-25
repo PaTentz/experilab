@@ -378,7 +378,7 @@ are the arena's: `FightArena.retry`, `FightRecords`.
   name > How it dies > Dead body; what all of them share (how many at once, how long blood stays): Lab > Hits & kills > When you kill.
   - Every `BodyPart` with a mesh becomes a piece with that part's shape; what has none (a hand, a jaw) rides on the piece it hangs from. No parts: it falls as one piece.
   - `opened`: the part's name and the mesh that takes its place once it's opened up (`tools/bodies/beast_open.js` makes Rawhide's). `guts_from`: the part they hang out of. `leaves_out`: what goes out with it (lit eyes).
-  - Torn ends, holes, guts and lumps (`assets/models/gore/`) wear its own material, so something that isn't meat needs its own there. `blood_color` is its blood: dark, never bright red.
+  - Torn ends, holes, guts and lumps (`assets/models/gore/`) wear its own material, so something that isn't meat needs its own there. What it bleeds is the same as alive: the **Color** in its **Wounds** (`WoundLook`).
   - What can hit one: `DeadBodies` (`shot`, `in_reach`, `slammed`, `blasted`). A new weapon calls one of these after it's done with the living; whatever explodes and hurts calls `blasted`
     (`Fx.explosion` is only the look).
   - Its blood is `Fx.bleed`: any enemy can bleed with it. It stays where it lands, and goes along with a floor that moves.

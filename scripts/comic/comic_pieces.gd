@@ -17,7 +17,7 @@ const YOURS: Array[String] = ["player", "sword", "hand_cannon", "ar", "hook"]   
 const GRIPS := {"pistol_hands.tscn": "hand_cannon/grip", "rifle_hands.tscn": "ar/grip"}     ## (made by a script: no file of their own)
 
 var world: ComicWorld
-const OVER_HIM: Array[String] = ["res://assets/shaders/third_person/ghost.gdshader", "res://assets/shaders/burn_away.gdshader"]   ## what a dash leaves behind, a body that burns away: his shape, in this, not his drawing
+const OVER_HIM: Array[String] = ["res://assets/shaders/third_person/ghost.gdshader", "res://assets/shaders/comic/keres/ghost.gdshader", "res://assets/shaders/burn_away.gdshader"]   ## what a dash leaves behind, a body that burns away: his shape, in this, not his drawing
 
 var drawn_arena := true
 var _looks := {}      # "WHO/PIECE" -> [its material, its shape] (null: it isn't drawn)

@@ -246,6 +246,20 @@ func _place_claw(delta: float) -> void:
 	claw.global_transform = Transform3D(b.scaled(Vector3.ONE * maxf(size, 0.01)), _end)
 
 
+## How many links reach that far: they are laid from the claw back to you, so with too few the chain ends in the air before the launcher.
+func _links(length: float) -> int:
+	var grow := LINK_GROW * maxf(grapple.chain_size, 0.05)
+	var k := NEAR_LINK * maxf(grapple.chain_size, 0.05) / grow
+	return mini(ceili(log(k / (length + k)) / log(1.0 - grow)) + 1, MOST_LINKS)
+
+
+## (Third person) It comes out of a launcher there, out in the world, instead of the one in your own view.
+func chain_from(at: Vector3) -> void:
+	_skin.set_shader_parameter("from", at)
+	_skin.set_shader_parameter("in_front", 1.0)
+	chain.multimesh.visible_instance_count = _links(at.distance_to(_ring.global_position))
+
+
 func _place_chain() -> void:
 	var from := _mouth.global_position
 	var to := _ring.global_position
@@ -258,8 +272,7 @@ func _place_chain() -> void:
 	across = across.normalized() if across.length_squared() > 1e-4 else Vector3.RIGHT
 	var pitch := NEAR_LINK * maxf(grapple.chain_size, 0.05)
 	var grow := LINK_GROW * maxf(grapple.chain_size, 0.05)
-	var k := pitch / grow
-	chain.multimesh.visible_instance_count = mini(ceili(log(k / (length + k)) / log(1.0 - grow)) + 1, MOST_LINKS)
+	chain.multimesh.visible_instance_count = _links(length)
 	var slack := grapple.rope_slack()
 	var alive := grapple.living_rope
 	var flying := grapple.state == Grapple.FLYING

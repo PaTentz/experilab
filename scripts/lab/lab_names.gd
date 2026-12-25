@@ -240,6 +240,9 @@ const NAMES := {
 		"eye_slide": "Crouched Eye Height",
 		"eye_crawl": "Crawling Eye Height",
 	},
+	"Third person": {
+		"light_on_him": "Light On Her",
+	},
 	"Camera": {
 		"max_speed_fov": "Max Extra FOV From Speed",
 		"fov_kick_back_time": "FOV Kick Return Time",
@@ -972,6 +975,13 @@ const NAMES := {
 		"weight": "Likelihood",
 		"after": "Time After The Blow Before",
 		"at_your_landing": "Falls As You Land",
+	},
+	"blood": {
+		"blood": "Blood Amount",
+		"color": "Blood Color",
+		"inside": "Inside A Wound",
+		"normal_hit": "Normal Hit Damage",
+		"most_red": "Most Red On It",
 	},
 	"stats": {
 		"blocks_you": "Solid To You",

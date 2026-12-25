@@ -13,7 +13,7 @@ const SETTING := "third_person"   ## your pick, among the player's settings (res
 const UNSEEN := 1 << 19      ## the drawing layer (20, nothing else uses it) that the camera behind him leaves out: your first-person hands
 const FROM_BEHIND := &"starts_from_behind"   ## a place in this group starts in third person, whatever you picked (your pick stays)
 
-@export var third_person := false:   ## play from behind him, not through your own eyes. F5 (in the game) and "view" (pause menu) switch it too: what you changed last counts
+@export var third_person := false:   ## play from behind her, not through your own eyes. F5 (in the game) and "view" (pause menu) switch it too: what you changed last counts
 	set(v):
 		var was := third_person
 		third_person = v

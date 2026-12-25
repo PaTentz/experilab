@@ -1,6 +1,6 @@
 # Keres, the main character
 
-She began as an experiment ("just to experiment"). Since 2026-12-25 she is who you play; the hunter (`player_body.md`) can be picked instead. For now on the branch `claude/third-person-fb853b` only.
+She began as an experiment ("just to experiment"). Since 2026-12-25 she is who you play; the hunter (`player_body.md`) is in the freezer. For now on the branch `claude/third-person-fb853b` only.
 
 ## The user's words
 
@@ -15,6 +15,7 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 - 2026-12-25: "(continuing my last message: ....like it would feel in a comic or a cartoon, or something. still, i dont know if i m describing it properly)"
 - 2026-12-25: "(oh also one more thing i just remembered, we have some movements that are switched off. check them too)"
 - 2026-12-25, for the whole game (said to the session "Godot project architecture review", passed on by it): "we will be using the drawn comic/cartoony art style from now on? we are still experimenting, but for the time being we are going with that style"
+- 2026-12-25: "we wont be using any other style other than comic/cartoony for the time being"
 - 2026-12-25, about the list of small flaws below ("Still to do", as it was then): "Fix them"
 - 2026-12-25, with a drawing (a pair of heavy machine boots: a big round toe cap, a thick sole with tread, a solid heel block with two bolts, a wide strap with a square buckle, a round roller and a gear at the ankle, a tall plated shaft with a big round disc on its outside, a spring behind): "i have to mention that i really dislike her "feet". i got a sketch of how the feet could look. i know the image has too many details and we dont need ALL these of course. this is just an example"
 - 2026-12-25, about how she stands: "dude why does she look like a gorilla pose or something? xD"
@@ -26,6 +27,8 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 - 2026-12-25: "also dude, check please how the fuck she holds stuff,because i thought i saw some bullshit......."
 - 2026-12-25: "you can also use the slow motion if it helps with pictures sometimes ;)"
 - 2026-12-25: "(oh now that you mentioned the other guy, i want KERES to be the main character, not the hunter)"
+- 2026-12-25: "also lets put the hunter in the freezer, i wont be playing him for the time being"
+- 2026-12-25: "also one more detail, if possible, the default should be to hold nothing in the left hand. the grappler should appear and disappear upon use (at least for the time being)"
 
 ## What follows from them (mine)
 
@@ -39,8 +42,8 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 
 ## Where she is
 
-- She is who you start as. Lab (F1) > Camera & controls > Your body > Who: Keres / The hunter. In first person you see her arms, in third person (F5) all of her. She fights exactly as he does: same speed, same reach, a cut hits in the same moment.
-- Her arms in first person: `scenes/player/body/arms_keres.tscn` (his: `arms_hunter.tscn`), on the same joints as his, with her own armour and hands. She has no legs there; the two legs settings show only with the hunter.
+- She is who you play. (The hunter is in the freezer: `HUNTER_FROZEN` in `scripts/player/body/player_body.gd`.) In first person you see her arms, in third person (F5) all of her. She fights exactly as he does: same speed, same reach, a cut hits in the same moment.
+- Her arms in first person: `scenes/player/body/arms_keres.tscn` (his: `arms_hunter.tscn`), on the same joints as his, with her own armour and hands. She has no legs there; the two legs settings are the hunter's.
 - `scenes/third_person/keres.tscn`: her body on the hunter's bones. Its settings in Godot: how lively she is (0 = stiff as a doll), whether she turns right round after a combo, whether she plays with the sword when left standing, and for hair and cloth how heavy and how loose they are.
 - Her colours: `assets/materials/keres/body.tres`, `hair.tres`, `sash.tres`, and `your_arms.tres` for her arms in first person (lighter); what a dash leaves behind: `ghost.tres`, `ghost_hair.tres`, `ghost_sash.tres`.
 - Her poses, one file each: `resources/third_person/keres/poses/`.
@@ -67,7 +70,7 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 
 ## Bigger hands, and moves for settings that are off now (2026-12-25, mine)
 
-- Her hands are 1.7 times as big as her arms ask for (tried 1, 1.5, 1.8 and 2.1: at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person; it only shows with Keres. Only the hands grow, from the wrist.
+- Her hands are 1.7 times as big as her arms ask for (tried 1, 1.5, 1.8 and 2.1: at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person. Only the hands grow, from the wrist.
 - What was missing for settings that are off or different now, turned on one by one and looked at. The hunter has none of these: he goes on as he was.
   - Instant Ground off, a slow Ground Decel: let go of the keys she turns side on, front boot dug in, the sword's tip dragging sparks behind her, till she stands. Before, she ran on the spot.
   - Turning right round with a slow Ground Accel: she whips round at once, slides on backwards low with a hand on the floor, and shoots off out of it.
@@ -101,8 +104,15 @@ In first person:
 - In first person her glove was one black lump: right for a body seen from behind, too dark right before your eyes. Her arms have lighter paint there, every finger its own flat sides, and there is ink between the fingers.
 - The new punch, looked at from the side and through her eyes: she steps into it, chest and hips behind the fist, the sword arm flung back.
 - Looked at in the comic: standing, running, dashing, the three cuts, the punch, the pistol, the hook; in VERTIGO, the Blade's hall and the third person place.
+- Checked again after `main` came in, and fixed: rings of tiny black dots flashed on her forearm in first person (hair cracks between two faces of the armour: they are cut alike now, `cut` in `arms.js`); a soft grey smear on the white plate of her sword hand (light on her has one strength now, no slope); the sword was missing in the shapes a dash leaves.
+
+## Her left hand (2026-12-25, the user's)
+
+- It holds nothing. The hook's launcher pops into it as she throws the hook (a tenth of a second, a little too big at first) and shrinks away once the hook is back and her arm is down (0.28 s). It hangs nowhere on her in between. First person had it like that already.
+- The chain comes out of that launcher from the first moment (its links were counted from the first person one: for one picture it began in the air beside her).
+- Empty, the hand hangs open beside her; running it is a fist, as the right one is with nothing in it.
+- `_bring_launcher` in `scripts/third_person/third_person_figure.gd` ("at least for the time being": to have it in her hand all the time again, `_out` stays 1).
 
 ## Not made
 
 - Blood on you (the comic look) shows on the hunter's materials only, not on hers: not asked yet.
-- Big pixels: with the comic look off, the fights in the pixel look (the Blade, and the Pit with Rawhide, the Headsman or the Family Reunion) paint the hunter's arms and the weapons, not her arms: they stay drawn smooth. Not asked yet.

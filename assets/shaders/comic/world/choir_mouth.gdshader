@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: c61de8bb22d9a8f3f05d042ef00f1678)
+// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: 168ee13056614ba235c5ace1e3ae00f2)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

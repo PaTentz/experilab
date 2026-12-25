@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: 4aeef1d186d3a9748fe05ccde0122232)
+// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: 7744b1f521dc2b709630b67e84fdf16c)
 shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 varying vec3 at;

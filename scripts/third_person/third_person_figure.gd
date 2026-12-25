@@ -1349,6 +1349,7 @@ func _on_the_edge(delta: float) -> bool:
 
 func _left(delta: float) -> void:
 	var s := _s
+	_bring_launcher(delta)
 	if s.lying:
 		super._left(delta)
 		return
@@ -1374,11 +1375,33 @@ func _left(delta: float) -> void:
 	at += Vector3(-1.0, -0.6, 0.0).normalized() * ARM_FOLDED * folds * folds * (3.0 - 2.0 * folds)   # (from behind him to in front of him his hand goes round his shoulder, not through it)
 	var way := _chest.basis * _now[BodyPose.LEFT_POINTS]
 	var rest := Transform3D(_pointing(way.normalized()), _half() + _chest.basis * at)
+	if _out <= 0.0:
+		_hold_nothing(rest, delta)
+		return
 	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * 0.58), smoothstep(0.0, 1.0, _holds_out)), delta)
 
 const ARM_FOLDED := 0.28          ## metres from his shoulder to his hand: nearer his arm doesn't fold
 var _at_hook := Vector3.FORWARD   ## the way to the hook, from his shoulder
 var _holds_out := 0.0             ## 0..1: he holds the launcher out at it
+
+
+## The hook's launcher is only there while he uses it (the user, 2026-12-25: "the default should be to hold nothing in the left hand. the grappler should appear
+## and disappear upon use"): it pops into his hand, a little too big at first, and shrinks away once his arm is back.
+func _bring_launcher(delta: float) -> void:
+	var used := _s.rope is Vector3
+	_out = move_toward(_out, float(used), delta / (COMES if used else GOES)) if not _fresh else float(used)
+	launcher.visible = _out > 0.0
+	var k := _out - 1.0
+	launcher_there = maxf(1.0 + 2.7 * k * k * k + 1.7 * k * k if used else smoothstep(0.0, 0.45, _out), 0.05)
+
+const COMES := 0.10            ## seconds till it's there
+const GOES := 0.28             ## ... and till it's gone
+var _out := 0.0                ## 0..1: it's there
+
+
+## His left hand with nothing in it: where the launcher would be, open.
+func _hold_nothing(rest: Transform3D, delta: float) -> void:
+	_hold_launcher(rest, delta, &"open")
 
 
 ## Pointing `way`, upright; straight up or down its top goes over ahead of him, bit by bit: his hand never flips.

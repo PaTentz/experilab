@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/drawn_stone.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/stone_floor.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/comic/stone_wall.png" id="3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/floor_sheet = ExtResource("2")
+shader_parameter/wall_sheet = ExtResource("3")
+shader_parameter/tile = 16.0
+shader_parameter/low = Color(0.34, 0.36, 0.43, 1)
+shader_parameter/base = Color(0.45, 0.47, 0.54, 1)
+shader_parameter/high = Color(0.57, 0.59, 0.66, 1)
+shader_parameter/gets = 3.2
+shader_parameter/least = 0.37

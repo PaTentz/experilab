@@ -12,12 +12,15 @@ const GUTS: Array[Mesh] = [preload("res://assets/models/gore/gut_1.res"), preloa
 const LUMPS: Array[Mesh] = [preload("res://assets/models/gore/lump_1.res"), preload("res://assets/models/gore/lump_2.res"), preload("res://assets/models/gore/lump_3.res")]
 const GUT_LINKS := 7
 const GORE_WIDE := 0.10      ## half as wide as a stump and a wound are made, metres
+const PLAIN := Color(0.17, 0.018, 0.03)   ## the blood of one whose file says nothing about it
 const LIES := 0.6            ## slower than this (m/s) it lies still
 const DOWN := 3.0            ## it touched the floor and goes slower than this (m/s): it's down, not flying or bouncing any more
 const PUNCH_LIFTS := 0.28    ## how much of a punch goes up: it flies over the floor instead of skidding along it
 const SPLATS_AGAIN := 0.5    ## seconds: one crash against a wall is one splat, however many of its pieces hit it
 
 var look: DeadBodyLook
+var blood_is := PLAIN         ## the colour of its blood
+var bleeds := 1.0             ## how much of it every hit throws (0 = it has none)
 var dies: KillLook
 var who := ""                ## in words, for the recordings
 var was_alive := 0           ## the instance id of the enemy it was: the blow that killed that one is no hit on this one
@@ -52,12 +55,16 @@ var _after: AfterDeath        # it isn't done yet: that still moves it (AfterDea
 var _guts: Array[RigidBody3D] = []
 
 
-## A dead one in the place of `body` (which is left as it is), going at `speed`. Null: there was nothing to make it of.
-static func make(body: Node3D, dies_: KillLook, speed: Vector3) -> DeadBody:
+## A dead one in the place of `body` (which is left as it is), going at `speed`. `alive`: how it bled alive (its FighterDef's wounds). Null: there was nothing to make it of.
+static func make(body: Node3D, dies_: KillLook, speed: Vector3, alive: WoundLook = null) -> DeadBody:
 	var b := DeadBody.new()
 	b.name = "DeadBody"
 	b.dies = dies_
 	b.look = dies_.body
+	b.bleeds = b.look.blood
+	if alive != null:   # (what it bled alive, it bleeds now)
+		b.blood_is = alive.color
+		b.bleeds *= float(alive.blood > 0.0)
 	b.born = Fx.now()
 	b.process_mode = Node.PROCESS_MODE_PAUSABLE
 	Fx.world().add_child(b)
@@ -555,8 +562,8 @@ func burst(at: Vector3, way: Vector3) -> void:
 			left -= 1
 			_lump(mid, p.linear_velocity * 0.3 + (way * 0.6 + Vector3(randfn(0, 0.7), randf_range(0.4, 1.3), randfn(0, 0.7))) * look.lump_speed, clampf(p.thick * randf_range(1.2, 2.0), 0.2, 0.7))
 	var under := _floor_under(first.middle())
-	if not under.is_empty() and look.blood > 0.0:
-		Fx.blood.splash(under["position"], under["normal"], look.splash_size, look.blood_color, under["collider"])
+	if not under.is_empty() and bleeds > 0.0:
+		Fx.blood.splash(under["position"], under["normal"], look.splash_size, blood_is, under["collider"])
 	FighterFeel.heard(at, sound, shake)
 	Sfx.play("splat", at)
 	_ends("burst")
@@ -613,7 +620,7 @@ func _ends(how: String) -> void:
 
 # Out of it at `at`: more with every hit.
 func _bleed(at: Vector3, way: Vector3, count: int, how_fast: float, wide: float, big := 1.0) -> void:
-	Fx.bleed(at, way, roundi(count * look.blood * (1.0 + look.more_each_hit * hits)), how_fast, look.blood_color, wide, big)
+	Fx.bleed(at, way, roundi(count * bleeds * (1.0 + look.more_each_hit * hits)), how_fast, blood_is, wide, big)
 
 
 ## It goes on spurting out of `p` at `at` along `way` (its own space) for a moment.
@@ -628,7 +635,7 @@ func _spurt() -> void:
 		if not is_instance_valid(s[0]) or (s[0] as Node).is_queued_for_deletion():
 			continue
 		var p: DeadPiece = s[0]
-		Fx.bleed(p.to_global(s[1]), p.global_basis * (s[2] as Vector3) + Vector3.UP * 0.3, roundi(4 * look.blood), 2.0 + s[3], look.blood_color, 0.25)
+		Fx.bleed(p.to_global(s[1]), p.global_basis * (s[2] as Vector3) + Vector3.UP * 0.3, roundi(4 * bleeds), 2.0 + s[3], blood_is, 0.25)
 		if _after == null:   # (still on its feet it goes on spurting)
 			s[3] -= 1
 		if s[3] > 0:
@@ -664,7 +671,7 @@ func _physics_process(delta: float) -> void:
 		_spurt()
 		for p in pieces:   # (what flies leaves a trail)
 			if not p.sleeping and p.linear_velocity.length() > 9.0:
-				Fx.bleed(p.middle(), p.linear_velocity * 0.4, roundi(1.5 * look.blood), p.linear_velocity.length() * 0.5, look.blood_color, 0.3)
+				Fx.bleed(p.middle(), p.linear_velocity * 0.4, roundi(1.5 * bleeds), p.linear_velocity.length() * 0.5, blood_is, 0.3)
 	_watch_the_crash()
 	if _over:
 		return
@@ -746,8 +753,8 @@ func _mark_the_wall(p: DeadPiece, was: Vector3, share: float) -> Vector3:
 	var hit := Combat.level_hit(get_world_3d().direct_space_state, p.middle() - way * 0.6, p.middle() + way * 2.5)
 	var n: Vector3 = hit.get("normal", -way)
 	var at: Vector3 = hit.get("position", p.middle())
-	if not hit.is_empty() and look.blood > 0.0:
-		Fx.blood.splash(at, n, look.splash_size * share, look.blood_color, hit["collider"])
+	if not hit.is_empty() and bleeds > 0.0:
+		Fx.blood.splash(at, n, look.splash_size * share, blood_is, hit["collider"])
 	_bleed(at + n * 0.25, n + Vector3.UP * 0.2, roundi(50 * share), 9.0, 0.7, 1.2)
 	Sfx.play("squish", at)
 	return n
@@ -771,9 +778,9 @@ func _watch_the_fall(delta: float) -> void:
 		burst(first.middle(), first.linear_velocity)
 		return
 	_still = _still + delta if touches and fastest < LIES else 0.0
-	if _still > 0.35 and look.pool_size > 0.0 and look.blood > 0.0 and _pool_at.distance_to(first.global_position) > 1.6:
+	if _still > 0.35 and look.pool_size > 0.0 and bleeds > 0.0 and _pool_at.distance_to(first.global_position) > 1.6:
 		var under := _floor_under(first.middle())
 		if not under.is_empty():
 			var again := _pool_at != Vector3.INF
 			_pool_at = first.global_position
-			Fx.blood.pool(under["position"], look.pool_size * (0.7 if again else 1.0), 6.0, look.blood_color, under["collider"])
+			Fx.blood.pool(under["position"], look.pool_size * (0.7 if again else 1.0), 6.0, blood_is, under["collider"])

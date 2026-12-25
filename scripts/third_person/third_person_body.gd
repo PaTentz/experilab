@@ -4,25 +4,25 @@ extends Node3D
 ## the way he goes, and turns to the crosshair when he cuts, guards, punches or throws the hook; with a gun in his hand he always does. What hits him or his
 ## blade throws him that way. With him go the arc his sword leaves (ThirdPersonArc) and what a dash leaves behind (ThirdPersonGhosts).
 
-@export_group("Him")
-@export var glow := Color(1.0, 0.045, 0.03)   ## the colour of his eyes, his lights and the inside of his coat
-@export_range(0.0, 3.0, 0.05) var light_on_him := 1.0   ## how bright the two small lights are that fall on him alone. More = he stands out of the dark, 0 = he's as dark as the place
-@export_range(1.0, 40.0, 0.5) var turn_speed := ThirdPersonFacing.TURN_SPEED   ## how quickly he turns the way he runs. More = at once, less = he swings round
-@export_range(1.0, 60.0, 0.5) var aim_turn_speed := ThirdPersonFacing.AIM_TURN_SPEED   ## how quickly he turns to the crosshair when he attacks or guards. Less = a cut can start while he still faces away
-@export_range(0.0, 3.0, 0.05, "suffix:s") var stays_turned := ThirdPersonFacing.STAYS_TURNED   ## how long he stays turned to the crosshair after an attack. More = he keeps facing the fight, less = he's back to running at once
-@export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast he gets into every move. More = sharper (far too much: like a robot), less = heavier, he floats from one into the next
-@export_range(0.0, 2.0, 0.05) var looseness := 1.0   ## how much his arms, his sword and his chest swing past where they go before they settle. 0 = he stops dead, more = looser
-@export_range(0.0, 3.0, 0.05) var bounce := 1.0   ## how much he goes up and down with his steps when he runs. 0 = he glides, more = every step throws him up
-@export_range(0.0, 3.0, 0.05) var flinch := 1.0   ## how far a hit throws him: one that hurts him, one on his guard, a cut that's caught or bounces off a wall. More = he's knocked about, 0 = nothing moves him
-@export var flips := true   ## he turns over in the air when he jumps again in the air, kicks off a wall or lets go of the hook
-@export var drag_sparks := true   ## his sword drags along the floor in a slide and throws sparks
-@export_group("The arc of his sword")
+@export_group("Her")
+@export var glow := Color(1.0, 0.045, 0.03)   ## (the hunter) the colour of his eyes, his lights and the inside of his coat
+@export_range(0.0, 3.0, 0.05) var light_on_him := 1.0   ## how bright the two small lights are that fall on her alone. More = she stands out of the dark, 0 = she's as dark as the place
+@export_range(1.0, 40.0, 0.5) var turn_speed := ThirdPersonFacing.TURN_SPEED   ## how quickly she turns the way she runs. More = at once, less = she swings round
+@export_range(1.0, 60.0, 0.5) var aim_turn_speed := ThirdPersonFacing.AIM_TURN_SPEED   ## how quickly she turns to the crosshair when she attacks or guards. Less = a cut can start while she still faces away
+@export_range(0.0, 3.0, 0.05, "suffix:s") var stays_turned := ThirdPersonFacing.STAYS_TURNED   ## how long she stays turned to the crosshair after an attack. More = she keeps facing the fight, less = she's back to running at once
+@export_range(0.3, 3.0, 0.05) var snappiness := 1.0   ## how fast she gets into every move. More = sharper (far too much: like a robot), less = heavier, she floats from one into the next
+@export_range(0.0, 2.0, 0.05) var looseness := 1.0   ## how much her arms, her sword and her chest swing past where they go before they settle. 0 = she stops dead, more = looser
+@export_range(0.0, 3.0, 0.05) var bounce := 1.0   ## how much she goes up and down with her steps when she runs. 0 = she glides, more = every step throws her up
+@export_range(0.0, 3.0, 0.05) var flinch := 1.0   ## how far a hit throws her: one that hurts her, one on her guard, a cut that's caught or bounces off a wall. More = she's knocked about, 0 = nothing moves her
+@export var flips := true   ## she turns over in the air when she jumps again in the air, kicks off a wall or lets go of the hook
+@export var drag_sparks := true   ## her sword drags along the floor in a slide and throws sparks
+@export_group("The arc of her sword")
 @export var arc := true   ## a cut leaves an arc in the air
 @export_range(0.0, 1.0, 0.05) var arc_reach := 0.7   ## how far out the arc goes: 1 = as far as the cut really hits, 0 = only as far as the blade is long
 @export_range(0.05, 0.6, 0.01, "suffix:s") var arc_time := 0.2   ## how long it stays. Less = a flash, more = arcs hang in the air
 @export_range(0.0, 1.0, 0.05) var arc_strength := 0.8   ## how strong it is. Less = you see more through it
 @export_group("What a dash leaves behind")
-@export var ghosts := true   ## a dash leaves red shapes of him behind
+@export var ghosts := true   ## a dash leaves dark shapes of her behind, like ink
 @export_range(0.5, 6.0, 0.1, "suffix:m") var ghosts_apart := 1.7   ## metres between them. Less = more of them, closer together
 @export_range(0.05, 1.0, 0.01, "suffix:s") var ghosts_time := 0.24   ## how long each one stays
 
@@ -128,9 +128,13 @@ func setup(p: Player) -> void:
 	add_child(_flash)
 
 
-## (Lab) That colour is painted on the hunter only: Keres has her own.
+## (Lab) That colour is painted on the hunter only (Keres has her own): not there while he's in the freezer.
+func lab_leaves_out() -> Array:
+	return ["glow"] if PlayerBody.HUNTER_FROZEN else []
+
+
 func lab_needs() -> Dictionary:
-	return {"glow": {"Your body/who": [PlayerBody.HUNTER]}}
+	return {} if PlayerBody.HUNTER_FROZEN else {"glow": {"Your body/who": [PlayerBody.HUNTER]}}
 
 
 ## The body of the one you play (`who`), in the place of the one before.
@@ -492,7 +496,7 @@ func _drag(delta: float) -> void:
 	Fx.spray(DRAG_SPARKS, Vector3(tip.x, global_position.y + 0.03, tip.z), -player.velocity.normalized(), [], Fx.effects_opacity)
 
 
-## The hook's chain starts at the launcher in your first-person view: here it comes out of the one in his left hand.
+## The hook's chain starts at the launcher in your first-person view: here it comes out of the one in his left hand (there while he uses it: ThirdPersonFigure).
 func _chain_in_his_hand() -> void:
 	var gear := player.grapple.gear
 	if gear == null or not is_instance_valid(gear.chain) or not gear.chain.visible:
@@ -502,9 +506,7 @@ func _chain_in_his_hand() -> void:
 		if is_instance_valid(gear.claw):
 			gear.claw.visible = false
 		return
-	var skin := gear.chain.material_override as ShaderMaterial
-	skin.set_shader_parameter("from", him.rope_from())
-	skin.set_shader_parameter("in_front", 1.0)
+	gear.chain_from(him.rope_from())
 
 
 ## Very near the camera he goes see-through, then away.

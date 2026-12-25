@@ -62,6 +62,7 @@ class State:
 var size := 0.93         ## how big he is: his eyes are where the player's are
 var legs := WholeLegs.new()
 var bend_over := [0.0, 0.0]   ## (right, left) how many degrees each wrist is bent past what a wrist does
+var launcher_there := 1.0   ## the launcher is that much of its size: it comes into his hand and goes (ThirdPersonFigure)
 var falls_short := [0.0, 0.0]   ## ...and how many metres each hand is off what it holds
 var colour := Color.WHITE
 
@@ -555,18 +556,19 @@ const ON_ELBOWS := Vector3(1.0, -0.45, -0.35)
 const FLOOR_LYING := -0.20   ## where the floor is ahead of him while he lies (whoever moves him lays him down: RemotePlayer)
 
 
-func _hold_launcher(at: Transform3D, delta: float) -> void:
+## (`empty`: it isn't there, only the hand that would hold it, in this shape.)
+func _hold_launcher(at: Transform3D, delta: float, empty := &"") -> void:
 	var h := launcher.get_node("Hand") as HandHold
-	var b := at.basis.scaled_local(Vector3.ONE * launcher_size)
+	var b := at.basis.scaled_local(Vector3.ONE * launcher_size * launcher_there)
 	launcher.transform = Transform3D(b, at.origin - b * h.position)
 	var grip := launcher.transform * h.transform
-	_arm(1, grip, h.pose if h.pose != &"gun" else &"round", h.turns, Vector3(-0.45, -0.3, 1.0), &"launcher", delta)
+	_arm(1, grip, empty if empty != &"" else h.pose if h.pose != &"gun" else &"round", h.turns, Vector3(-0.45, -0.3, 1.0), &"launcher", delta)
 	launcher.position += (_hand_at[1] as Transform3D).origin - grip.origin   # (it's in his hand all the way there)
 
 
 func _hang_launcher() -> void:
 	var b := _pelvis.basis * Basis(Vector3.RIGHT, -PI * 0.5 + 0.15)
-	launcher.transform = Transform3D(b.scaled_local(Vector3.ONE * launcher_size), _pelvis * (launcher_hip - PELVIS))
+	launcher.transform = Transform3D(b.scaled_local(Vector3.ONE * launcher_size * launcher_there), _pelvis * (launcher_hip - PELVIS))
 
 
 func _in_figure(at: Transform3D) -> Transform3D:

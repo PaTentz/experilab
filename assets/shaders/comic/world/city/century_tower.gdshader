@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/century_tower.gdshader: don't change it here. (made from: 4f4c0fa77e492ddcdee4a70c664dc695)
+// Written by tools/comic/writer from res://assets/shaders/city/century_tower.gdshader: don't change it here. (made from: 3d60936a0223c2aace28990175f1bcdd)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 varying vec3 st_at;

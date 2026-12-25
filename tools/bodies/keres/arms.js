@@ -27,13 +27,25 @@ function strip(c, R, turn) {
 	while (i < I || j < J) if (j >= J || (i < I && a[i + 1] <= r[j + 1])) { t(R[j], c[i], c[i + 1]); i++; } else { t(R[j], c[i], R[j + 1]); j++; }
 	return tris;
 }
-// Those faces cut smaller (sides of about `fine`): flat, or bent by `bend` (then `flat` says where a corner is before it's bent).
-const cut = (tris, fine, bend, flat) => tris.flatMap(([a, b, c]) => {
-	const n = max(ceil(max(len(sub(b, a)), len(sub(c, a)), len(sub(c, b))) / fine), 1), [u, v, w] = bend ? [a, b, c].map(flat) : [a, b, c], r = [];
-	const g = (i, j) => { const q = add3(u, mul(sub(v, u), i / n), mul(sub(w, u), j / n)); return bend ? bend(...q) : q; };
-	for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { r.push([g(i, j), g(i + 1, j), g(i, j + 1)]); if (j < n - i - 1) r.push([g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]); }
-	return r;
-});
+// Those faces cut smaller (no side longer than `fine`): flat, or bent by `bend` (then `flat` says where a corner is before it's bent). A side is halved by its own length alone, so
+// the two faces it lies between halve it alike: else there are cracks, and in them the comic draws rings of dots.
+const cut = (tris, fine, bend, flat) => {
+	const out = [], halve = (p, q) => { const m = mul(add3(p[0], q[0]), .5); return [m, bend ? bend(...m) : m]; }, long = (p, q) => len(sub(q[1], p[1])) > fine;
+	const go = (a, b, c) => {
+		const s = [long(a, b), long(b, c), long(c, a)], many = s.filter(x => x).length;
+		if (!many) return out.push([a[1], b[1], c[1]]);
+		if (many === 1 && !s[0] || many === 2 && s[2]) return go(b, c, a);   // (turned till the sides to halve come first)
+		const m = halve(a, b);
+		if (many === 1) { go(a, m, c); go(m, b, c); return; }
+		const n = halve(b, c);
+		go(m, b, n);
+		if (many === 2) { if (len(sub(n[1], a[1])) < len(sub(c[1], m[1]))) { go(a, m, n); go(a, n, c); } else { go(a, m, c); go(m, n, c); } return; }
+		const o = halve(c, a);
+		go(a, m, o); go(o, n, c); go(m, n, o);
+	};
+	for (const t of tris) go(...t.map(p => [bend ? flat(p) : p, p]));
+	return out;
+};
 const INK = { shut: .3, folds: .3, forms: .25 };   // (how little ink gathers on a plate)
 // A leaf of armour: a folded plate that runs out into a blade, closed underneath, all flat facets. Corners are [way round, height, how far from the middle]; the outline starts at its
 // root, `point` = which corner is its point; ridge = its fold from root to point, under = the same fold on its underside. o.at: what a corner's three numbers mean, if not that. o.bend: it bends with what it lies on, else each facet is flat. o.glint: how strong its pale lines are, along the edges that look up or outward (o.lit: only these, by number; o.sure: these as if they looked straight up), and along its fold (0 = none; o.fold: 9 = not there).

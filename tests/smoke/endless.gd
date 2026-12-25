@@ -535,6 +535,8 @@ func _endless_place_checks() -> void:
 		var air: bool = await _until(func() -> bool: return AirPath.of(l) != null, 200)
 		_check("endless place: %s: those that fly know its air" % name_, air and l._air_known, [air])
 		_moving_parts_fit(l, name_)
+		_drawn_in_stone(l, level, name_)
+	await _stones_stay_checks(l, level)
 	# Doors (Knock) in a block that stands still, none while it moves.
 	var west = l._blocks[l.now][0]
 	var from := Vector3(-22.0, 2.0, 0.0)
@@ -566,6 +568,70 @@ func _endless_place_checks() -> void:
 	await _endless_ride_checks(player, l)
 	await _endless_lift_checks(player, l)
 	await _mode_back(10)
+
+
+# Does the renderer draw it with the stone that knows its place? (Asked of the renderer: the node itself keeps the game's material.)
+func _knows_its_place(m: MeshInstance3D) -> bool:
+	var told := RenderingServer.instance_geometry_get_shader_parameter_list(m.get_instance()).map(func(u: Dictionary) -> String: return u["name"])
+	return ["belongs_x", "belongs_y", "belongs_z"].all(func(k: String) -> bool: return told.has(k))
+
+
+# What the comic has put in place of its material, by the file's name ("": nothing).
+func _stands_in(m: GeometryInstance3D) -> String:
+	for e: Array in root.get_node("Look").comic.world._stood:
+		if (e[0] as WeakRef).get_ref() == m:
+			return (e[2] as ShaderMaterial).resource_path.trim_prefix("res://assets/materials/comic/places/")
+	return ""
+
+
+func _seen_of(of: Node) -> Array:
+	return of.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.material_override != null and m.material_override.resource_path.contains("/endless_"))
+
+
+# Where the drawing is told this belongs in the hall.
+func _belongs(m: MeshInstance3D) -> Transform3D:
+	var r: Array = [&"belongs_x", &"belongs_y", &"belongs_z"].map(func(k: StringName) -> Variant: return m.get_instance_shader_parameter(k))
+	if r.any(func(v: Variant) -> bool: return not v is Vector4):
+		return Transform3D(Basis(), Vector3.INF)
+	return Transform3D(Vector3(r[0].x, r[1].x, r[2].x), Vector3(r[0].y, r[1].y, r[2].y), Vector3(r[0].z, r[1].z, r[2].z), Vector3(r[0].w, r[1].w, r[2].w))
+
+
+# In the comic it's all drawn stone, as the hall of the new ones (asked 2026-12-25): the hall dark, what changes paler, each in its place.
+func _drawn_in_stone(l, level, name_: String) -> void:
+	var hall := {}
+	for m: MeshInstance3D in _seen_of(level):
+		hall[_stands_in(m)] = hall.get(_stands_in(m), 0) + 1
+	var its := {}
+	var off: Array = []
+	for b in l._blocks[l.now]:
+		for m: MeshInstance3D in _seen_of(b):
+			var kind := _stands_in(m)
+			its[kind] = its.get(kind, 0) + 1
+			if not _knows_its_place(m) or b.moves == null and not _belongs(m).is_equal_approx(l.global_transform.affine_inverse() * m.global_transform):
+				off.append([b.position, _belongs(m), m.global_transform])
+	_check("endless place: %s: in the comic the hall is drawn stone, its blocks paler, each block's stones by its place in the hall" % name_,
+		hall.keys() == ["endless_hall.tres"] and its.get("endless_block.tres", 0) >= 20 and its.get("endless_moving.tres", 0) >= 5 and its.size() == 2 and off.is_empty(), [hall, its, off.slice(0, 3)])
+
+
+# A block that slides keeps its stones, and with the comic off the hall is what it was before.
+func _stones_stay_checks(l, level) -> void:
+	var b = l._blocks[l.now].filter(func(o) -> bool: return o.moves == null)[0]
+	var m: MeshInstance3D = _seen_of(b)[0]
+	var was := _belongs(m)
+	b.go(false, 1.0)
+	await _until(func() -> bool: return b.out < 0.6, 200)
+	var gone: float = m.global_position.distance_to(l.global_transform * was.origin)
+	_check("endless place: a block that slides keeps its stones where they are on it", gone > 0.5 and _knows_its_place(m) and _belongs(m).is_equal_approx(was), [gone, was.origin])
+	var stone: String = (load("res://assets/shaders/comic/drawn_stone.gdshader") as Shader).code
+	_check("endless place: the drawn stone goes by that place, and has no glow of its own (blood on it stays red)", stone.contains("at = vec3(dot(belongs_x, v), dot(belongs_y, v), dot(belongs_z, v))") and not stone.contains("EMISSION"))
+	b.go(true, 0.1)
+	await _until(func() -> bool: return b.stands(), 200)
+	var lab := root.get_node("Lab")
+	lab.set_value("Comic look", "comic_look", false)
+	var all := _seen_of(level) + _seen_of(b)
+	var plain := all.all(func(o: MeshInstance3D) -> bool: return _stands_in(o) == "" and not _knows_its_place(o) and o.material_override is StandardMaterial3D)
+	lab.set_value("Comic look", "comic_look", true)
+	_check("endless place: with the comic off it's the plain hall it was, on again it's drawn", plain and all.size() >= 7 and all.all(func(o: MeshInstance3D) -> bool: return _stands_in(o) != "" and _knows_its_place(o)), [plain, all.size()])
 
 
 # The parts of this layout that move while you fight: wherever they are just then, nothing is in their way, nobody comes in there, and neither

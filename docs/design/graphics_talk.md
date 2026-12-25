@@ -389,7 +389,7 @@ Picture in the shared notes folder: `blade_strips_in_the_fight.png`. **Not judge
 
 **For putting the look in the real game (from the enemies session, 2026-12-24, commit 88589702):**
 - The big stains and the drops: `blood_mark.gdshader` and `blood_drop.gdshader`; `at` in them is in metres, so the pixel grid can go on it.
-- What someone bleeds has one colour in one place: `DeadBodyLook.blood_color` (per enemy, on its KillLook; so far only Rawhide's, `resources/fx/kills/beast.tres`).
+- What someone bleeds has one colour in one place: `WoundLook.color` (its `wounds.tres`, alive and dead; since 2026-12-25).
 - Cuts on living ones: `Fx.bleed(...)` throws drops that stay where they land, `Fx.blood.pool()` and `.splash()` make the big stains (`docs/boss_kit.md`, "A body that stays").
 
 **User (2026-12-24), to starting it in the real game:** "Start now"

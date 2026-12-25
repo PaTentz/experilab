@@ -917,7 +917,7 @@ func _right(delta: float) -> void:
 	var at := _half() + _chest.basis * _now[BodyPose.SWORD_AT].lerp(other, k)
 	var fore := _forearm(0, at)
 	var thumb := _folds(0, at, fore).rotated(fore, -PALM_IN)
-	_arm(0, Transform3D(Basis(thumb, -fore, thumb.cross(-fore)), at), &"round" if k > 0.5 and _walk < 0.5 else &"open", false, Vector3.BACK, &"idle", delta)
+	_arm(0, Transform3D(Basis(thumb, -fore, thumb.cross(-fore)), at), &"round" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
 
 
 ## Her free hand points along her forearm, wherever the arm swings: pointing another way, her elbow would come up for it.
@@ -928,7 +928,8 @@ func _left(delta: float) -> void:
 	var at := _half() + _chest.basis * (_now[BodyPose.LEFT_AT] + Vector3(-0.02 * absf(_sway), 0.05 * ahead - 0.05 * behind, 0.13 * behind - 0.26 * ahead))
 	var fore := _forearm(1, at)
 	_thumb = _folds(1, at, fore).rotated(fore, PALM_IN)
-	fore = fore.rotated(fore.cross(_thumb).normalized(), HELD_UP)
+	if _out > 0.0:
+		fore = fore.rotated(fore.cross(_thumb).normalized(), HELD_UP)
 	fore = _chest.basis.inverse() * fore
 	var off := fore.angle_to(points)
 	if off > WRIST_BENDS:
@@ -936,6 +937,15 @@ func _left(delta: float) -> void:
 		_now[BodyPose.LEFT_POINTS] = fore.rotated(axis.normalized(), WRIST_BENDS * smoothstep(0.0, 0.3, PI - off)) if axis.length() > 0.001 else fore
 	super(delta)
 	_now[BodyPose.LEFT_POINTS] = points
+
+
+## Her left hand with nothing in it goes straight on from her forearm (_left), her thumb where the launcher's top would be; running she makes a fist, as her right one does.
+func _hold_nothing(rest: Transform3D, delta: float) -> void:
+	_arm(1, Transform3D(Basis(rest.basis.y, rest.basis.z, rest.basis.x), rest.origin), &"round" if _makes_fists() else &"open", false, Vector3.BACK, &"idle", delta)
+
+
+func _makes_fists() -> bool:
+	return _steps > 0.5 and _walk < 0.5
 
 
 ## The hook's launcher as her hand has it: its top is where her thumb is.

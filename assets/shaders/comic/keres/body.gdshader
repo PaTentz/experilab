@@ -35,8 +35,7 @@ void fragment() {
 	int i = clamp(int(COLOR.a * 10.0 + 0.5), 0, 7);
 	float small = max(length(fwidth(UV * vec2(textureSize(sheet, 0)))) - 1.0, 0.0);
 	if (sides > 0.0 && i < 2) {
-		vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-		s.b = clamp(s.b + sides * (dot(n, vec3(-0.40, 0.75, 0.53)) - 0.55), min(s.b, 0.20), max(s.b, 0.62));   // (the pale streaks stay where they are drawn)
+		s.b = clamp(s.b + sides * (dot(NORMAL, vec3(-0.40, 0.75, 0.53)) - 0.55), min(s.b, 0.20), max(s.b, 0.62));   // (never as pale as the streaks drawn on it)
 	}
 	vec3 c = painted(i, s.b, small);
 	float left = 1.0 - drawn(s.r, small), shines = max(glow[i], 0.05);

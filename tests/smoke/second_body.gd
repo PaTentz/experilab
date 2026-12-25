@@ -50,19 +50,18 @@ func _shapes(him) -> Array:
 
 
 func _body_checks() -> void:
-	var lab = root.get_node("Lab")
 	var third = await _into_place()
 	var p = _p()
 	var loose := func() -> Array:   # (from behind her your first-person arms aren't drawn, whoever you've become)
 		return p.looks.get_node("Arms").find_children("*", "GeometryInstance3D", true, false).filter(func(g: Node) -> bool: return g.layers != third.UNSEEN)
-	lab.set_value("Your body", "who", 0)
+	_p().looks.who = PlayerBody.HUNTER
 	var at_once: Array = loose.call()   # (the Lab has the game stopped: not a frame later)
 	await _frames(20)
 	var hunter = third.body.him
 	var stray := {"him, at once": at_once, "him": loose.call()}
 	var his: Array = _shapes(hunter)
 	var plain: bool = third.body.who == 0 and hunter.get_script() == load("res://scripts/third_person/third_person_figure.gd") and hunter.soft().is_empty()
-	lab.set_value("Your body", "who", 1)
+	_p().looks.who = PlayerBody.KERES
 	stray["her, at once"] = loose.call()
 	await _frames(20)
 	var her = third.body.him
@@ -115,7 +114,7 @@ func _body_checks() -> void:
 		return g.skin == her.ghost_look and Vector3(g.parts[0].get_instance_shader_parameter(&"going")).dot(-p.global_basis.z) > 0.9)
 	var her_arc: Shader = her.arc_shader
 	var arc_hers: Shader = await _arc_of_a_cut(p, third)
-	lab.set_value("Your body", "who", 0)
+	_p().looks.who = PlayerBody.HUNTER
 	await _frames(20)
 	var back = third.body.him
 	var none: bool = third.body.left_behind._ghosts.is_empty()
@@ -126,7 +125,7 @@ func _body_checks() -> void:
 		{"left": left_hers})
 	var arc_his: Shader = await _arc_of_a_cut(p, third)
 	_check_all("another body: the arc of her cut is the drawn one, his the glowing one", {"hers": arc_hers != null and arc_hers == her_arc, "his": arc_his == ThirdPersonArc.SHADER}, {"hers": arc_hers, "his": arc_his})
-	lab.set_value("Your body", "who", null)
+	_p().looks.who = PlayerBody.KERES
 
 
 ## What the arc of a cut is drawn with (null: there was none).
@@ -178,12 +177,11 @@ const MOVES := {
 
 
 func _move_checks() -> void:
-	var lab = root.get_node("Lab")
 	var third = await _into_place()
 	var p = _p()
 	var hits := {}
 	for who: int in [0, 1]:
-		lab.set_value("Your body", "who", who)
+		_p().looks.who = who
 		await _frames(20)
 		hits[who] = await _cut_lands(p)
 	_check("another body: her cut hits the moment his does", hits[0] > 0 and hits[0] == hits[1], hits)
@@ -259,12 +257,11 @@ func _move_checks() -> void:
 		livelier = maxf(livelier, absf(her.stretch.x))
 		await _frames(1)
 	_check_all("another body: how lively she is can be turned down to nothing", {"she landed": landed, "stiff at 0": most < 0.001, "no turn": her.flips == before, "she squashes as she is": livelier > 0.03}, {"at 0": most, "as she is": livelier})
-	lab.set_value("Your body", "who", null)
+	_p().looks.who = PlayerBody.KERES
 	await _mode_back()
 
 
-## What a dash leaves behind is solid: straight ahead it would stand between her and the camera. There it isn't drawn; dashing sideways it is.
-# The comic look draws everything the game has anew; she is drawn already, and is never painted twice.
+## The comic look draws everything the game has anew; she is drawn already, and is never painted twice.
 func _drawn_once_checks(her, soft: Array) -> void:
 	var seen := {}   # her shaders -> who wears them
 	var arms := []
@@ -289,8 +286,10 @@ func _drawn_once_checks(her, soft: Array) -> void:
 		{"seen": seen.size(), "dressed": world._worn.size(), "again": again.map(func(s: Shader) -> String: return s.resource_path), "arms": arms.size()})
 
 
+## What a dash leaves behind is solid: straight ahead it would stand between her and the camera. There it isn't drawn; dashing sideways it is.
 func _ghost_checks(p, third) -> void:
 	var seen := {}
+	var swords := [0, 0]   # in her shapes: all, and painted as something else than the shape
 	for key: String in ["move_forward", "move_right"]:
 		_put(p, OPEN)
 		await _frames(20)
@@ -307,6 +306,8 @@ func _ghost_checks(p, third) -> void:
 			for g in third.body.left_behind._ghosts:
 				if not g.node.visible:
 					continue
+				swords[0] += int(g.blade.visible)
+				swords[1] += int(g.blade.visible and g.blade.material_override != g.skin)
 				var it: Vector3 = g.node.global_position + Vector3.UP
 				var off := it.distance_to(Geometry3D.get_closest_point_to_segment(it, cam, her))
 				var drawn: float = g.parts[0].get_instance_shader_parameter(&"left")
@@ -320,6 +321,7 @@ func _ghost_checks(p, third) -> void:
 		await _frames(30)
 	_check_all("another body: the shapes a dash leaves never stand in front of her", {"straight on": seen["move_forward"]["left"] >= 3 and seen["move_forward"]["in front of her"] < 0.05,
 		"sideways you see them": seen["move_right"]["left"] >= 3 and seen["move_right"]["beside her"] > 0.5}, seen)
+	_check("another body: the sword in those shapes is drawn like the rest of them, with the comic on", ComicLook.on and swords[0] > 5 and swords[1] == 0, swords)
 
 
 ## A shot goes through all of her (the hunter's body stays as it is), more of it the heavier it is, and where the gun points doesn't change by it.
@@ -500,10 +502,9 @@ func _runs_then(p, third, then: String, frames: int) -> Array:
 
 
 func _soft_checks() -> void:
-	var lab = root.get_node("Lab")
 	var third = await _into_place()
 	var p = _p()
-	lab.set_value("Your body", "who", 1)
+	_p().looks.who = PlayerBody.KERES
 	await _frames(20)
 	var her = third.body.him
 	var soft := [[p, "instant_ground", false], [p, "run_speed", 10.0], [p, "ground_accel", 20.0], [p, "ground_decel", 14.0]]
@@ -520,11 +521,11 @@ func _soft_checks() -> void:
 	_check_all("another body: turning right round with a soft start she whips round, slides on backwards low on one hand, and runs off", {"backwards for a while": backwards.size() > 8, "no steps": backwards.slice(8).all(func(v: Array) -> bool: return v[3] < 0.05),
 		"low": backwards.slice(8).all(func(v: Array) -> bool: return v[2] < 0.72), "off she goes": turns[-1][0] > 6.0 and turns[-1][1] < 10.0 and turns[-1][3] > 0.9}, {"frames": backwards.size(), "at the end": turns[-1]})
 	# The hunter goes on as he did: he runs the way he goes.
-	lab.set_value("Your body", "who", 0)
+	_p().looks.who = PlayerBody.HUNTER
 	await _frames(10)
 	var his := await _runs_then(p, third, "move_back", 70)
 	_check_all("another body: the hunter's braking and turning stay as they were", {"he keeps stepping": his.slice(5, 20).all(func(v: Array) -> bool: return v[3] > 0.9 and v[1] < 20.0)}, {"his": his.slice(5, 8)})
-	lab.set_value("Your body", "who", 1)
+	_p().looks.who = PlayerBody.KERES
 	await _frames(10)
 	her = third.body.him
 	# All her speed at once (as it's set now): none of that, however she goes.
@@ -566,16 +567,16 @@ func _soft_checks() -> void:
 	_set_for_now(was)
 	await _up_and_down_checks(p, third)
 	await _hand_checks(p, third)
-	lab.set_value("Your body", "who", null)
+	await _empty_hand_checks(p, third)
+	_p().looks.who = PlayerBody.KERES
 	await _mode_back()
 
 
 ## What can happen to her on top of that.
 func _more_checks() -> void:
-	var lab = root.get_node("Lab")
 	var third = await _into_place()
 	var p = _p()
-	lab.set_value("Your body", "who", 1)
+	_p().looks.who = PlayerBody.KERES
 	await _frames(20)
 	var her = third.body.him
 	await _more_pictures(p, her)
@@ -583,7 +584,7 @@ func _more_checks() -> void:
 	await _air_checks(p, her)
 	await _chain_and_edge_checks(p, her)
 	await _water_checks(p, her)
-	lab.set_value("Your body", "who", null)
+	_p().looks.who = PlayerBody.KERES
 	await _mode_back()
 
 
@@ -915,7 +916,6 @@ func _up_and_down_checks(p, third) -> void:
 
 ## Her hands can be bigger than her arms ask for: only hers, and what she holds stays in them.
 func _hand_checks(p, third) -> void:
-	var needs: Dictionary = p.looks.lab_needs()
 	var seen := {}
 	var usual: float = p.looks.hand_size
 	for size: float in [1.0, 2.0]:
@@ -933,7 +933,68 @@ func _hand_checks(p, third) -> void:
 	var one: Dictionary = seen[1.0]
 	var two: Dictionary = seen[2.0]
 	_check_all("another body: her hands get as big as they're set, and what she holds stays in them", {"twice as big": absf(two["hand"] / one["hand"] - 2.0) < 0.02 and absf(two["left"] / one["left"] - 2.0) < 0.02,
-		"still in her hand": absf(two["off what she holds"] - one["off what she holds"]) < 0.02, "her elbow stays in": two["elbow out"] < 0.55, "bigger than plain now": usual > 1.2, "the setting shows only with her": needs.get("hand_size") == {"who": [1]}}, seen)
+		"still in her hand": absf(two["off what she holds"] - one["off what she holds"]) < 0.02, "her elbow stays in": two["elbow out"] < 0.55, "bigger than plain now": usual > 1.2}, seen)
+
+
+## Her left hand is empty: the hook's launcher is only in it while the hook is out, and nowhere on her else.
+func _empty_hand_checks(p, third) -> void:
+	var her = third.body.him
+	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
+	_put(p, HOOK_AT)
+	p.rotation.y = 0.0
+	p.head.rotation.x = 0.62
+	await _frames(60)
+	var before: Array = [her.launcher.visible, her._shown[1][0]]
+	var biggest := 0.0
+	var gripped := 0.0
+	var came := -1
+	var reached := false
+	var chained := 0
+	var short := -INF   # how far before her launcher the chain ended, at worst
+	Input.action_press("grapple")
+	for i in 40:
+		await _frames(1)
+		reached = reached or p.grapple.is_busy()
+		if p.grapple.gear.chain.visible:
+			chained += 1
+			short = maxf(short, _chain_ends_short(p.grapple.gear, her.rope_from()))
+		if her.launcher.visible:
+			came = i if came < 0 else came
+			biggest = maxf(biggest, her.launcher_there)
+			gripped = maxf(gripped, (her.launcher.get_node("Hand") as Node3D).global_position.distance_to(her.hand_at(1)))
+	var there: Array = [her.launcher.visible, her.launcher_there]
+	Input.action_release("grapple")
+	p.grapple.release()
+	var gone := -1
+	var free := 0   # frames since the hook came back
+	for i in 120:
+		await _frames(1)
+		free = free + 1 if not p.grapple.is_busy() else 0
+		if gone < 0 and not her.launcher.visible:
+			gone = free
+	await _until(func() -> bool: return p.is_on_floor(), 240)
+	# (hidden, it hangs nowhere: a punch and a ledge put it on her hip before)
+	p.fist.punch()
+	await _frames(4)
+	var punching: bool = her.launcher.visible
+	p.head.rotation.x = 0.0
+	await _frames(60)
+	_check_all("another body: her left hand is empty; the hook's launcher comes into it as she throws the hook, and goes when it's back", {"nothing in it": before[0] == false and before[1] == &"open", "she threw it": reached, "it's there at once": came >= 0 and came <= 3,
+		"all of it": there[0] and absf(there[1] - 1.0) < 0.01, "a little too big first": biggest > 1.03 and biggest < 1.4, "in her hand": gripped < 0.12, "gone soon after": gone > 3 and gone < 30, "not on her hip in a punch": not punching, "empty again": her._shown[1][0] != &"wide" and not her.launcher.visible,
+		"the chain comes out of it, always": chained > 20 and short <= 0.0},
+		{"chain ends short by": short, "with a chain": chained, "before": before, "came after": came, "biggest": biggest, "off her hand": gripped, "gone after": gone, "now": her._shown[1][0]})
+
+const HOOK_AT := Vector3(0, 0.1, 14)   ## (something overhead to hook there)
+
+
+## How far from `mouth` the last link of the hook's chain ends (as hook_chain.gdshader lays them: from the claw back to you). 0 or less: it reaches it.
+func _chain_ends_short(gear, mouth: Vector3) -> float:
+	var skin := gear.chain.material_override as ShaderMaterial
+	var from: Vector3 = skin.get_shader_parameter("from")
+	var grow: float = skin.get_shader_parameter("grow")
+	var k: float = skin.get_shader_parameter("near_pitch") / grow
+	var links: int = gear.chain.multimesh.visible_instance_count
+	return (from.distance_to(skin.get_shader_parameter("to")) + k) * pow(1.0 - grow, links) - k + from.distance_to(mouth)
 
 
 # ---------------------------------------------------------------- the hair

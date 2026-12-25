@@ -27,7 +27,7 @@ function hand(o) {
 		const at = t => V.lerp(p, e, t), long = V.len(sub(e, p)), way = norm(sub(e, p));
 		const rim = last ? [[.02, 1.02], [.12, 1.14], [.62, .92], [1.02, .46], [1.20, .07]] : [[.04, 1.06], [.14, 1.18], [.78, 1.0], [1.02, .30]];   // (how wide the plate is along it, as cut below)
 		const wide = t => { let i = 1; while (i < rim.length - 1 && t > rim[i][0]) i++; const [a, b] = [rim[i - 1], rim[i]]; return w * (a[1] + (b[1] - a[1]) * max(0, min(1, (t - a[0]) / (b[0] - a[0])))); };
-		const ink = q => { const d = sub(q, p); return abs(V.dot(d, x)) - min(wide(V.dot(d, way) / long), beside) + LINE; };   // (a line down both its sides: right before your eyes they'd be one black mitten)
+		const ink = q => { const d = sub(q, p), along = V.dot(d, way); return abs(V.dot(sub(d, mul(way, along)), x)) - min(wide(along / long), beside) + LINE; };   // (a line down both its sides: right before your eyes they'd be one black mitten)
 		put([cut(at(-.12), x, n, w * .84, .85), cut(at(.5), x, n, w * .88, .85), cut(at(1.06), x, n, w * .78, .85)], SKIN, 60);
 		put(last ? [cut(at(.02), x, n, w * 1.02, 1.05), cut(at(.12), x, n, w * 1.14, 1.35), cut(at(.62), x, n, w * .92, 1.2), cut(add3(at(1.02), mul(n, -w * .22)), x, n, w * .46, 1.0), cut(add3(at(1.20), mul(n, -w * .42)), x, n, w * .07, 1.0)]
 			: [cut(at(.04), x, n, w * 1.06, 1.2, .1), cut(at(.14), x, n, w * 1.18, 1.36, .1), cut(at(.78), x, n, w * 1.0, 1.2, .1), cut(at(1.02), x, n, w * .30, 2.6, .1)], PLATE, 16, { ink });

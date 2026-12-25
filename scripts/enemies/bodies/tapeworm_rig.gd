@@ -417,7 +417,7 @@ func let_go(place: int, hit: HitInfo) -> void:
 		ones.append(m)
 		_segs[i].visible = false
 	_hang_together(off, null, ones)
-	var dead := DeadBody.make(off, _f.feel.kill_look(), Vector3.ZERO)
+	var dead := DeadBody.make(off, _f.feel.kill_look(), Vector3.ZERO, _f.def.wounds)
 	off.queue_free()
 	var step := maxf(get_physics_process_delta_time(), 0.001)
 	if dead != null:
@@ -435,7 +435,7 @@ func let_go(place: int, hit: HitInfo) -> void:
 		end.global_transform = Transform3D(_segs[place].global_basis.orthonormalized().rotated(_segs[place].global_basis.y.normalized(), PI).scaled_local(Vector3.ONE * _wide[place] * 1.8 * _size()), _p[place])
 		dead.first.extras.append(end)
 		dead.bleeds_from(dead.first, Vector3.ZERO, Vector3.FORWARD)
-	Fx.bleed(_p[place], (_p[place] - _p[place + 1]).normalized(), 34, 9.0, _f.feel.kill_look().body.blood_color, 0.45)
+	_f.bleed(_p[place], (_p[place] - _p[place + 1]).normalized(), 34, 9.0, 0.45)
 	Sfx.play_def(cut_sound, _p[place])
 	_n = place
 	_from.resize(_n + 1)

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: c40edc7a4b36c4c8bb53e924cb45cad9)
+// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: 36670ceeba311b3b7d7e979ef4803621)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/wounds.gdshaderinc"

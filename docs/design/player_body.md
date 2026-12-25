@@ -1,6 +1,6 @@
 # The player's body: the hunter
 
-Since 2026-12-25 the main character is Keres (`second_body_talk.md`: her words, her looks, her arms). The hunter stays as a choice: Lab > Camera & controls > Your body > Who. What's under "What you see of yourself" is true for both, but for the legs, which are only his.
+Since 2026-12-25 the main character is Keres (`second_body_talk.md`: her words, her looks, her arms). The hunter is in the freezer since the same day (the user: "also lets put the hunter in the freezer, i wont be playing him for the time being"): all of him is kept and the tests still run him, but there's no Who in the Lab. To have him back: `HUNTER_FROZEN := false` in `scripts/player/body/player_body.gd`. What's under "What you see of yourself" is true for both, but for the legs, which are only his.
 
 **User:** "i would like the player to feel like the player has a body", with a picture: a thin dark hunter, a mask with red slit eyes, blades swept back off the head, a
 high pointed collar, a huge torn black coat, red inside, thin mechanical arms and legs, a red sword low, a gun raised, the moon behind.
@@ -37,14 +37,14 @@ rotateted and stuff... it should make sense..."
   within what a wrist does, hangs low when it can and never goes through his chest. A hand sits a little turned on a gun's grip, as hands do. The `friendbody` test tries every weapon in every pose;
   numbers don't show everything, so look at pictures from all four sides too (that's how the elbows through his chest were found).
 - The sword trails behind him at rest, in the backhand grip; a cut follows the same path as yours; the guard comes up in front of his face, held as Guard Animation says.
-- The hook's launcher is in his left hand, or on his left hip while that hand holds a gun, punches, climbs or drinks. Down on the floor he keeps his weapon in his right hand, flat on the ground.
+- The hook's launcher is in his left hand while the hook is out, and gone when it's back (the user, 2026-12-25; before, he carried it all the time). Down on the floor he keeps his weapon in his right hand, flat on the ground.
 
 ## What you see of yourself (first person)
 
 **User (2026-12-19):** "now the next thing i want you to do carefully. is put stuff from him that are needed in the FPS view. you may check what other games do (the hand that holds
 the weapons, the left hand, maybe feet? i dont know.. )"
 
-- The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher; the rest of the time it's off the screen.
+- The right arm holds the sword and the pistol. The left arm punches, tears the heart out and holds the hook's launcher while the hook is out; the rest of the time it's off the screen.
 - The sword is held in a reverse grip: thumb at the end of the handle, the blade out by the little finger, trailing behind (the user, 2026-12-19, with a picture: "i also want a setting to
   change the hand grip for the sword. because the way i had imagined it is that you hold it that way"). Lab > Weapons > Sword > In your hands > Hand Grip: reverse / normal.
 - **A try, not decided (2026-12-22): the spinning guard.** The user: "the hand now turns anticlowise (which makes no sense based on how he holds the sword)", "the hand turning clockwise , leaving the sword with its
@@ -59,7 +59,7 @@ the weapons, the left hand, maybe feet? i dont know.. )"
 - It has to look like him in `looks_front_side_back.jpg` (the user, 2026-12-19, about the first try: "what part exactly of what you've made, resembles that?"): smooth dark thighs with nothing
   added on them, the torn black coat open in front with its red inside showing on both sides of his legs, big boots with loose light laces. The boot bends at the ankle (two bones), so its shaft stays round the shin. The coat blows back as you go and lifts when you
   fall (`assets/shaders/player_coat.gdshader`, moved by `body_legs.gd`).
-- Lab > Camera & controls > Your body: Who, Hand Size (only with Keres), Arms, Legs and Legs In Slide (only with the hunter). Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
+- Lab > Camera & controls > Your body: Hand Size, Arms (Who, and the hunter's Legs and Legs In Slide, come back with him). Arms off = as before (no hand on the sword, the block arm punches). Only a look: nothing is solid, nothing moves differently.
 - The other weapons have no arm yet. To give one: a HandHold marker named "Hand" in its scene, where the grip is (pose, size; `scripts/player/body/hand_hold.gd`; copy the pistol's).
 
 `scenes/player/body/` holds the arms (`arms_hunter.tscn`, `arms_keres.tscn`: three each), the legs and the whole (`player_body.tscn`, on the Player); shoulders, elbows and the poses' numbers are there. Scripts: `scripts/player/body/`.

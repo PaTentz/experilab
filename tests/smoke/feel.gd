@@ -1521,11 +1521,11 @@ func _glint_time_checks(player, at: Vector3) -> void:
 func _your_body_checks(player) -> void:
 	await _who_checks(player)
 	for who: int in [PlayerBody.KERES, PlayerBody.HUNTER]:
-		root.get_node("Lab").set_value("Your body", "who", who)
+		player.looks.who = who
 		await _frames(5)
 		await _arm_checks(player, "your body, %s" % ["the hunter", "Keres"][who])
 	await _leg_checks(player)
-	root.get_node("Lab").set_value("Your body", "who", null)
+	player.looks.who = PlayerBody.KERES
 	await _frames(5)
 
 
@@ -1815,7 +1815,7 @@ func _leg_checks(player) -> void:
 	body.legs_in_slide = start[1]
 
 
-## Who you play (Lab > Camera & controls > Your body > Who): your own arms are theirs, at once, and nothing of the other one stays.
+## Who you play: Keres. The hunter is in the freezer: nothing of his in the Lab, but he still works (your own arms are his at once, and nothing of the other one stays).
 func _who_checks(player) -> void:
 	var lab = root.get_node("Lab")
 	var body: PlayerBody = player.looks
@@ -1828,18 +1828,23 @@ func _who_checks(player) -> void:
 				out[(m as MeshInstance3D).mesh.resource_path.get_base_dir().get_file()] = true
 		return out.keys()
 	var starts: int = body.who
+	var yours: LabSection = lab.find_section("Your body")
+	var behind_you: LabSection = lab.find_section("Third person")
+	_check_all("your body: the hunter is in the freezer: no Who in the Lab and nothing that is only his; what's hers shows with nothing picked", {"frozen": PlayerBody.HUNTER_FROZEN,
+		"none of his": not ["who", "legs", "legs_in_slide"].any(func(s: String) -> bool: return yours.has(s)) and not behind_you.has("glow"), "hers": yours.has("hand_size") and yours.has("arms") and behind_you.has("ghosts"),
+		"shown": lab.needs_met("Your body", "hand_size")}, {"your body": yours.settings.map(func(s: Dictionary) -> String: return s.name)})
 	var first: Array = worn.call()
 	var told := [0]
 	var tell := func() -> void: told[0] += 1
 	body.became.connect(tell)
 	var seen := {}
 	for who: int in [PlayerBody.HUNTER, PlayerBody.HUNTER, PlayerBody.KERES]:
-		lab.set_value("Your body", "who", who)
+		player.looks.who = who
 		await process_frame
 		await process_frame
 		seen[who] = [worn.call(), body.weapon_arm.visible, body.get_children().filter(func(c: Node) -> bool: return c.has_node("WeaponArm")).size()]
 	body.became.disconnect(tell)
-	_check_all("your body: you're Keres from the start; the hunter in the Lab, and your arms are his at once, and hers again", {"Keres first": starts == PlayerBody.KERES and first == ["keres"],
+	_check_all("your body: you're Keres from the start; as the hunter your arms are his at once, and then hers again", {"Keres first": starts == PlayerBody.KERES and first == ["keres"],
 		"all his": seen[PlayerBody.HUNTER][0] == ["player"], "all hers": seen[PlayerBody.KERES][0] == ["keres"], "never without an arm": seen.values().all(func(s: Array) -> bool: return s[1]), "one pair": seen.values().all(func(s: Array) -> bool: return s[2] == 1),
 		"told once each time": told[0] == 2}, {"first": first, "seen": seen, "told": told})
 	# What you hold is drawn in front of the world: a hand that isn't would be under the handle it closes round.
@@ -1855,22 +1860,21 @@ func _who_checks(player) -> void:
 		var hand: Node3D = body.weapon_arm.hands.get_node("Round")
 		sizes[size] = [hand.basis.get_scale().x, body.weapon_arm.fore.basis.get_scale().x, (hand.get_node("Grip") as Node3D).global_position.distance_to(player.sword.hand_hold().global_position)]
 	body.hand_size = usual
-	var needs: Dictionary = body.lab_needs()
-	_check_all("your body: Hand Size makes her hands bigger, not her arms, and they stay on what they hold; it shows only with her, the legs only with him", {"twice as big": absf(sizes[2.0][0] / sizes[1.0][0] - 2.0) < 0.01, "her arm the same": is_equal_approx(sizes[2.0][1], sizes[1.0][1]),
-		"on the handle": maxf(sizes[1.0][2], sizes[2.0][2]) < 0.02, "with her": needs.get("hand_size") == {"who": [PlayerBody.KERES]}, "with him": needs.get("legs") == {"who": [PlayerBody.HUNTER]} and needs.get("legs_in_slide") == {"who": [PlayerBody.HUNTER]}}, sizes)
+	_check_all("your body: Hand Size makes her hands bigger, not her arms, and they stay on what they hold", {"twice as big": absf(sizes[2.0][0] / sizes[1.0][0] - 2.0) < 0.01, "her arm the same": is_equal_approx(sizes[2.0][1], sizes[1.0][1]),
+		"on the handle": maxf(sizes[1.0][2], sizes[2.0][2]) < 0.02}, sizes)
 	# She has no legs here, even with his switched on.
 	body.legs = true
 	player.head.rotation.x = -1.3
 	await _frames(3)
 	body._process(0.016)
 	var hers: bool = body.lower.visible
-	lab.set_value("Your body", "who", PlayerBody.HUNTER)
+	player.looks.who = PlayerBody.HUNTER
 	await _frames(3)
 	body._process(0.016)
 	_check("your body: legs switched on for him don't show on her", not hers and body.lower.visible, [hers, body.lower.visible])
 	body.legs = false
 	player.head.rotation.x = 0.0
-	lab.set_value("Your body", "who", null)
+	player.looks.who = PlayerBody.KERES
 	await _frames(5)
 
 

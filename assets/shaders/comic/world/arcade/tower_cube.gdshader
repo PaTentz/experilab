@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_cube.gdshader: don't change it here. (made from: 5e8949ff039e51f10b5ae1d6bb76cd8a)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_cube.gdshader: don't change it here. (made from: 6eafad21cb4ed44a35f554e254fecec6)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: 00fd0d75d78af03180c6756677339ca3)
+// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: a8937a6a243f67a7215b9c76a74f6bb3)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 // The wet hair that hangs out of the Choir's mouth. It always hangs down, whichever way the bell is tipped,

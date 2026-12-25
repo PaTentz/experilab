@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/far_thing.gdshader: don't change it here. (made from: c1a453193a8302e5a499cb0806ae61c9)
+// Written by tools/comic/writer from res://assets/shaders/city/far_thing.gdshader: don't change it here. (made from: fe33b8aaac4293d4cd3be213aa0b31ca)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

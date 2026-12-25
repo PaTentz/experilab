@@ -196,12 +196,12 @@ func _comes_down(p: DeadPiece, e: Bounced) -> void:
 	e.way = n
 	e.foot = p.global_transform.affine_inverse() * (met.get("position", at - n * 0.4) as Vector3)
 	JackRig.rings(_boing, at, clampf(into / 9.0, 0.3, 1.0), (1.35 - clampf(into / 30.0, 0.0, 0.4)) / _big, _heard, _from)
-	if met.is_empty() or _dead.look.blood <= 0.0:
+	if met.is_empty() or _dead.bleeds <= 0.0:
 		return
-	Fx.bleed((met["position"] as Vector3) + n * 0.12, n, roundi(16 * _dead.look.blood * clampf(into / 9.0, 0.3, 1.5)), 3.0 + into * 0.5, _dead.look.blood_color, 0.8)
+	Fx.bleed((met["position"] as Vector3) + n * 0.12, n, roundi(16 * _dead.bleeds * clampf(into / 9.0, 0.3, 1.5)), 3.0 + into * 0.5, _dead.blood_is, 0.8)
 	if e.marks < MARKS and _blood > 0.0:
 		e.marks += 1
-		Fx.blood.splash(met["position"], n, _blood * clampf(into / 9.0, 0.35, 1.4), _dead.look.blood_color, met["collider"])
+		Fx.blood.splash(met["position"], n, _blood * clampf(into / 9.0, 0.35, 1.4), _dead.blood_is, met["collider"])
 
 
 # How fast all that goes now (or went, a step ago), as one: a spring that whips round goes faster at its end, and would throw him higher than he fell.

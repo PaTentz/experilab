@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: 5950f38d132a861050559180e687a532)
+// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: 1f607f186a0bdcb2da106b8ed226fa58)
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 #include "res://assets/shaders/noise1.gdshaderinc"

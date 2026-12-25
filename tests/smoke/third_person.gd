@@ -35,7 +35,7 @@ func _press_f5() -> void:
 
 ## The hunter: these are his moves (hers: second_body.gd).
 func _as_him(third) -> void:
-	root.get_node("Lab").set_value("Your body", "who", PlayerBody.HUNTER)
+	_p().looks.who = PlayerBody.HUNTER
 	await _frames(20)
 	_check("third person: these are the hunter's own checks", third.body.him != null and third.body.him.get_script().resource_path.get_file() == "third_person_figure.gd")
 
@@ -240,10 +240,10 @@ func _body_checks() -> void:
 		short = maxf(short, third.body.him.falls_short[i])
 	_check("third person: his hands reach what they hold", short < 0.03, short)
 	await _wades_checks(third.body, p)
-	root.get_node("Lab").set_value("Your body", "who", PlayerBody.KERES)
+	_p().looks.who = PlayerBody.KERES
 	await _frames(20)
 	await _past_him_checks(third.body, p, "third person, Keres")
-	root.get_node("Lab").set_value("Your body", "who", null)
+	_p().looks.who = PlayerBody.KERES
 	await _mode_back()
 
 

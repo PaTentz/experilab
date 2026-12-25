@@ -80,7 +80,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
 | [talking_talk.md](design/talking_talk.md) | Talking to people and the E: what was wrong, how it works now, the comic look |
 | [second_body_talk.md](design/second_body_talk.md) | Keres, the main character: the talk, how she's made, how she moves |
-| [player_body.md](design/player_body.md) | The hunter, the other one you can play; what you see of yourself in first person |
+| [player_body.md](design/player_body.md) | What you see of yourself in first person; the hunter, who you played before Keres (in the freezer) |
 | [third_person_talk.md](design/third_person_talk.md) | Third person: the talk, how it works, what was measured |
 | [endless_mode_talk.md](design/endless_mode_talk.md) | The talk about the endless mode |
 | [ultrakill/](design/ultrakill/README.md) | How ULTRAKILL does things: the bar to beat |

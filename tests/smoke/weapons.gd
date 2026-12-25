@@ -470,7 +470,7 @@ func _in_front_checks(player, lab) -> void:
 	_check("in front: with Arms off, the block fist too", fist.mesh != null and block[0] > on[0] - 40 and block[1].is_empty(), [fist.mesh, block])
 	lab.set_value(player.get_node("Body").lab_section, "arms", null)
 	await _frames(40)
-	lab.set_value(player.get_node("Body").lab_section, "who", PlayerBody.HUNTER)
+	player.looks.who = PlayerBody.HUNTER
 	await _frames(3)
 	var his: Array = look.call(true)
 	_check("in front: the hunter's arms too", his[0] > 80 and his[1].is_empty(), his)
@@ -478,7 +478,7 @@ func _in_front_checks(player, lab) -> void:
 	var claw: GeometryInstance3D = player.grapple.gear.claw.get_node("Body/Hub")
 	_check("in front: what only shares a material with your hands isn't (your boots, the claw out in the world)",
 		WM._front_copies.has(ember) and not ember.use_z_clip_scale and claw.get_instance_shader_parameter(&"in_front") in [null, 1.0], [ember.use_z_clip_scale, claw.get_instance_shader_parameter(&"in_front")])
-	lab.set_value(player.get_node("Body").lab_section, "who", null)
+	player.looks.who = PlayerBody.KERES
 	await _frames(3)
 
 

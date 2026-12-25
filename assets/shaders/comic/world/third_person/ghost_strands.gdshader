@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/ghost_strands.gdshader: don't change it here. (made from: d8cdbb120ec0bd5fd1b9e9df58841e42)
+// Written by tools/comic/writer from res://assets/shaders/third_person/ghost_strands.gdshader: don't change it here. (made from: 2b2539cd8d2eafcbed5ad3423268ed8e)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;

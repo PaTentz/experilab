@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_stone.gdshader: don't change it here. (made from: 0e39df397701b8336ee854982cf02d8e)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_stone.gdshader: don't change it here. (made from: a1e59bbb02f344481744cd6397c1e5e6)
 shader_type spatial;
 varying vec3 st_at;
 varying vec3 st_way;
