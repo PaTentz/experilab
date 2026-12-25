@@ -11,6 +11,7 @@ const SHRINKS := 0.5    ## it goes back into who says it over this many metres p
 const EDGE := 10.0      ## it stays this far inside the screen
 const HEALTH := 100.0   ## ...and this far off the bottom of it
 const OFF_SCREEN := 90.0   ## a head this far outside the screen still has its bubble in it
+const STAYS_UP := 64.0     ## a bubble that's up stays up this much further out than where one comes up, in pixels (someone near who moves a little would have it come and go)
 const FACE_MOST := 0.14 ## a face takes up no more than this much of the screen's height (right in front of you nobody else would have room)
 const STAYS := 40.0     ## a bubble stays on the side it's on: another spot as good as the one within this many pixels doesn't draw it over
 const SURE := 32.0      ## ...and it goes back over the head only with this much room to spare up there, in pixels (half of it to other words): people breathe, and it
@@ -79,7 +80,7 @@ func _place(b: SpeechBubble, head: Vector2, view: Rect2, taken: Array[Rect2], de
 		_boxes[b] = box
 	box.fill(b.text, b.who, "", b.paper, b.strip)
 	box.pop_time = Talk.line_pop_time
-	var spare := SURE if box.visible else 0.0   # (one that's up doesn't blink at the edge of where it can be)
+	var spare := STAYS_UP if box.visible else 0.0   # (one that's up doesn't blink at the edge of where it can be)
 	if not view.grow(OFF_SCREEN + spare).has_point(head):
 		box.visible = false
 		return

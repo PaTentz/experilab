@@ -26,6 +26,7 @@ func _talking_checks() -> void:
 	await _run_checks(talk, player, c)
 	await _place_checks(talk, player, c)
 	await _breath_checks(talk, player, c)
+	await _act_checks(player, c)
 	await _elsewhere_checks(talk, player, park, c)
 	await _hurry_checks(talk, player, c)
 	await _behind_checks(talk, player, c)
@@ -358,7 +359,8 @@ func _place_checks(talk, player, c) -> void:
 
 
 ## He breathes, and his head goes up and down with it. You stand still in front of him, wherever you look: his line doesn't go from over his head to
-## beside it and back with every breath, in a talk or as you pass, and the E doesn't hop over the crosshair.
+## beside it and back with every breath, in a talk or as you pass, it doesn't come and go once he's all but off the screen, and the E doesn't hop over the
+## crosshair. (Here his words go up and down with him, as they would on anyone whose words aren't held still: _breathe.)
 func _breath_checks(talk, player, c) -> void:
 	var widget = root.find_child("InteractPrompt", true, false)
 	var lines := ["One row.", "Three rows of it: he owns the lava, the sky over the lava, and the bit of floor you're standing on now.",
@@ -367,23 +369,30 @@ func _breath_checks(talk, player, c) -> void:
 	_put(player, c.global_position + Vector3(0, 0.1, -2.0))
 	_aim_at(player, c._bark.global_position)
 	await _frames(3)
+	c._bark.position.y = c._words_at   # (or it's the breath he was in just now that decides how far they go)
+	var runs: bool = c.is_physics_processing()
+	c.set_physics_process(false)
 	var seen := {}
 	var hops := {}
+	var goes := 0.0   # how far his words go up and down at the edge of the screen, in pixels
 	for what: String in ["talk", "passing", "E"]:
 		if what == "talk":
 			c.interact(player)
 			await _frames(3)
 		elif what == "passing":
 			c._bark.say(lines[1], 60.0)
-		for i in (60 if what != "E" else 190):   # (the E: from the bottom edge of the screen to the top one)
-			player.head.rotation.x = (0.1 if what != "E" else 0.95) - i * 0.01
+		for i in (110 if what != "E" else 190):   # (the E: from the bottom edge of the screen to the top one; his words: till he's far off the top of it)
+			player.head.rotation.x = 0.1 - i * 0.007 if what != "E" else 0.95 - i * 0.01
 			await _frames(2)
 			if what == "E" and player.interactor.current != c:
 				continue
-			for n: int in ([0, 1, 2] if what == "talk" else [0]):
+			for n: int in ([0, 1, 2] if what != "E" else [0]):
 				if what == "talk":
 					talk._box.fill(lines[n], "")
+				elif what == "passing":
+					c._bark.text = lines[n]
 				var last := Vector2.INF
+				var high := []
 				for step in 90:   # (three breaths; the first one is for it to find its place)
 					c._body.scale.y = c.SIZE * (1.0 + sin(step * TAU / 30.0) * 0.015)
 					var at := Vector2.ZERO
@@ -392,6 +401,7 @@ func _breath_checks(talk, player, c) -> void:
 						at = talk._box.get_rect().get_center()
 						seen["over the crosshair" if not talk.over_head() else "beside him" if absf(at.x - talk._box.points_at.x) > 60.0 else "over him"] = true
 					elif what == "passing":
+						high.append(root.get_camera_3d().unproject_position(c._bark.at()).y)
 						talk.passing._process(0.13)
 						var box = talk.passing.box_of(c._bark)
 						at = box.get_rect().get_center() if box != null else Vector2.ZERO
@@ -406,10 +416,13 @@ func _breath_checks(talk, player, c) -> void:
 						var key := "%s, %d rows, %.2f" % [what, n * 2 + 1, player.head.rotation.x]
 						hops[key] = hops.get(key, 0) + 1
 					last = at
+				if what == "passing" and high.min() < -PassingLines.OFF_SCREEN and high.max() > -PassingLines.OFF_SCREEN:
+					goes = maxf(goes, high.max() - high.min())
 		talk.stop(true)
 		c._bark.hide_line()
 		await _frames(2)
-	var all := ["over him", "beside him", "over the crosshair", "over him as you pass", "beside him as you pass", "E over the crosshair", "E under it", "E at the top edge", "E at the bottom edge"]
+	c.set_physics_process(runs)
+	var all := ["over him", "beside him", "over the crosshair", "over him as you pass", "beside him as you pass", "none as you pass", "E over the crosshair", "E under it", "E at the top edge", "E at the bottom edge"]
 	var ups := {"head": [], "words": [], "E": []}
 	for step in 30:
 		c._breathe(step * TAU / 30.0 / 1.6)
@@ -420,8 +433,45 @@ func _breath_checks(talk, player, c) -> void:
 	for k: String in ups:
 		moves[k] = snappedf(ups[k].max() - ups[k].min(), 0.0001)
 	_check("talking: the Consultant's head goes up and down as he breathes, his words and the E on him don't", moves["head"] > 0.03 and moves["words"] < 0.001 and moves["E"] < 0.001, moves)
-	_check("talking: he breathes and you stand still, looking anywhere: his line and the E stay where they are", hops.is_empty() and all.all(func(k: String) -> bool: return seen.has(k)),
-		{"hops": hops.size(), "where": hops, "seen": seen.keys()})
+	_check("talking: he breathes and you stand still, looking anywhere: his line and the E stay where they are", hops.is_empty() and goes > 40.0 and all.all(func(k: String) -> bool: return seen.has(k)),
+		{"hops": hops.size(), "where": hops, "at the edge": roundi(goes), "seen": seen.keys()})
+
+
+## Whatever he's up to while nobody talks to him, on the floor behind his desk too: his words come from over his head and not out of the desk, and his title is
+## over them, off the E. From as far as you can read them you read them all along: they don't grow and shrink as he goes up and down. Once he's up again they're
+## back where his scene has them.
+func _act_checks(player, c) -> void:
+	var catches: float = c.catch_range
+	c.catch_range = 0.0   # (you can stand and watch)
+	_put(player, c.global_position - c.global_basis.z * (c.text_range - 0.1) + Vector3(0, 0.1, 0))
+	c._bark.hide_line()
+	await _frames(3)
+	var title_at: Vector3 = c._tag.position
+	var desk: float = c.get_node("DeskSolid").global_position.y + c.get_node("DeskSolid").shape.size.y * 0.5
+	var off := {}
+	var lowest := 9.0
+	var reads := []
+	var back := []
+	for act: String in ["mirror", "pushups", "phone", "boxing", "nap"]:
+		c.start_act(act)
+		c.idle.length = 60.0
+		for i in 460:   # (three push-ups, and then he just lies there)
+			await physics_frame
+			var head: Vector3 = c._head.global_position
+			var words: Vector3 = c._bark.global_position - head
+			var title: Vector3 = c._tag.global_position - c._bark.global_position
+			reads.append(snappedf(PassingLines._reads(c._bark), 0.01))
+			if act == "pushups":
+				lowest = minf(lowest, head.y - c.global_position.y)
+			if Vector2(words.x, words.z).length() > 0.5 or words.y < 0.3 or words.y > 0.8 or c._bark.global_position.y - c.global_position.y < desk - 0.05 or Vector2(title.x, title.z).length() > 0.1 or title.y < 0.2:
+				off[act] = [i, words.snappedf(0.01), title.snappedf(0.01)]
+		c._stop_act()
+		await _frames(60)
+		c._bark.hide_line()
+		back.append(c._bark.position.distance_to(Vector3(0, c._words_at, 0)) < 0.04 and c._tag.position.distance_to(title_at) < 0.001)
+	c.catch_range = catches
+	_check("talking: whatever the Consultant is up to, lying behind his desk too, his words and his title are over his head, out of the desk, and stay as big; and up again they're where they were",
+		off.is_empty() and reads.min() == 1.0 and lowest < desk and back.all(func(b: bool) -> bool: return b), {"off": off, "his head at the lowest": snappedf(lowest, 0.01), "the desk": desk, "read": [reads.min(), reads.max()], "back": back})
 
 
 ## You run off in the middle of it to something else: E is for that. And it's over when you're put somewhere else, or the one you talk to is gone.

@@ -140,6 +140,7 @@ func _pushups(on: bool, delta: float) -> void:
 	var lean := deg_to_rad(lerpf(33.0, 9.0, _low))   # (how high his body is off the floor)
 	_body.position = Vector3(0.0, lerpf(_body.position.y, 0.10, e) if on else lerpf(0.0, 0.10, e), 1.98 * e)
 	_body.rotation.x = (lean - PI / 2.0) * e
+	him.words_over_head(e)
 	if _down > 0.0:
 		_box.transform = Transform3D(Basis(Vector3.RIGHT, _body.rotation.x), (_body.get_parent() as Node3D).transform * (_body.transform * Vector3(0, 1.05, 0)))
 	else:
