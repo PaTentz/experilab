@@ -46,7 +46,7 @@ const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still br
 	set(v):
 		text_range = v
 		if _bark != null:
-			_bark.visibility_range_end = v
+			_bark.read_from = v
 @export var tag_range := 10.0:        ## the name tag over his head shows only when you're this close, in metres
 	set(v):
 		tag_range = v
@@ -508,6 +508,7 @@ func _say_from(cue_name: String, time: float, force := false) -> void:
 
 ## A line over his head for `time` seconds.
 func show_line(text: String, time: float) -> void:
+	_bark.who = mind.title()
 	_bark.say(text, time)
 
 
@@ -531,6 +532,7 @@ func _animate(delta: float) -> void:
 	_head.rotation.x = lerpf(_head.rotation.x, float(p.head_x), k)
 	_mirror.visible = p.prop == "mirror"
 	_banana.visible = p.prop == "banana"
+	_tag.visible = not (talking or _bark.saying())   # (his title is in the bubble then)
 	_zzz.visible = bool(p.zzz)
 	if _zzz.visible:   # z, z Z, z Z z... drifting up
 		_zzz.text = ["z", "z Z", "z Z z"][int(t * 1.5) % 3]

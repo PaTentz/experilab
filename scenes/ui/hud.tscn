@@ -103,7 +103,7 @@ mouse_filter = 2
 script = ExtResource("w6")
 
 [node name="InteractPrompt" type="Control" parent="."]
-editor_description = "The words under the crosshair for what you can use here (\"e  enter molto\").
+editor_description = "What you can use here (\"e  enter molto\"): on the thing itself, under the crosshair while that is off the screen.
 In the Lab (F1): HUD & screen > Words under the crosshair"
 layout_mode = 1
 anchors_preset = 15

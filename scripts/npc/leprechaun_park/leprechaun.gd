@@ -62,7 +62,7 @@ func _ready() -> void:
 	mind.name = name
 	mind.kind = kind
 	look.build(name)
-	_bark.position.y = look.top() + 0.35
+	_bark.position.y = look.top() + 0.08
 	set_physics_process(false)   # (until the park opens: join)
 
 
@@ -445,7 +445,7 @@ func interact_point() -> Vector3:
 
 
 func interact_prompt() -> String:
-	return "talk"
+	return "talk to " + mind.name
 
 
 func interact(_by: Node = null) -> void:

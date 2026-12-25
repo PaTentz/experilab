@@ -221,6 +221,19 @@ func _put(player, pos: Vector3) -> void:
 	player.reset_physics_interpolation()
 
 
+## Talk until answers show (or the talk ends). Returns the answers on screen.
+func _talk_to_answers(talk) -> Array:
+	for i in 400:
+		if not talk.is_open:
+			return []
+		if talk.line != null and not talk.answers().is_empty():
+			return talk.answers()
+		if talk.line != null and not talk._busy:
+			talk.advance()
+		await process_frame
+	return []
+
+
 ## The shots in the air, each as a Shot of its own: those that fly by the hundreds (ShotField) become that first.
 func _shots() -> Array[Node]:
 	ShotField.make_real(Vector3.ZERO, INF)

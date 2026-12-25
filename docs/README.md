@@ -75,6 +75,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [weapon_looks.md](design/weapon_looks.md) | How the weapons look, and the talk about the parry |
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
+| [talking_talk.md](design/talking_talk.md) | Talking to people and the E: what was wrong, how it works now, the comic look |
 | [player_body.md](design/player_body.md) | The player's body |
 | [third_person_talk.md](design/third_person_talk.md) | Third person: the talk, how it works, what was measured |
 | [endless_mode_talk.md](design/endless_mode_talk.md) | The talk about the endless mode |

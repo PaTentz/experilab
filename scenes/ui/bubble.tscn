@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/speech/bubble_box.gd" id="1_box"]
+[ext_resource type="Resource" path="res://resources/ui/bubble_look.tres" id="2_look"]
+
+[node name="Bubble" type="Control"]
+editor_description = "One bubble with words, as someone in the game has it over their head. The words here are an example; the game fills it and puts it in its place. How it looks (letters, corners, edge, tail) is the file in Look: resources/ui/bubble_look.tres, one for all of them. Whose colours: the SpeechBubble in each person's scene."
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_box")
+look = ExtResource("2_look")
+who = "Who says it"

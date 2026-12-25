@@ -1,9 +1,11 @@
 [gd_scene format=3 uid="uid://c4arlp4b2oo60"]
 
 [ext_resource type="Theme" uid="uid://dvd4mbwfuvqqd" path="res://resources/ui/theme.tres" id="1_psigv"]
+[ext_resource type="PackedScene" path="res://scenes/ui/bubble.tscn" id="2_bubble"]
+[ext_resource type="StyleBox" uid="uid://cha0mo8emtg74" path="res://resources/ui/talk_answer_quiet.tres" id="3_quiet"]
 
 [node name="Talk" type="Control" unique_id=992491376]
-editor_description = "Talking to someone, run by scripts/autoload/talk.gd: LineBox is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each). The words here are an example, and the game puts each part in its place.
+editor_description = "Talking to someone, run by scripts/autoload/talk.gd: Line is what they say (over their head), Answers what you can say (under the crosshair, one talk_answer.tscn each). The words here are an example, and the game puts each part in its place.
 In the Lab (F1): World > People talking"
 layout_mode = 3
 anchors_preset = 15
@@ -14,42 +16,13 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("1_psigv")
 
-[node name="LineBox" type="VBoxContainer" parent="." unique_id=1764726245]
+[node name="Line" parent="." instance=ExtResource("2_bubble")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 400.0
-offset_top = 160.0
-offset_right = 780.0
+offset_left = 480.0
+offset_top = 190.0
+offset_right = 640.0
 offset_bottom = 240.0
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="Speaker" type="Label" parent="LineBox" unique_id=1799443053]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "who is talking"
-horizontal_alignment = 1
-
-[node name="Line" type="RichTextLabel" parent="LineBox" unique_id=549841525]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-bbcode_enabled = true
-text = "What they say to you."
-fit_content = true
-scroll_active = false
-horizontal_alignment = 1
-
-[node name="Hint" type="Label" parent="LineBox" unique_id=1475658912]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.55)
-theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 13
-text = "e"
-horizontal_alignment = 1
 
 [node name="Answers" type="VBoxContainer" parent="." unique_id=1536963386]
 unique_name_in_owner = true
@@ -64,8 +37,9 @@ offset_left = 500.0
 offset_top = 420.0
 offset_right = 680.0
 offset_bottom = 440.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.5)
+theme_override_colors/font_color = Color(1, 1, 1, 0.7)
 theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.3, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = ExtResource("3_quiet")
 text = "e  say it      esc  leave"

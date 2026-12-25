@@ -316,8 +316,6 @@ outline_size = 8
 [node name="Bark" parent="Visual/Body" unique_id=1053985746 instance=ExtResource("4_bubble")]
 unique_name_in_owner = true
 editor_description = "What he says to you as you pass, over his head. This is scenes/npc/speech_bubble.tscn in his colours."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
 visible = false
-modulate = Color(1, 0.85, 0.3, 1)
-outline_modulate = Color(0.2, 0.05, 0.3, 0.9)
-vertical_alignment = 2
+words = Color(1, 0.85, 0.3, 1)

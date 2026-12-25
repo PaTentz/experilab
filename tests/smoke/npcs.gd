@@ -12,19 +12,6 @@ func sections() -> Array:
 
 # ---------------------------------------------------------------- the Real Estate Consultant (VERTIGO's NPC)
 
-## Talk until answers show (or the talk ends). Returns the answers on screen.
-func _talk_to_answers(talk) -> Array:
-	for i in 400:
-		if not talk.is_open:
-			return []
-		if talk.line != null and not talk.answers().is_empty():
-			return talk.answers()
-		if talk.line != null and not talk._busy:
-			talk.advance()
-		await process_frame
-	return []
-
-
 ## Pick the answer containing `part`; false if it isn't there.
 func _say(talk, part: String) -> bool:
 	var ans: Array = await _talk_to_answers(talk)
@@ -311,7 +298,7 @@ func _park_checks() -> void:
 		popped_at = target.global_position
 		await _frames(2)
 		for n in park.get_children():
-			if n is Label3D and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
+			if n is SpeechBubble and not before.has(n) and n.is_visible_in_tree() and n.text.contains("*poof*"):
 				words = n
 		if words != null:
 			break
@@ -319,7 +306,7 @@ func _park_checks() -> void:
 	var it: WeakRef = weakref(words)
 	var words_go: bool = words != null and words.time_left >= 3.9 and await _until(func() -> bool: return it.get_ref() == null, int(words.time_left * 60.0) + 60)
 	_check("park: a popped one's last words show where it was, long enough to read, then go", said_there and words_go, [said_there, words_go])
-	# The real E: looking at one in reach shows "talk"; a popped one (gone) doesn't.
+	# The real E: looking at one in reach shows "talk to" and its name; a popped one (gone) doesn't.
 	var near_one = leps[3]
 	for l in leps:
 		l.snub_t = 9999.0
@@ -330,11 +317,11 @@ func _park_checks() -> void:
 	await _frames(2)
 	_aim_at(player, near_one.interact_point())
 	await _frames(3)
-	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt().contains("talk")
+	var prompt_ok: bool = player.interactor.current == near_one and player.interactor.prompt() == "e  talk to " + near_one.mind.name
 	park.pop_time = 999.0
 	near_one.pop()
 	await _frames(3)
-	_check("park: E prompt says talk when you look at one; none once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
+	_check("park: the E says who you'd talk to when you look at one; nothing once it's popped (gone)", prompt_ok and player.interactor.current != near_one \
 		and not near_one.is_in_group("hittable"), [prompt_ok, player.interactor.current])
 	# Every real weapon pops one, looking down at it: rifle, punch, sword, a bomb of yours.
 	var popped := {}
@@ -457,8 +444,8 @@ func _park_checks() -> void:
 	_check("park: they comment when you dash, hook, blow something up, or draw the sword", said.values().all(func(v): return v), said)
 	var said_by = leps.filter(func(l) -> bool: return l._bark.visible and l._bark.text != "")[0]
 	var S = load("res://scripts/npc/speech_bubble.gd")
-	_check("park: their lines are compact, show only within 5 m and stay up long enough to read", said_by._bark.font_size == 20 \
-		and said_by._bark.visibility_range_end == 5.0 and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.font_size, said_by._bark.visibility_range_end, said_by._bark.time_left, said_by._bark.text])
+	_check("park: their lines show only within 5 m and stay up long enough to read", said_by._bark.read_from == 5.0 \
+		and said_by._bark.time_left >= S.read_time(said_by._bark.text) - 0.2, [said_by._bark.read_from, said_by._bark.time_left, said_by._bark.text])
 	# Personalities. Shy: noticed you, nobody's said maybe = it backs off and peeks.
 	var shy = leps.filter(func(l) -> bool: return l.mind.kind == "shy")[0]
 	var grumpy = leps.filter(func(l) -> bool: return l.mind.kind == "grumpy")[0]
@@ -506,7 +493,7 @@ func _park_checks() -> void:
 		opens["legend" if m.legend() else "memory" if m.brings_it_up() else "own"] += 1
 	# A talk: keys pressed in a menu over it aren't answers; it ends when its speaker goes.
 	var talk_now = root.get_node("Talk")
-	var speaker := Node3D.new()
+	var speaker = load("res://scenes/npc/speech_bubble.tscn").instantiate()
 	root.add_child(speaker)
 	speaker.global_position = player.global_position + Vector3.UP   # (near: walking off ends a talk too)
 	talk_now.start(load("res://dialogue/leprechauns.dialogue"), "start", [{"lep": m}], speaker)
@@ -772,14 +759,14 @@ func _consultant_checks() -> void:
 	c._show_title(false)
 	_check("consultant: starts as Real Estate Consultant (sign + tag)", c._sign.text == "REAL ESTATE CONSULTANT" and c._tag.text == "Real Estate Consultant", c._sign.text)
 	var tr0: float = c.text_range
-	var near_only: bool = c.text_range == 5.0 and c._bark.visibility_range_end == 5.0 and c._tag.visibility_range_end == c.tag_range and c._bark.font_size < 26 and c.catch_range < c.text_range and c.bark_range <= c.text_range
+	var near_only: bool = c.text_range == 5.0 and c._bark.read_from == 5.0 and c._tag.visibility_range_end == c.tag_range and c.catch_range < c.text_range and c.bark_range <= c.text_range
 	c.text_range = 25.0   # (the Lab knob, live)
-	var follows: bool = c._bark.visibility_range_end == 25.0 and c._tag.visibility_range_end == c.tag_range
+	var follows: bool = c._bark.read_from == 25.0 and c._tag.visibility_range_end == c.tag_range
 	c.text_range = tr0
 	var S = load("res://scripts/npc/speech_bubble.gd")
 	var reads: bool = S.read_time("Hi.") >= 4.0 and S.read_time("x".repeat(100)) > 9.0
-	_check("consultant: what he says shows only within 5 m, compact (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
-		[c._tag.visibility_range_end, c._bark.visibility_range_end, follows])
+	_check("consultant: what he says shows only within 5 m (his tag on its own knob); he calls out and can be caught only where you can read him; lines stay up long enough to read", near_only and follows and reads,
+		[c._tag.visibility_range_end, c._bark.read_from, follows])
 	_put(player, c.global_position + Vector3(0, 0.1, -2.5))   # (talks end if you're further than Talk.walk_away_range)
 	await _frames(2)
 	# First talk: the macho intro, then the menu (no "about yourself" while you're strangers).
@@ -806,16 +793,16 @@ func _consultant_checks() -> void:
 	_check("consultant: goodbye ends the talk properly (unpaused, saved)", not talk.is_open and not paused and not c.mind.walked_off \
 		and Progress.npc("consultant").get("title") == 1, Progress.npc("consultant"))
 	# No freeze: mid-talk the game runs and you can move; his lines show over his head in his
-	# bubble's look (at the bottom with his name when he's off screen); answers sit under the
+	# colours (over the crosshair when he's off screen, its tail on his side); answers sit under the
 	# crosshair and a number key says one (it's taken: no weapon swap); firing ends the talk,
-	# and so does walking off past walk_away_range.
+	# and so does walking off past walk_away_range (for how long: tests/smoke/talking.gd).
 	var to_him: Vector3 = c.global_position - player.global_position
 	player.rotation.y = atan2(-to_him.x, -to_him.z)
 	player.head.rotation.x = 0.0
 	c.interact(player)
 	await _talk_to_answers(talk)
 	var runs: bool = talk.is_open and not paused and talk.choosing() and talk.bubble == c._bark
-	var head: bool = talk.over_head() and talk._text.get_theme_color("default_color") == c._bark.modulate and not talk._speaker.visible
+	var head: bool = talk.over_head() and talk._box.words_color == c._bark.words and talk._box.who == c.mind.title()
 	var at0: Vector3 = player.global_position
 	Input.action_press("move_left")
 	await _frames(15)
@@ -823,7 +810,9 @@ func _consultant_checks() -> void:
 	var moved: bool = player.global_position.distance_to(at0) > 0.5 and talk.is_open
 	player.rotation.y += PI   # (back to him)
 	await _frames(2)
-	var bottom: bool = not talk.over_head() and talk._speaker.visible and talk._line_box.position.y > talk._root.size.y * 0.6
+	var middle: float = talk._root.size.x * 0.5
+	var above: bool = not talk.over_head() and talk._box.get_rect().end.y < talk._root.size.y * 0.5 and absf(talk._box.get_rect().get_center().x - middle) < 2.0 \
+		and absf(talk._box.points_at.x - middle) > talk._box.size.x * 0.5
 	player.rotation.y -= PI
 	await _frames(2)
 	var before_line = talk.line
@@ -856,13 +845,13 @@ func _consultant_checks() -> void:
 	await _talk_to_answers(talk)
 	var near_open: bool = talk.is_open
 	_put(player, c.global_position + Vector3(0, 0.1, -(talk.walk_away_range + 1.0)))
-	await _frames(3)
+	await _frames(int(talk.walk_away_time * 60.0) + 5)
 	var walk_ends: bool = near_open and not talk.is_open
 	await _frames(2)
 	_put(player, c.global_position + Vector3(0, 0.1, -2.5))
 	await _frames(2)
-	_check("talk: no freeze (game runs, you move), his lines over his head in his look (at the bottom with his name when off screen), a number key says an answer, firing or walking off ends it",
-		runs and head and moved and bottom and number_says and fire_ends and walk_ends, [runs, head, moved, bottom, number_says, fire_ends, walk_ends])
+	_check("talk: no freeze (game runs, you move), his lines over his head in his colours, with his name (over the crosshair when he's off screen, its tail to his side), a number key says an answer, firing or walking off ends it",
+		runs and head and moved and above and number_says and fire_ends and walk_ends, [runs, head, moved, above, number_says, fire_ends, walk_ends])
 	# Walking off mid-talk is remembered, and he brings it up.
 	c.interact(player)
 	await _talk_to_answers(talk)

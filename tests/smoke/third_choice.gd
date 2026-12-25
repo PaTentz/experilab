@@ -523,6 +523,6 @@ func _place_checks() -> void:
 	_check_all("third person: a door between the camera and him isn't drawn, and it's back after", {"it was between them": behind < 0.0, "not drawn": hidden == 0 and before > 2, "you turn: it's back": again == before,
 		"first person: it's back": shown.call() == before}, {"pieces": [before, hidden, again], "the camera behind it": behind})
 	var lines: Array = get_nodes_in_group(SpeechBubble.UP_CLOSE)
-	_check("third person: what people say over their heads is found, to be read from where the camera is", lines.size() >= 2, lines.size())
+	_check("third person: the names over people's heads are found, to be read from where the camera is", lines.size() >= 1, lines.size())
 	root.get_node("Settings").reset()
 	await _mode_back()
