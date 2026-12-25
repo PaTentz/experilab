@@ -43,3 +43,80 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - **THE MAIDEN (you fight the arena).** An iron maiden, you're inside, her lid comes down slowly. She's blind: her spikes come out where you touched her, a moment later. Fast: they miss you and hit what's behind you. So you aim for her: run past her own hinges and she stabs them. Three hinges, and she can't close any more. Worst: the sword does little. Known: bosses that hurt themselves are common.
 - **THE SHIELD (the one that never attacks).** As fast as you, always between you and something. It does nothing to you; what you do comes back: your cut flies back in the shape you swung it. Parry your own cut and it goes back faster, until it cracks. Behind it: the last living person, hiding from you. Stop attacking and it lets you go; the game never says so. Worst: many will never find out they could stop. Known: hitting a shot back and forth (Zelda), sparing a boss (Undertale). Not found: one that only gives your own blows back. Near: THE BLADE's rally.
 **Claude's pick:** THE BARREL first (their speed-run idea, and it uses the moving, which no boss is about yet). Most bosses stay duels, these come between them.
+
+## Who Keres is, and feeding (talk, 2026-12-26)
+**User:** "open a new session to discuss this", with this text (the first letter was cut off when pasted; the user: "it said You're...."). It has a point 3; whether there are a 1 and a 2 they haven't said:
+
+> You're alone against overwhelming hordes of hostile creatures.
+> Your identity is fundamentally different from that of a conventional robot soldier: you're a self-sustaining predator designed to survive through violence.
+> 3. What is KERES?
+> KERES is the operating system installed in these specialized androids.
+> It governs their physical capabilities, combat processes, threat assessment and, most importantly, their ability to harvest resources from killed enemies.
+> The defining feature of the KERES system is its feeding mechanism.
+> KERES becomes stronger by killing.
+> When you kill enemies, your system extracts usable resources from them. These resources can potentially be converted into:
+>
+> * Energy to sustain the android.
+> * Regenerative capabilities.
+> * Increased physical performance.
+> * Enhanced combat capabilities.
+> * Additional resources for weapons and equipment.
+>
+> Killing isn't simply something the android was programmed to do. It's fundamental to how it survives.
+
+**Looked up: what of the five is in the game today (their MAIN)**
+
+| In the text | Today |
+|---|---|
+| Energy to sustain her | no: nothing runs down |
+| Regeneration | yes, by fighting: every hit gives health back (any weapon, from any distance), more while a blow just taken can still be won back; the dead spill red pieces that heal. Health that comes back by itself is off |
+| Physical performance | no: a kill never makes her faster |
+| Combat | not from killing. Being faster hits harder (double at 25 m/s, triple at 60; she runs 10, a dash is 60) |
+| Resources for weapons | no. Ammo never runs out, coins exist but buy nothing |
+
+- In their last Endless rounds (23 and 25 December) they had full health about three quarters of the time (78% of 2,925 moments, the short breaks counted too). So feeding that only heals is mostly not felt.
+- The six small new ones (Big Mouth, Headless Chicken, Heartthrob, Jack, Potluck, Tenpin) and Milk Teeth hold no health: they leave none when they die. Those are the crowds she would feed on.
+
+**Claude's first answer (nothing agreed):**
+- **Strongest in the text:** she is a predator, and killing keeps her alive.
+- **Worst:** a machine that lives on the blood of those it kills is ULTRAKILL's V1.
+- **What makes her her own: her name.** In the Greek myths the Keres are spirits of violent death who fly over the battle and fall on the dying to drink their blood. V1 fills up, she hunts.
+- **The idea, EAT ON THE RUN:** who you kill takes a moment to fall. Run or dash through him before he hits the floor, and she eats him in passing, without slowing down. The colour goes out of him and into her: he lands as an empty drawing, only the ink lines, and her arms fill with red.
+  You get health as today, and while she's fed she's faster. Faster already hits harder, so one bite is health, body and combat at once, with no new number to look at. Nobody eaten for a while: back to normal, never below it.
+- **Worst thing about it:** alone with a boss there's nobody to eat.
+- **Near (memory):** DOOM's glory kills (they stop you), ULTRAKILL (stand close and the blood heals), Prototype (he eats people for health). Catching them as they fall, at full speed: none known.
+- **For building:** at today's values speed over 10 m/s on the ground is gone at once, so being fed has to raise how fast she runs, a push alone wouldn't be felt.
+
+**Open:** whether there are points 1 and 2, and who wrote the text. Is Keres her, or the system inside her ("SHE'S KERES" / "KERES is the operating system")? "These androids": are there more of her? Does this go with SENTIENT (KERES would be the living thing, the android the body it wears), replace it, or has it nothing to do with it?
+
+**User (does eating them as they fall, at full speed, sound like her?):** "Not really"
+**Out: EAT ON THE RUN.** Why, they haven't said.
+**Asked by Claude:** does the feeding happen by itself when she kills, or is it something you do? Claude's pick: by itself, as their text has it ("When you kill enemies, your system extracts usable resources from them"); what you feel is then how she changes, not one more thing to do.
+
+**User (does she feed by herself when she kills, or do you do something for it?):** "By herself"
+**Decided: the feeding happens by itself when she kills.** No button, no extra thing to do.
+**Claude's proposal (nothing agreed): the style rank IS how fed she is.** The game has it already: fighting well lifts it from D to X, doing nothing lets it fall, and today it only multiplies healing (up to 2.5 times). It would become something you see and feel on her: with each rank she runs and hits faster, and more red light breaks through her arms, till at X she's all predator.
+- **Why:** no new meter, and it works alone against a boss too, where there's nobody to kill: perfect guards and hits lift the rank.
+- **Worst:** she's strongest when you're winning anyway, and weakest when you need it.
+- **Near (memory):** Vergil in Devil May Cry gets stronger the better you fight; ULTRAKILL's rank only helps you heal.
+**Asked by Claude:** does she lose it again when she stops killing, or keep it? Claude's pick: she loses it. What stays for good is the upgrades ([upgrades_talk.md](upgrades_talk.md)), and in Endless they want every try to start the same.
+
+**User (when she stops killing, does she lose that strength again or keep it?):** "She loses it"
+**Decided: the strength from feeding goes away again when she stops killing.**
+**Looked up (the 40 newest recordings, time in fights by rank, about):** against the Blade X 22%, SSS 17%, SS 16%, S 15%, A 12%, B to D 19%; in Endless X 23%, SSS 16%, SS 14%, S 16%, A 14%, B to D 18%. So they go through all of it, all the time: it would be felt, and X can't be made as if it were rare.
+**Claude's numbers for the style rank as how fed she is (nothing agreed, first guesses):** at D she is exactly as today, never weaker. Up to X she runs 14 instead of 10, and her cuts come faster. Running 14 hits about a quarter harder by itself (speed is damage already). A hit on her costs rank, so strength too, as it does today.
+- **For building:** every place has to work at D. Jumps go further when she's fed. The damage from speed counts from Run Speed up (`momentum.gd`): raise only how fast she goes, not that number, or the extra quarter is gone. The Blade was tuned for her as she is now, so he'd get easier at X.
+**Asked by Claude:** the style rank as how fed she is: yes?
+
+**User (should the style rank be how fed she is?):** "to be honest i might make the base "general" speed and haste or whatever a bit slower. but i m not sure yet. so i cant answer your question. do you have an optimal answer for your question?"
+**So: not decided.** They may make her base speed and haste a bit slower, not sure yet.
+**Claude's answer (nothing agreed): yes, the rank, and in shares of the base, not in fixed numbers.** Up to 40% faster at X, a seventh of that per rank, for running and cutting. (Replaces "14 instead of 10".) Then the base can change any time and the feeding fits by itself.
+- **The two ideas help each other:** with a base of 8 she runs about 10 at S to SS, today's speed, and 11.2 at X. They're at S or higher about 70% of the time in fights. So a slower base isn't a slower game, today's speed is what she gets by killing.
+- **Worst:** the rank only counts in fights. Walking round VERTIGO, and the first seconds of every fight, she'd be slower than today.
+- **Order:** the base first, by feel, in the Lab. The feeding is tuned after it.
+
+**User:** "what is the optimal?"
+**Claude's answer (nothing agreed): the rank, a base of 8, up to 40% more at X.** 8 at D, 11.2 at X. Why 8: worked out from the time they spend at each rank in the 40 newest recordings, she then runs 10 on average in fights, exactly as today (7.9 in Endless, 8.1 against bosses). So the fights stay about as they are tuned, only up and down instead of flat. With +25% the base would be 8.6 to 8.7, with +50% 7.5 to 7.7. The 40% itself is a guess, to be felt.
+- **Assumes** they climb the ranks as fast with a slower start. Nobody played it.
+- **Three settings go together,** or she's faster in the air than on the ground: Run Speed, Air Move Speed, Dash Exit Speed (all 10 today). Being fed has to raise all three. Her haste: the same share on her cuts, base open.
+- Most enemies already run faster than she does (up to 20), so she dashes away from them, as today.
