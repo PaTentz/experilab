@@ -523,3 +523,17 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 **User (2026-12-25), does the mouse have buttons on the side:** "Yes, it does"
 **So the first try guards with two buttons:** F, and the front one on the side of the mouse, which does nothing today (the back one opens the weapon wheel, that stays). They keep whichever feels better.
 **Everything the bare hands try needs is said.** It starts when the third person session is finished. Next to talk about: the second shape of each weapon in the first batch.
+
+**User (2026-12-25):** "wait dont start building yet. put it in both side mouse buttons. also arent there other priorities? left-right hand melee animations (no weapons) or something? or all that kind of stuff? i dont know i m just saying"
+- **Nothing gets built until they say so,** also when the third person session is finished.
+- **The guard is on both side buttons of the mouse** (theirs), and on F. The weapon wheel is only on B then.
+- **Her hands come before any weapon** (their hint). The sword's second shape (chain of blades) wasn't answered: it waits.
+
+**Looked up:** Keres has one punch, with the left hand. No punch with the right, nothing that grabs, holds or throws, and no swing with the left arm: the sword's cuts are the right arm's only.
+**Order (Claude's, nothing agreed):** 1. her bare hands, first person and from behind: punches left and right that flow into each other, a hand that opens, grabs, holds, throws. 2. Swings with the left arm. 3. Both hands at once, each doing its own thing. 4. New weapons, and choosing them in Endless.
+
+**User (2026-12-25), on her punches (few and huge, or many and fast?) and the whole system:** "many and fast i think (probably 1 damage per hit, because you basically have no weapon). i wanna mention that all abilties and weapons and utilities and whetever, should feel AWESOME when used. the kills should feel powerful! ESPECIALLY when used on an enemy HEHE 😃 so about the weapons system we got it down? both hands can hold a weapon. weapons may have more than just a primary ability (may). in and the synergies could be, for example, i have the hand cannon on the right hand, and the sword on the left. if i shoot the handcannon and imediately click the left click for the sword, maybe the bullet, is cut in two, and is send two times (double damage). this is just an example. maybe i havent thought it through and i m missing stuff. and we NEEED to think smartly and implement SMARTLIER. so that it doesnt become messy."
+- **Decided: her punches are many and fast, about 1 damage each.**
+- **Wanted for everything (theirs): every weapon, ability and tool feels AWESOME to use, and kills feel powerful.**
+- **Their example of a synergy: shoot, cut at once, and the bullet is cut in two.** It comes from what you do with your two hands and when, not from an upgrade. In it the sword is in the left hand.
+- **Theirs: it must not become messy.** Think smartly, build it smarter.
