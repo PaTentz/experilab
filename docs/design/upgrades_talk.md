@@ -537,3 +537,8 @@ On Claude's addition (the weapon changes its shape in your hand, and changing in
 - **Wanted for everything (theirs): every weapon, ability and tool feels AWESOME to use, and kills feel powerful.**
 - **Their example of a synergy: shoot, cut at once, and the bullet is cut in two.** It comes from what you do with your two hands and when, not from an upgrade. In it the sword is in the left hand.
 - **Theirs: it must not become messy.** Think smartly, build it smarter.
+
+**User (2026-12-25):** "also all melee weapons as well as bare punches, should "drive the character bit, i think"
+**Wanted: every melee attack, fists too, carries you forward a bit.**
+**Looked up:** the sword does it already: a cut with nobody near takes you 0.8 m forward (Lab > Weapons > Sword, Slash Step), with an enemy you aim at within 6 m it pulls you to him. It never changes your speed. The punch doesn't do it.
+**Claude's idea on top (nothing agreed):** her punch pushes him as far as it carries you, so he never gets out of reach: you punch him in front of you across the whole hall, until the wall stops him.
