@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/steam.gdshader: don't change it here. (made from: 212866d61b0c33b55f7a712fb6ce2fa3)
+// Written by tools/comic/writer from res://assets/shaders/city/steam.gdshader: don't change it here. (made from: df5bcae84a30c90a21f0ae267bdc19bc)
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled;
 // Steam out of a grate in the street: one standing quad that turns to you, its origin at the grate. Thins

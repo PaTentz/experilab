@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: cdc8c829d43a14e5d3e43e07a251b52a)
+// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: deef4e31a68560246015b29219442de3)
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, ambient_light_disabled, fog_disabled;
 // Milky glass, blown by hand: thick and white at its edges, thin enough in places to see what's in it. It

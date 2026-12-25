@@ -53,6 +53,7 @@ func add_mesh(mesh: Mesh, material: Material, opacity := 1.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = material
+	m.set_meta(ComicWorld.WHOSE, ComicWorld.Whose.FLIES)
 	put_up(m, opacity)
 	return m
 
@@ -176,6 +177,7 @@ func unshaded(color: Color) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.set_meta(ComicWorld.STAYS, true)
 		_unshaded[key] = m
 	return _unshaded[key]
 

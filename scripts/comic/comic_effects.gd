@@ -41,12 +41,12 @@ func fit(g: GeometryInstance3D) -> bool:
 		var yours := up != null   # (in your own view)
 		world.soft(g, &"material_override", _look("slash" if yours else "his_slash"))
 		if not yours:
-			_trails.append(weakref(g))
+			_add(_trails, g)
 		return true
 	var over := g as GPUParticles3D
 	if over != null and _are_sparks(over):
 		world.soft(g, &"material_override", _look("shard"))
-		_sparks.append(weakref(g))
+		_add(_sparks, g)
 		return true
 	var m := g as MeshInstance3D
 	if m == null:
@@ -63,11 +63,11 @@ func fit(g: GeometryInstance3D) -> bool:
 		return true
 	if p is RipShard:
 		world.soft(m, &"material_override", _look("health"))
-		_health.append(weakref(m))
+		_add(_health, m)
 		return true
 	if m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial).shader != null \
 			and (m.material_override as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["soft_glow", "soft_bullet"]:
-		_fades.append(weakref(m))
+		_add(_fades, m)
 		if m.name == &"Flash":   # (out of your gun: gold, so white stays for "parry now")
 			m.set_instance_shader_parameter(&"st_warm", 1.0)
 		_line_round(m)
@@ -195,6 +195,12 @@ func before_picture() -> void:
 		(m as GeometryInstance3D).set_instance_shader_parameter(&"there", clampf(d.modulate.a / maxf(Fx.effects_opacity, 0.01), 0.0, 1.0))
 
 
+# (it may be looked at again: another place, another gun's flash)
+static func _add(to: Array[WeakRef], n: Node) -> void:
+	if not to.any(func(w: WeakRef) -> bool: return w.get_ref() == n):
+		to.append(weakref(n))
+
+
 # The ones that are still there; the others are forgotten.
 static func _there(l: Array[WeakRef]) -> Array[Object]:
 	var out: Array[Object] = []
@@ -217,3 +223,8 @@ func leave() -> void:
 		(b as Node).queue_free()
 	for l: Array[WeakRef] in [_health, _sparks, _trails, _fades, _stars, _laid]:
 		l.clear()
+	for e: Array in _others_inked:   # (the drops of a Big Mouth wear theirs without the comic too)
+		var m := (e[0] as WeakRef).get_ref() as ShaderMaterial
+		if m != null:
+			m.set_shader_parameter(&"line", 1.0)
+	_others_inked.clear()

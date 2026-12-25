@@ -18,7 +18,7 @@ const EFFECTS := ["air_glass", "grandma_bulbs", "grandma_letters", "grandma_smok
 	"way_in_hole", "way_in_light", "backdrop_blur", "blood_mark", "burn_away", "cut_slit", "gun_readout", "lava", "burnt_glass"]
 ## Whose a thing is, for the black line round it (kind.gdshaderinc): these are only ever an enemy's. The others that enemies and places both wear are told by ComicWorld, thing by thing.
 const ENEMYS := ["choir_mouth", "cut_meat", "eel", "flesh", "hatchling", "hide"]
-const VERTIGOS := ["bath_thing"]   ## (and who lives in VERTIGO)
+const VERTIGOS := ["bath_thing"]   ## (and who lives in VERTIGO; a lantern of the same stuff says it's the place's: metadata/whose = 0 on its node)
 const KIND := "#include \"res://assets/shaders/comic/kind.gdshaderinc\"\n"
 const OF_PLACE := "const float st_kind = KIND_PLACE;\n"
 const IN_WORLD := ["level_stone"]   ## laid on the world, not on the thing (and everything in city/)
@@ -134,7 +134,8 @@ func _world(name: String, from: String) -> String:
 	if City.AIR.has(name):
 		return _changed(whole(own), City.AIR[name], name)
 	if Surfaces.SWAPS.has(name):
-		return _changed(own, Surfaces.SWAPS[name], name)
+		var c := _changed(own, Surfaces.SWAPS[name], name)
+		return c + Surfaces.ENDS.get(name, "") if c != "" else ""
 	if name in EFFECTS or name.begins_with("grid") or not own.contains("shader_type spatial;"):
 		return ""
 	if from.begins_with(GAME + "city/"):
@@ -142,8 +143,8 @@ func _world(name: String, from: String) -> String:
 		if City.FIRST.has(name):
 			c = _changed(c, City.FIRST[name], name)
 		var hand: String = City.HANDS.get(name, "city_wall")
-		return _sheet(hand) + _pen(_dress(c, not name in City.MOVES, City, false, "const float st_kind = %s;\n" % ("KIND_ENEMY" if name in VERTIGOS else "KIND_PLACE")), hand, own.contains("UV2"))
-	var tells := OF_PLACE if name in IN_WORLD or from.get_base_dir() + "/" != GAME else "instance uniform float st_kind : instance_index(15) = %s;\n" % ("2.0" if name in ENEMYS else "0.0")
+		return _sheet(hand) + _pen(_dress(c, not name in City.MOVES, City, false, "instance uniform float st_kind : instance_index(15) = 2.0;\n" if name in VERTIGOS else OF_PLACE), hand, own.contains("UV2"))
+	var tells := OF_PLACE if name in IN_WORLD or from.begins_with(GAME + "arcade/") else "instance uniform float st_kind : instance_index(15) = %s;\n" % ("2.0" if name in ENEMYS else "0.0")
 	return _dress(own, name in IN_WORLD, Surfaces, name in IN_WORLD, tells)
 
 

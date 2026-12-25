@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: c321f48f53a659bd30af40b990e3bff5)
+// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: feab007d657e76c933d7b8df14831dc9)
 shader_type spatial;
 // The clothes of the VOW that hang loose: her lace (its skirt, its train, its veil) and the tails of his coat. It sways with
 // them and lies on the floor. Baked in: UV = metres on the cloth; colour r = how near its torn end, g = light that reaches it,

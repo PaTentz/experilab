@@ -173,7 +173,11 @@ void fragment() {
 	SPECULAR = 0.0;
 	c = mix(c, over.rgb, over.a);
 	EMISSION = c * 0.55 * max(glow, over.a) * (1.0 - ink) * (1.0 - slime * (1.0 - over.a));
-	NORMAL = kind_said(st_kind, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(st_kind, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }
 """
 ## Glass: clear, with white shapes that shine on it, a black line round it and black cracks. Drawn over the picture (it's see-through): its ink is said outright.
@@ -217,7 +221,11 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * (0.03 + lit * lit * 0.6 + over.a * 0.7) * lit_;
-	NORMAL = kind_said(KIND_ENEMY, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }
 """
 ## These need no sheet: by the name of the game's shader.

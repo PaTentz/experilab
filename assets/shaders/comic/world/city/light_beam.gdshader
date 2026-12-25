@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/light_beam.gdshader: don't change it here. (made from: 4c09b6a9a9b3838c7c27b49713fd7b23)
+// Written by tools/comic/writer from res://assets/shaders/city/light_beam.gdshader: don't change it here. (made from: ebf39df1cfd74215631be86e254692db)
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // A spotlight's beam (CitySpotlight): a cone of light along -Z, its origin at the lamp. The mesh is a pipe 1 m

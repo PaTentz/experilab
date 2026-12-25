@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/big_lamp.gdshader: don't change it here. (made from: 9e75ae06f3fcd7753b67c8ffc4096070)
+// Written by tools/comic/writer from res://assets/shaders/city/big_lamp.gdshader: don't change it here. (made from: 49f86eac801609c97f8c2d9989e008b5)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

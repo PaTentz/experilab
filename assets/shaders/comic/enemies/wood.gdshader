@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 81e5c5fbdedfb3291aba513b4fe4b134)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 34f19131ed26fb6dfe90ba05afe8a11f)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

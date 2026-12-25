@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: 16dc0a45d71d92f195f725e9b2f54b18)
+// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: fd1a453899b4c7890353ee73fb453a8c)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

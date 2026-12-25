@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: e09b460dd34059380c8c8042ca6477dd)
+// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: 8286ef6c98fab9f3ea7d983fd71b32e6)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
@@ -74,5 +74,10 @@ void fragment() {
 	ROUGHNESS = st_odd > 0.5 ? 0.527 : 0.511;
 	SPECULAR = 0.0;
 	EMISSION = ALBEDO * sheen * 0.8;
-	NORMAL = kind_said(KIND_YOU, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: b1c410d09ab3eea6e38b6631c89fbf38)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 52c9a9d181130ba75a42c82133c50186)
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

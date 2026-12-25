@@ -99,7 +99,11 @@ void fragment() {
 	ALBEDO = c;
 	SPECULAR = 0.0;
 	ROUGHNESS = sqrt(dot(c, vec3(0.3, 0.6, 0.1))) * 0.48;
-	NORMAL = kind_said(KIND_PLACE, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_PLACE, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }
 """
 # Dirt in the game is soft clouds: here a few patches with an edge.

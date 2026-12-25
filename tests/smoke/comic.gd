@@ -174,6 +174,7 @@ func _switch_checks() -> void:
 func _place_checks() -> void:
 	_check("comic: it's on by default, and it's the pixel look that stands back", _comic().comic_look and ComicLook.on and not PixelLook.on)
 	var bad := []
+	var undressed := []
 	var seen := {}
 	for mode: int in DRAWN:
 		var f = await _his_fight(mode)
@@ -187,6 +188,7 @@ func _place_checks() -> void:
 			bad.append([DRAWN[mode], "isn't drawn"])
 		if _drawn(_p()).is_empty():
 			bad.append([DRAWN[mode], "you aren't drawn"])
+		_all_dressed(DRAWN[mode], undressed)
 	_check("comic: in every fight of today's enemies they are drawn, and you, with the last pass of that place", bad.is_empty(), [bad, seen])
 	# a new try: a new Blade
 	var old: int = get_first_node_in_group("run").get_instance_id()
@@ -205,9 +207,36 @@ func _place_checks() -> void:
 	var shot := await _a_shot("res://resources/enemies/shots/orb.tres", _p().global_position + Vector3(0, 6, 0))
 	_check("comic: a plain shot is something that flies in VERTIGO too", _all_say(_told(shot), ComicWorld.Whose.FLIES), _told(shot))
 	shot.free()
+	_all_dressed("VERTIGO", undressed)
+	var of_the_street: Array = root.find_children("Mouth ?", "MeshInstance3D", true, false) + root.find_children("Lanterns", "MeshInstance3D", true, false)
+	var street_says := of_the_street.map(func(g: Node) -> Variant: return g.get_instance_shader_parameter(&"st_kind"))
+	_check("comic: a mouth in VERTIGO's street and the baths' lanterns are the place's, not somebody", street_says.size() >= 5 and street_says.all(func(v: Variant) -> bool: return v == 0.0), street_says)
+	_check("comic: every place is dressed by itself as it comes, the Blade's hall and VERTIGO too", undressed.is_empty(), [undressed.size(), undressed.slice(0, 6)])
 	await _switch_mode(12, 12)
 	_check("comic: out of VERTIGO, its colours stay there", _of_it(_last_pass(), &"town") == 0.0 and not _comic().world.city)
 	_dark_checks()
+
+
+# What each thing wears in the comic now.
+func _dressed() -> Dictionary:
+	var out := {}
+	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		out[g] = [g.material_override, g.mesh if g is MeshInstance3D else null, {}]
+	for e: Array in _comic().world._stood:
+		var g: Variant = e[0].get_ref()
+		if g != null and out.has(g):
+			out[g][2][e[1]] = e[2]
+	return out
+
+
+# A place is dressed as it comes: going over all of it once more finds nothing left to do.
+func _all_dressed(where: String, bad: Array) -> void:
+	var before := _dressed()
+	_comic().world.fit_all(root)
+	var after := _dressed()
+	for g: Variant in after:
+		if before.has(g) and before[g] != after[g]:
+			bad.append([where, str(g.get_path()).right(60)])
 
 
 # How dark a place is, is in its own last pass (ModeInfo.comic_screen; none: the dark, warm one).
@@ -234,22 +263,31 @@ func _of_it(m: ShaderMaterial, what: StringName) -> Variant:
 
 
 # Four groups, each with a setting for its black line; what nobody drew (HASP, a plain shot) is in the right one too.
-## Whose line goes round each thing under here (ComicWorld.Whose): what its shader says, or was told. Not dust and sparks: they fly, whoever's they are.
+## Whose line goes round each thing under here (ComicWorld.Whose): what its shader says, or was told (-1: it's solid and says nothing). Not dust and sparks: they fly, whoever's they are.
 func _told(of: Node) -> Array:
 	var out := []
 	var world = _comic().world
-	var says := RegEx.create_from_string("kind_said\\(KIND_([A-Z]+)")
+	var says := RegEx.create_from_string("(?:kind_said\\(|const float st_kind = )KIND_([A-Z]+)")
+	var by_itself := RegEx.create_from_string("uniform float st_kind[^=;]*= ([0-9.]+)")
+	var through := RegEx.create_from_string("\\bALPHA\\s*[=*]|blend_(add|mul|sub)")
 	for g: GeometryInstance3D in of.find_children("*", "GeometryInstance3D", true, false):
 		if g is GPUParticles3D or g is CPUParticles3D:
 			continue
 		var stands: Array = world._stood.filter(func(e: Array) -> bool: return e[0].get_ref() == g)
-		for m in [stands[-1][2]] if not stands.is_empty() else ComicWorld.made_of(g):
+		for m in stands.map(func(e: Array) -> Variant: return e[2]) if not stands.is_empty() else ComicWorld.made_of(g):
+			if m is StandardMaterial3D and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				out.append(-1.0)
 			if not m is ShaderMaterial or m.shader == null:
 				continue
 			var own: Variant = g.get_instance_shader_parameter(&"st_kind")
+			if own == null:
+				own = m.get_shader_parameter(&"st_kind")
 			if m.shader.code.contains("uniform float st_kind"):
-				out.append(own if own != null else m.get_shader_parameter(&"st_kind"))
-			elif says.search(m.shader.code) != null:
+				out.append(own if own != null else by_itself.search(m.shader.code).get_string(1).to_float())
+			elif says.search(m.shader.code) == null:
+				if through.search(m.shader.code) == null:
+					out.append(-1.0)
+			else:
 				out.append(float({"YOU": ComicWorld.Whose.YOURS, "ENEMY": ComicWorld.Whose.ENEMY, "FLIES": ComicWorld.Whose.FLIES, "PLACE": ComicWorld.Whose.PLACE}[says.search(m.shader.code).get_string(1)]))
 	return out
 
@@ -298,6 +336,26 @@ func _line_checks() -> void:
 			deaf.append(n)
 	_check("comic: what draws its own black line knows how thick it should be", deaf.is_empty(), deaf)
 	bowl.free()
+	var soft: Array[MeshInstance3D] = []   # (a bullet's streak, a flash: see-through too, each told by itself)
+	for name: String in ["Streak", "Flash"]:
+		var m := MeshInstance3D.new()
+		m.name = name
+		m.mesh = QuadMesh.new()
+		m.material_override = Fx.stage.soft_line(Color.WHITE, 0.0) if name == "Streak" else Fx.stage.soft(Color.WHITE, 1.0)
+		f.add_child(m)
+		soft.append(m)
+	await _frames(2)
+	var not_told := []
+	for i in names.size():
+		_lab(names[i], 2.5)
+		var is_now := soft.map(func(m: MeshInstance3D) -> Variant: return m.get_instance_shader_parameter(&"st_line"))
+		if is_now != [2.5 if i == 2 else 1.0, 2.5 if i == 0 else 1.0]:
+			not_told.append([names[i], is_now])
+		_lab(names[i], null)
+	var draw_it := ["soft_bullet", "soft_glow"].filter(func(n: String) -> bool: return FileAccess.get_file_as_string(SHADERS + "world/" + n + ".gdshader").count("st_line") >= 2)
+	_check("comic: a bullet's streak has the line of what flies, the flash out of your gun yours", not_told.is_empty() and draw_it.size() == 2, [not_told, draw_it])
+	for m in soft:
+		m.free()
 
 	var told := {"an enemy nobody drew": [_told(f), ComicWorld.Whose.ENEMY]}
 	var up: Vector3 = f.global_position + Vector3(0, 6, 0)
@@ -320,6 +378,32 @@ func _line_checks() -> void:
 	Fx.shots.casing(up, Basis.IDENTITY, Vector3.ZERO, null)
 	await _frames(2)
 	told["a spent shell"] = [_told(Fx.shots.casings[-1]), ComicWorld.Whose.FLIES]
+	Fx.tracer(up, up + Vector3.UP, Color.ORANGE, 1.0, 2.0)
+	await _frames(2)
+	told["a spark off your sword"] = [_told(Fx.stage).slice(-1), ComicWorld.Whose.FLIES]
+	var rope := MeshInstance3D.new()   # (it has a file, and a colour in the Lab)
+	rope.mesh = BoxMesh.new()
+	var its_colour: StandardMaterial3D = HookRope.MATERIAL
+	rope.material_override = its_colour
+	_p().add_child(rope)
+	await _frames(2)
+	var was := its_colour.albedo_color
+	its_colour.albedo_color = Color.CYAN
+	await _frames(2)
+	var on_it: Array = _comic().world._stood.filter(func(e: Array) -> bool: return e[0].get_ref() == rope)
+	_check("comic: your rope has the colour the Lab says, at once", on_it.size() == 1 and on_it[0][2].get_shader_parameter(&"colour") == Color.CYAN, on_it)
+	its_colour.albedo_color = was
+	rope.free()
+	BigMouthDrops.throw(up, Vector3.UP, 3, 2.0, Color.PURPLE, 1.0, 0.2)
+	await _frames(2)
+	var drops: ShaderMaterial = ComicWorld.made_of(BigMouthDrops._all)[0]
+	_lab("comic_line_flying", 2.5)
+	var thick: Variant = drops.get_shader_parameter(&"line")
+	_lab("comic_look", false)
+	_check("comic: a Big Mouth's drops have the line of what flies, and with the comic off their own again", thick == 2.5 and drops.get_shader_parameter(&"line") == 1.0, [thick, drops.get_shader_parameter(&"line")])
+	_lab("comic_line_flying", null)
+	_lab("comic_look", true)
+	await _frames(4)
 	var piece := MeshInstance3D.new()   # (a piece that came off him lies about in the world, under nobody)
 	piece.mesh = BoxMesh.new()
 	piece.material_override = StandardMaterial3D.new()
@@ -334,6 +418,18 @@ func _line_checks() -> void:
 	third.third_person = true
 	await _frames(10)
 	told["you from behind, and what you hold"] = [_told(third.body), ComicWorld.Whose.YOURS]
+	var had: int = _p().arsenal.weapon
+	_p().arsenal.set_weapon(Weapons.slot_of(&"pistol"))
+	await _frames(20)
+	var flash: MeshInstance3D = third.body.get_node_or_null(^"Flash")
+	_p().gun.view.flash.visible = true
+	third.body._barrel()
+	_lab("comic_line_you", 2.5)
+	_check("comic: the flash out of your gun is yours from behind too: gold, with your line", flash != null and flash.visible and flash.get_instance_shader_parameter(&"st_warm") == 1.0 and flash.get_instance_shader_parameter(&"st_line") == 2.5, [flash, flash.visible if flash != null else null, flash.get_instance_shader_parameter(&"st_line") if flash != null else null])
+	_lab("comic_line_you", null)
+	_p().gun.view.flash.visible = false
+	_p().arsenal.set_weapon(had)
+	await _frames(20)
 	third.third_person = false
 	told["what you hold"] = [_told(_p()), ComicWorld.Whose.YOURS]
 	for what: String in told:
@@ -341,7 +437,7 @@ func _line_checks() -> void:
 		_check("comic: the black line knows whose this is: %s" % what, is_right, told[what])
 	var level: Node = root.find_child("Level", true, false)
 	var stone: Array = _told(level.get_node("Geometry")) + _told(level.get_node("Hooks"))   # (nothing said = a place)
-	_check("comic: ...and the Pit's walls and hooks are the place's", stone.size() > 40 and stone.all(func(v: Variant) -> bool: return v == null or v == 0.0), [stone.size(), stone])
+	_check("comic: ...and the Pit's walls and hooks are the place's", stone.size() > 40 and stone.all(func(v: Variant) -> bool: return v == 0.0 or v == -1.0), [stone.size(), stone])
 
 
 func _pixel_checks() -> void:
@@ -702,8 +798,16 @@ func _file_checks() -> void:
 		if not text.contains("shader_type spatial") or path.contains("/screen") or RegEx.create_from_string("\\bALPHA\\s*[=*]|blend_(add|mul|sub)").search(text) != null:
 			continue
 		solid += 1
-		if not text.contains("= kind_said") and not RegEx.create_from_string("ROUGHNESS = 0\\.(78|9)").search(text) != null and not path.ends_with("/no_room.gdshader"):
-			silent.append(path.trim_prefix(SHADERS))
+		var roughs := RegEx.create_from_string("\\bROUGHNESS = [^;]+").search_all(text)
+		var rough := roughs[-1].get_string() if not roughs.is_empty() else "" if text.contains("put(ALBEDO, ROUGHNESS") else "ROUGHNESS = 1.0"   # (what it ends as; your body's is put by coat.gdshaderinc)
+		var unheard := RegEx.create_from_string("0\\.(7[89]|8\\d?|9\\d?)\\b|= 1\\.0").search(rough) != null
+		if text.contains("= kind_said("):
+			if unheard:
+				silent.append([path.trim_prefix(SHADERS), "says it with a roughness the last pass doesn't listen to", rough])
+			if not text.contains("unshaded") and not text.contains("dot(st_true"):
+				silent.append([path.trim_prefix(SHADERS), "its light sees the little turn"])
+		elif not text.contains("= kind_said") and not unheard and not path.ends_with("/no_room.gdshader"):
+			silent.append([path.trim_prefix(SHADERS), "says nothing"])
 	_check("comic: every solid thing says whose it is (kind.gdshaderinc)", silent.is_empty() and solid > 100, [silent.slice(0, 8), solid])
 	# "dont use that holes thing": nothing in it is made of dots.
 	var holes := []

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: 328d545c45dc4c78641d9138f6b51c9d)
+// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: 10bae427b0c9740461e71c4db0f3e489)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
@@ -44,5 +44,9 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * (0.03 + lit * lit * 0.6 + over.a * 0.7) * lit_;
-	NORMAL = kind_said(KIND_ENEMY, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

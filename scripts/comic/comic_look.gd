@@ -17,6 +17,8 @@ signal changed   ## it went on or off
 		_sync()
 @export var drawn_arena := true:   ## the Blade's hall in the comic: arches, swords, the sewn ones on its walls and his face in the floor. Off: the same hall as bare black rock with long cracks
 	set(v):
+		if v == drawn_arena:   # (the Lab sets them all in every place)
+			return
 		drawn_arena = v
 		pieces.drawn_arena = v
 		if on and is_inside_tree():
@@ -24,6 +26,8 @@ signal changed   ## it went on or off
 			_put_screen()
 @export var comic_blood := true:   ## who you hurt bleeds in the comic, and it stays till the try ends: wounds where you hit them, blood on your sword, on you, on the floor and the walls. Off: no blood out of them
 	set(v):
+		if v == comic_blood:   # (the Lab sets them all in every place)
+			return
 		comic_blood = v
 		_show_blood()
 @export_range(0.0, 3.0, 0.05) var comic_blood_amount := 1.0   ## how much blood flies out of who you hurt in the comic (1 = normal, 2 = double, 0 = none). The wounds on them stay as they are
@@ -32,18 +36,26 @@ signal changed   ## it went on or off
 
 @export_range(0.0, 3.0, 0.05) var comic_line_you := 1.0:   ## how thick the black line is round you, your weapons, your hook and your slash (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
 	set(v):
+		if v == comic_line_you:   # (the Lab sets them all in every place)
+			return
 		comic_line_you = v
 		_draw_lines()
 @export_range(0.0, 3.0, 0.05) var comic_line_enemies := 1.0:   ## how thick the black line is round enemies, bosses, their bodies, their slashes and VERTIGO's people (1 = normal, 2 = double, 0 = none). It grows outwards; the strokes drawn inside them stay as they are
 	set(v):
+		if v == comic_line_enemies:   # (the Lab sets them all in every place)
+			return
 		comic_line_enemies = v
 		_draw_lines()
-@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, blood in the air, sparks, spent shells, the health that flies to you (1 = normal, 2 = double, 0 = none)
+@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, the splash and the spray of blood, sparks, spent shells, the health that flies to you (1 = normal, 2 = double, 0 = none)
 	set(v):
+		if v == comic_line_flying:   # (the Lab sets them all in every place)
+			return
 		comic_line_flying = v
 		_draw_lines()
 @export_range(0.0, 3.0, 0.05) var comic_line_places := 1.0:   ## how thick the black line is round the place itself: houses, walls, floors, pillars, trees (1 = normal, 2 = double, 0 = none). In VERTIGO also round what is painted on the walls: windows, signs. The cracks and strokes drawn on them stay as they are
 	set(v):
+		if v == comic_line_places:   # (the Lab sets them all in every place)
+			return
 		comic_line_places = v
 		_draw_lines()
 
@@ -91,11 +103,12 @@ func lab_needs() -> Dictionary:
 
 ## This place is up.
 func use(info: ModeInfo) -> void:
+	var another := info != _info
 	_info = info
 	world.city = info != null and info.comic_city
 	wounds.clean()
 	if on:
-		world.new_place()
+		world.new_place(another)
 		_put_screen()
 
 

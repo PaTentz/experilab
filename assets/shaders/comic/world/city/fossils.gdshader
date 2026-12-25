@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/fossils.gdshader: don't change it here. (made from: b35e74f59d52780092f12753f65facc5)
+// Written by tools/comic/writer from res://assets/shaders/city/fossils.gdshader: don't change it here. (made from: cb13f6d86bb1000fcd4b59147111807a)
 // sheet: st_sheet = city_stone
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

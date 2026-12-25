@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: 5a9980e056b9ca569687116e49ba387d)
+// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: 7c80192c308aaf8892c05eb8e93de949)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

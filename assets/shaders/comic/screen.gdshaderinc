@@ -35,6 +35,8 @@ float near_at(vec2 uv, mat4 inv) {
 bool past_the_screen(vec2 uv) { return uv != clamp(uv, vec2(0.0), vec2(1.0)); }
 
 // Which of the four lines goes round it: 0 you, 1 enemies and people, 2 what flies, 3 the place.
+const vec2 WAYS[8] = { vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(0.7, 0.7), vec2(0.7, -0.7), vec2(0.92, 0.38), vec2(0.38, 0.92), vec2(0.92, -0.38), vec2(0.38, -0.92) };   // (where the line looks to both sides)
+
 int whose(float kind, float rough, float d) {
 	if (kind > 0.5) { return kind < 4.5 ? int(kind + 0.5) - 1 : kind < 5.5 ? 1 : 3; }
 	return rough > 0.99 && d > 2.5 ? 0 : 3;   // (a light on what's in your hands: yours)
@@ -141,12 +143,11 @@ void fragment() {
 		if (thick <= 0.0 || (j > 0 && thick == lines[0]) || (j > 1 && thick == lines[1]) || (j > 2 && thick == lines[2])) { continue; }
 		float wide = max(w * thick, min(w, 0.6)), full_black = min(w * thick / min(w, 1.2), 1.0);   // (thinner than a pixel: as wide as one, and paler)
 		float line = 0.0, about = 0.0;
-		float closer = 1.0 + clamp(wide / (max(d, 1e-4) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.75), 0.04, 0.3);   // (how much nearer the floor can be that far down the screen, seen from 1.5 m up)
-		int rings = thick <= 1.0 ? 1 : thick <= 2.0 ? 2 : 3;   // (a thick one is looked for on the way too: round something thin there would be a second line beside it)
-		for (int i = 0; i < 4 * rings; i++) {
-			int way = i % 4;
-			bool out_there = i < 4 * (rings - 1);   // (a thick one grows outwards: what it's round isn't eaten, least of all its thin parts)
-			vec2 o = (way == 0 ? vec2(1.0, 0.0) : way == 1 ? vec2(0.0, 1.0) : way == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)) * one * mix(wide, w, float(i / 4) / float(max(rings - 1, 1)));
+		float closer = 1.0 + clamp(wide / (max(d, 1e-4) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.375), 0.04, 0.3);   // (how much nearer the floor can be from one side of the line to the other, seen from 1.5 m up)
+		int rings = thick <= 1.0 ? 1 : thick <= 2.0 ? 2 : 3, far_out = 8 * (rings - 1);   // (a thick one is looked for on the way too: round something thin there would be a second line beside it)
+		for (int i = 0; i < far_out + 4; i++) {
+			bool out_there = i < far_out;   // (a thick one grows outwards: what it's round isn't eaten, least of all its thin parts)
+			vec2 o = WAYS[i % 8] * one * mix(wide, w, float(i / 8) / float(max(rings - 1, 1)));   // (out there twice as many ways: round a spark it would be a flower)
 			if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 			float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
 			vec4 sa = texture(normal_tex, SCREEN_UV - o), sb = texture(normal_tex, SCREEN_UV + o);
@@ -160,9 +161,10 @@ void fragment() {
 			if (lines[it] != thick) { continue; }
 			if (!blade && ((ka == KIND_GRASS && a > d) || (kb == KIND_GRASS && b > d))) { continue; }   // (a blade in front of it: no line round that)
 			float step_ = (a + b - 2.0 * d) / max(d, 1e-4);
-			if (out_there && step_ < -0.06) { continue; }
+			if (out_there && step_ < -0.06 && (it == 3 || it == own_line || max(a, b) <= d)) { continue; }
 			line = max(line, smoothstep(0.06, 0.12, abs(step_)));
 			if (!mine && ((ka > 4.5 && ka < 6.5 && a > d * 1.01) || (kb > 4.5 && kb < 6.5 && b > d * 1.01))) { about = 1.0; }
+			if (thick > 1.0 && (blade || mine) && it < 3 && it != own_line && max(a, b) > d * 1.01) { about = max(about, min((thick - 1.0) * 3.0, 1.0)); }   // (what's thicker than drawn goes over the park's grass and leaves too)
 			if (!mine && max(ka, kb) > 4.5) { continue; }
 			if (out_there && it < 3 && it == own_line) { continue; }   // (the folds in it stay as thin as they are; a house's corners don't)
 			line = max(line, smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d));

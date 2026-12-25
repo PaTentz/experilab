@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/soft_bullet.gdshader: don't change it here. (made from: bd0453750b33f1e752dba700bced92db)
+// Written by tools/comic/writer from res://assets/shaders/soft_bullet.gdshader: don't change it here. (made from: 2b9e3cb50f797309385b7395d47f844e)
 shader_type spatial;
 // A soft line of light on the unit box Fx stretches from a shot's tail to its front (-z): bright along
 // the middle, fading to nothing at its sides and towards its tail, from any side you look at it. How

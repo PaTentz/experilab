@@ -18,6 +18,7 @@ const STROKES := {"grass": "park_grass", "hedge": "park_leaf", "leaves_1": "park
 const MANY := 3000
 const TOLD := "instance uniform float st_kind"   ## in a shader that wants to know whose the thing is
 const INKS := "\nuniform float line = 1.0;"     ## ...and in one that draws its own black line (it's see-through: the last pass draws none round it)
+const STAYS := &"stays"     ## (metadata of a material without a file: its colour never changes, there's no need to look every frame)
 const WHOSE := &"whose"     ## (metadata of a node: it says itself whose it is, a number of Whose. You from behind, the park's old people)
 const AHEAD_LOOKS := 20     ## how many shaders it looks for in a frame while you play
 const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
@@ -93,14 +94,22 @@ static func is_ours(n: Node) -> bool:
 	return n is GeometryInstance3D or n is Decal or n is Control or n is Light3D or n is FighterFeel
 
 
-## Another place is up: what was in the last one is forgotten.
-func new_place() -> void:
+## This place is up, new or once more (`another`: it wasn't here before): what was in the last one is forgotten, and who came before it (you, the sun) is dressed for this one.
+func new_place(another: bool) -> void:
 	_forget_the_gone()
-	_living = _living.filter(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null)
-	_flat.clear()   # (the city's are others)
-	_seen.clear()
 	pieces.new_place()
 	effects.new_place()
+	if not another:
+		return
+	var came_before := _seen.keys()
+	_living.clear()
+	_feels.clear()
+	_flat.clear()   # (the city's are others)
+	_seen.clear()
+	for id: int in came_before:
+		var n := instance_from_id(id) as Node
+		if n != null and n.is_inside_tree():
+			fit(n)
 
 
 ## Changes this property while the comic is on.
@@ -178,7 +187,7 @@ func _tell_whose(g: GeometryInstance3D) -> void:
 		if _asks[s] == 0:
 			continue
 		var whose := whose_is(g)
-		if _asks[s] & 1 and whose != Whose.PLACE:   # (else what its shader says)
+		if _asks[s] & 1 and (whose != Whose.PLACE or g.has_meta(WHOSE)):   # (else what its shader says)
 			g.set_instance_shader_parameter(&"st_kind", float(whose))
 		if _asks[s] & 2:
 			effects.inks(m as ShaderMaterial, whose)
@@ -352,7 +361,7 @@ func _made_like(m: StandardMaterial3D, name: String, whose: Whose, in_hands: boo
 		to.set_shader_parameter(&"st_kind", float(whose))
 	var e := [weakref(m), to, Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
 	_follow(e, m)
-	if m.resource_path == "":
+	if not m.has_meta(STAYS) and (m.resource_path == "" or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):   # (a file's own colour changes too: the rope's, in the Lab)
 		_living.append(e)
 	return to
 

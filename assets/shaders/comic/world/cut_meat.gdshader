@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_meat.gdshader: don't change it here. (made from: 378c7c82b61f4172c4a5bce62d8515ab)
+// Written by tools/comic/writer from res://assets/shaders/cut_meat.gdshader: don't change it here. (made from: b95ba5f3d79b48772a728d23f4e3147a)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 2.0;

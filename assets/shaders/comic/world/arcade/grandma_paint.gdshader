@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_paint.gdshader: don't change it here. (made from: bfb90c499d94f071e78464bbbcf31f49)
+// Written by tools/comic/writer from res://assets/shaders/arcade/grandma_paint.gdshader: don't change it here. (made from: cd6df014c4e71c86011a07eb9d19773d)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

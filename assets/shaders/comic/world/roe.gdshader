@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 44fdb3b36e02af0da448bff82aa08fab)
+// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 60959cc7f131dcd12e52cdee33d04642)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
@@ -36,5 +36,9 @@ void fragment() {
 	SPECULAR = 0.0;
 	c = mix(c, over.rgb, over.a);
 	EMISSION = c * 0.55 * max(glow, over.a) * (1.0 - ink) * (1.0 - slime * (1.0 - over.a));
-	NORMAL = kind_said(st_kind, normalize(NORMAL));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(st_kind, st_true);
+}
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI;
 }

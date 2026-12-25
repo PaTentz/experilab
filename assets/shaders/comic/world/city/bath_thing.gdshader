@@ -1,8 +1,8 @@
-// Written by tools/comic/writer from res://assets/shaders/city/bath_thing.gdshader: don't change it here. (made from: 7fcd336cb8929e6583f9962f9f68a12e)
+// Written by tools/comic/writer from res://assets/shaders/city/bath_thing.gdshader: don't change it here. (made from: fbdd4cd724a7238ff4ddaad040dd14ea)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
-const float st_kind = KIND_ENEMY;
+instance uniform float st_kind : instance_index(15) = 2.0;
 varying vec3 st_at;
 varying vec3 st_way;
 varying vec3 st_look;

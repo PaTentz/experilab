@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/clock_tower.gdshader: don't change it here. (made from: 514f9a10490786f3f9d247b7b93ff60a)
+// Written by tools/comic/writer from res://assets/shaders/city/clock_tower.gdshader: don't change it here. (made from: 29b689a649cff3e83678d03d3796f89d)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

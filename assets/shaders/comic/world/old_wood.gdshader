@@ -1,7 +1,8 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 81e5c5fbdedfb3291aba513b4fe4b134)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 34f19131ed26fb6dfe90ba05afe8a11f)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;
+varying float st_shine;
 // Old boards that were painted once: the paint cracks and peels, worst at the feet and edges. Grain runs up (Y).
 // Vertex colour: red = its worn edges, green = light that reaches it.
 
@@ -56,6 +57,18 @@ void fragment() {
 	ALBEDO = c;
 	AO = mix(0.4, 1.0, COLOR.g);
 	ROUGHNESS = mix(0.92, 0.55, coat * (1.0 - crack));
-	SPECULAR = 0.35;
-	NORMAL = kind_said(st_kind, NORMAL);
+	st_shine = 1.0;
+	if (st_kind > 0.5) {   // (somebody's own boards: said so that the last pass hears it, kind.gdshaderinc. A place's keep a hall's paint)
+		ROUGHNESS = clamp(sqrt(dot(ALBEDO, vec3(0.3, 0.6, 0.1))), 0.05, 1.0) * 0.48;
+		st_shine = 0.0;
+	}
+	st_true = NORMAL;
+	NORMAL = kind_said(st_kind, st_true);
+}
+
+void light() {
+	float st_l = max(dot(st_true, LIGHT), 0.0), st_v = max(dot(st_true, VIEW), 0.001), st_h = max(dot(st_true, normalize(LIGHT + VIEW)), 0.0);
+	float st_r = ROUGHNESS * ROUGHNESS, st_d = st_h * st_h * (st_r * st_r - 1.0) + 1.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * st_l / PI;
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * st_shine * st_l * 0.0196 * st_r * st_r / (PI * st_d * st_d) * 0.5 / max(mix(2.0 * st_l * st_v, st_l + st_v, st_r), 0.001);
 }
