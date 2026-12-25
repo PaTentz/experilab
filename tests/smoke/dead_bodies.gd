@@ -513,6 +513,13 @@ func _settings_checks(player) -> void:
 	for i in 3:
 		three.append(await _dead_one(player, Vector3(0, 1.6, 0), 50))
 	_check("Max Dead Bodies: one more than that, and the oldest sinks away", _bodies() == [three[1], three[2]], _bodies().size())
+	await _until(func() -> bool: return three[2].is_down, 200)
+	for p in three[1].pieces:   # (the oldest flies again: the one after it lies there, so that one goes)
+		p.linear_velocity = Vector3.UP * 25.0
+	await _frames(20)
+	var flies: bool = not three[1].is_down and three[2].is_down
+	var fourth = await _dead_one(player, Vector3(0, 1.6, 0), 5)
+	_check("Max Dead Bodies: one that still flies stays, the oldest that lies there goes", flies and _bodies() == [three[1], fourth], [flies, _bodies().map(func(x) -> int: return three.find(x))])
 	fx.max_dead_bodies = most
 	await _no_bodies()
 	look.blood = 0.0
@@ -775,6 +782,14 @@ func _after_death_checks(player) -> void:
 	var gone: bool = not is_instance_valid(f)
 	_check("after death: then he's a dead body like any other: he lies there, and the living one is gone",
 		gone and is_instance_valid(b) and b.pieces.all(func(p) -> bool: return not p.freeze) and b.first.middle().y - HERE.y < 1.1, [gone, snappedf(b.first.middle().y - HERE.y, 0.01)])
+	var under := INF
+	b.sink()
+	for i in 400:
+		await physics_frame
+		if not is_instance_valid(b):
+			break
+		under = minf(under, b.first.middle().y - HERE.y)
+	_check("after death: left alone he sinks all the way into the floor, as the others do", under < -0.2 and not is_instance_valid(b), [snappedf(under, 0.01), is_instance_valid(b)])
 
 	# A hit of yours on him while he runs ends it at once, and counts.
 	await _no_bodies()
@@ -812,6 +827,28 @@ func _after_death_checks(player) -> void:
 	_check("after death: into a wall he turns off it, the second time (one bump allowed) he falls there, and nothing of him is in the wall",
 		turned and not is_instance_valid(f) and b.pieces.all(func(p) -> bool: return p.middle().z > HERE.z - 13.6), [turned, snappedf(least, 0.1), b.pieces.map(func(p) -> float: return snappedf(p.middle().z - HERE.z, 0.1))])
 	wall.queue_free()
+
+	# Something low in his way: up to 85 cm he runs up onto it, any higher is a wall. He's never inside it.
+	var low := {}
+	for high: float in [0.6, 0.8, 0.88, 0.95, 1.0, 1.1]:
+		await _no_bodies()
+		var block = _test_box(HERE + Vector3(0, high * 0.5, -14), Vector3(60, high, 8))
+		two = await _with_an_act(player, {"seconds": 1.6, "runs": 9.0, "wanders": 0.0, "bumps": 0}, 6.0)
+		f = two[0]
+		b = await _shot_dead(player, f)
+		two[1]._way = Vector3.FORWARD
+		var inside := false
+		var up := 0.0
+		for i in 200:
+			await physics_frame
+			if not is_instance_valid(f) or not two[1].on:
+				break
+			var at: Vector3 = f.global_position - HERE
+			inside = inside or (at.z < -10.05 and at.z > -17.95 and at.y < high - 0.02)
+			up = maxf(up, at.y)
+		low[high] = [not inside and (absf(up - high) < 0.02 if high < 0.85 else up < 0.1), snappedf(up, 0.01)]
+		block.queue_free()
+	_check("after death: a low block: he runs up onto it, or bumps into it, and never runs into the inside of it", low.values().all(func(r: Array) -> bool: return r[0]), low)
 
 	# Another one in his way: he knocks it aside, and it loses nothing.
 	await _no_bodies()

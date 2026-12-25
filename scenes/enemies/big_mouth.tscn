@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter.gd" id="x1"]
+[ext_resource type="Resource" path="res://resources/enemies/big_mouth/big_mouth.tres" id="x2"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bodies/big_mouth_body.tscn" id="x3"]
+[ext_resource type="Script" path="res://scripts/enemies/movers/big_mouth_mover.gd" id="x4"]
+[ext_resource type="AnimationLibrary" path="res://resources/enemies/anims/big_mouth_body.tres" id="x5"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/fighter_feel.gd" id="x6"]
+[ext_resource type="Resource" path="res://resources/fx/kills/big_mouth.tres" id="x7"]
+[ext_resource type="Script" path="res://scripts/audio/sound_layer.gd" id="x8"]
+[ext_resource type="Script" path="res://scripts/audio/sound_def.gd" id="x9"]
+[ext_resource type="Script" path="res://scripts/enemies/special/after_death.gd" id="x10"]
+[ext_resource type="Script" path="res://scripts/enemies/fighter/enemy_scene_check.gd" id="x11"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.62
+height = 1.86
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("x8")
+wave = "sine"
+from_hz = 240
+to_hz = 60
+duration = 0.18
+volume = 0.7
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("x8")
+wave = "noise"
+from_hz = 100
+to_hz = 100
+duration = 0.12
+volume = 0.5
+smooth = 0.45
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("x8")
+wave = "square"
+from_hz = 1300
+to_hz = 700
+duration = 0.03
+volume = 0.1
+delay = 0.05
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("x8")
+wave = "square"
+from_hz = 1000
+to_hz = 600
+duration = 0.03
+volume = 0.09
+delay = 0.1
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("x9")
+layers = Array[ExtResource("x8")]([SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5")])
+volume = 0.8
+
+[node name="BigMouth" type="CharacterBody3D"]
+editor_description = "Big Mouth: a pair of lips on two short legs. It goes to its place, plants its feet and spits a slow lump at you. Sent back, it chokes on it. Its health, its spit and what else it is made of are in resources/enemies/big_mouth (Placed > Def), and in F1 under Enemies. F6 starts a fight with it."
+script = ExtResource("x1")
+def = ExtResource("x2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+editor_description = "The capsule it stands and moves with. Its feet are at 0."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
+shape = SubResource("r1")
+
+[node name="Body" parent="." instance=ExtResource("x3")]
+editor_description = "What you see of it, a scene of its own: open that to change it. The animations in Moves move it, and a script in it moves what no animation can."
+
+[node name="Mover" type="Node" parent="."]
+editor_description = "How it gets around: it waddles till it is near enough and sees you, plants its feet and stays there."
+script = ExtResource("x4")
+accel = 40.0
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+editor_description = "One animation for each move, called like the move's id. It is the move's timing too: its calls track says when the wind-up starts, when it hits and when it is your turn."
+callback_mode_process = 0
+callback_mode_method = 1
+libraries/ = ExtResource("x5")
+
+[node name="Feel" type="Node" parent="."]
+editor_description = "How it feels to fight: the freeze when a hit lands, what makes it flinch (Poise), how it dies (Kill, a file of its own in resources/fx/kills)."
+script = ExtResource("x6")
+kill = ExtResource("x7")
+hitstop_on_you = 0.03
+poise = 0.1
+flinch_time = 0.3
+twitch = 0.0
+death_color = Color(0.48, 0.19, 0.63, 1)
+death_bits = Array[Color]([Color(0.94, 0.89, 0.72, 1), Color(0.48, 0.19, 0.63, 1), Color(0.10, 0.04, 0.13, 1)])
+death_pieces = 7.0
+death_shake = 0.08
+death_animation = &""
+death_sound = SubResource("r6")
+
+[node name="AfterDeath" type="Node" parent="."]
+editor_description = "What it still does once it is dead: its own lump sent back at it goes down the wrong way. It gulps, goes stiff, falls flat on its back and kicks, slower and slower."
+script = ExtResource("x10")
+seconds = 3.4
+after_cut = false
+after_shot = false
+after_own_shot = true
+animation = &"choke"
+
+[node name="Check" type="Node" parent="."]
+editor_description = "Wears a yellow triangle when something about this enemy is wrong: hold the mouse over it to read what. It looks again each time you save."
+script = ExtResource("x11")

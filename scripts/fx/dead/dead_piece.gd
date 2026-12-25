@@ -14,6 +14,7 @@ var box := AABB()            ## the room it takes (its own space)
 var hurt := 0.0              ## damage from shots so far (DeadBodyLook.part_off_damage)
 var skins: Array[MeshInstance3D] = []    ## what you see of it: its mesh and what rides on it (a hand on a forearm), insides of cuts
 var extras: Array[Node3D] = []   ## torn ends and holes on it
+var rest := {}               ## its skins -> where they belong, while something bends them out of there (JackBounces)
 var cuts: Array = []         ## the cuts that made it what it is: [the plane, which side of it is left] (the space of its first skin)
 var was := Vector3.ZERO      ## how fast it went a step ago
 var last := Vector3.INF      ## where its middle was a step ago (INF: not known)
@@ -78,6 +79,14 @@ func tips_over() -> void:
 		tipped += 1
 		sleeping = false
 		angular_velocity += up.cross(Vector3.UP if up.y >= 0.0 else Vector3.DOWN).normalized() * 1.5
+
+
+## Its skins back where they belong.
+func unbent() -> void:
+	for s: Variant in rest:
+		if is_instance_valid(s):
+			(s as MeshInstance3D).transform = rest[s]
+	rest.clear()
 
 
 ## All that hangs together with it.

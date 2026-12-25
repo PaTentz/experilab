@@ -102,11 +102,16 @@ func starts(dead: DeadBody, hit: HitInfo, speed: Vector3) -> bool:
 	return true
 
 
+## Seconds it still goes on (0 = it isn't doing it): for its rig, whose knees go soft before it falls.
+func left() -> float:
+	return maxf(_left, 0.0) if on else 0.0
+
+
 func _is_for(hit: HitInfo) -> bool:
 	if hit.soft or hit.throws != Vector3.ZERO or hit.has("explosive") or hit.has("slam"):
 		return false
 	if hit.kind == &"parry" and not hit.has("melee"):
-		return after_own_shot
+		return after_own_shot or after_shot
 	return after_cut if hit.cut != null or hit.has("melee") else after_shot
 
 
@@ -139,21 +144,19 @@ func _runs_on(delta: float) -> bool:
 	var at := _f.global_position
 	var room := ROOM * _f.size
 	var go := runs * delta
-	var high := at + Vector3.UP * (STEP + 0.1)
+	var high := at + Vector3.UP * (STEP - 0.05)   # (just under what it can step up: nothing is too low for a wall and too high for a step)
 	var wall := Combat.level_hit(space, high, high + _way * (go + room))
 	if not wall.is_empty():
-		if not _bumps_into(wall["normal"] as Vector3):
-			return false
-	else:
-		for o in Fighters.near(at, room * 2.0):
-			var off := at - o.global_position
-			if o != _f and o != _last and off.dot(_way) < 0.0:
-				_last = o
-				if not _bumps_into(off):
-					return false
-				if shoves > 0.0 and o.push.heaviness() < Fighter.too_heavy:
-					o.push.drag(-off, shoves / maxf(sqrt(o.push.heaviness()), 0.3))
-				break
+		return _bumps_into(wall["normal"] as Vector3)   # (the next step looks along its new way first)
+	for o in Fighters.near(at, room * 2.0):
+		var off := at - o.global_position
+		if o != _f and o != _last and off.dot(_way) < 0.0:
+			_last = o
+			if not _bumps_into(off):
+				return false
+			if shoves > 0.0 and o.push.heaviness() < Fighter.too_heavy:
+				o.push.drag(-off, shoves / maxf(sqrt(o.push.heaviness()), 0.3))
+			return true
 	var to := at + _way * go
 	var under := Combat.level_hit(space, to + Vector3.UP * STEP, to + Vector3.DOWN * STEP)
 	if under.is_empty():   # (over an edge: it runs out into the air, and falls)

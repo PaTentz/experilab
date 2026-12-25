@@ -1,5 +1,5 @@
 extends "res://tests/helpers/fight_suite.gd"
-## The hall where you choose who you fight (docs/comic_enemies.md, "The hall"): everybody in its list comes in, the keys, dying and trying again.
+## The hall where you choose who you fight (docs/comic_enemies.md): everybody in its list comes in, the keys, dying and trying again.
 
 const HALL := 34
 

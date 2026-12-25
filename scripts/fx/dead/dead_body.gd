@@ -13,6 +13,7 @@ const LUMPS: Array[Mesh] = [preload("res://assets/models/gore/lump_1.res"), prel
 const GUT_LINKS := 7
 const GORE_WIDE := 0.10      ## half as wide as a stump and a wound are made, metres
 const LIES := 0.6            ## slower than this (m/s) it lies still
+const DOWN := 3.0            ## it touched the floor and goes slower than this (m/s): it's down, not flying or bouncing any more
 const PUNCH_LIFTS := 0.28    ## how much of a punch goes up: it flies over the floor instead of skidding along it
 const SPLATS_AGAIN := 0.5    ## seconds: one crash against a wall is one splat, however many of its pieces hit it
 
@@ -26,6 +27,7 @@ var flesh: Material          ## what it's made of: torn ends, guts and lumps too
 var born := 0.0              ## Fx.now() when it died
 var hits := 0.0              ## your hits on it so far (a weak one is a part of one)
 var is_open := false
+var is_down := false         ## it has come down and stays there, more or less
 var ground := 5.0            ## how far from where it lands a blast or a slam reaches (whoever lands one says it)
 var sound: SoundDef          ## what its death sounds like, and how hard it shakes your view (FighterFeel)
 var shake := 0.0
@@ -172,6 +174,8 @@ func is_moved_by(after: AfterDeath) -> void:
 
 ## Every step of it: its pieces to where its rig has them now.
 func follows(delta: float) -> void:
+	if delta <= 0.0:   # (time stands still: a hit freeze set to 0)
+		return
 	for p in first.group():
 		if is_instance_valid(p.made_of):
 			var to := p.made_of.global_transform.orthonormalized()
@@ -187,6 +191,7 @@ func is_let_go() -> void:
 	for p in pieces:
 		if p.freeze:
 			p.freeze = false
+			p.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC   # (as every piece: else it can't sink)
 			p.linear_velocity = p.go
 			p.was = p.go
 			p.last = Vector3.INF
@@ -564,6 +569,9 @@ func sink() -> void:
 		return
 	if _after != null:
 		_after.stops()
+	if _in_air > 0.0:   # (one too many while all of them still fly: it can't sink up there)
+		burst(first.middle(), first.linear_velocity)
+		return
 	var under := _floor_under(first.middle())
 	if under.is_empty():   # (nothing to sink into: it's falling)
 		_ends("fell")
@@ -758,6 +766,7 @@ func _watch_the_fall(delta: float) -> void:
 			touches = touches or p.sleeping or p.get_contact_count() > 0
 			fastest = maxf(fastest, p.linear_velocity.length())
 	_in_air = 0.0 if touches else _in_air + delta
+	is_down = (touches or is_down) and fastest < DOWN
 	if _in_air >= look.longest_fall or first.global_position.distance_to(_hit_from) >= look.farthest:
 		burst(first.middle(), first.linear_velocity)
 		return

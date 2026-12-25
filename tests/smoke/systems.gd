@@ -563,8 +563,13 @@ func _sound_lab_checks() -> void:
 		and late_deaths.has(true) and late_deaths.has(false) and late_deaths.find(true) > late_deaths.rfind(false) and by_text.is_empty() and told_so,
 		[firsts, enemy_health.size(), late_deaths.find(true), late_deaths.rfind(false), by_text.size(), told_so])
 	var tab_word: Array = lab.panel.search.matches("health").map(func(f) -> String: return "%s/%s" % [f.section, f.info["name"]])
+	var in_tab: Array = lab.panel.tab_entries.get("Health & style", []).filter(func(s: String) -> bool: return lab.has_section(s))
+	var rows := 0   # (every enemy has a health: how many it finds in all grows with them. Of that tab it's only a few)
+	for s: String in in_tab:
+		rows += lab.find_section(s).settings.size()
+	var of_tab: int = tab_word.filter(func(k: String) -> bool: return in_tab.has(k.get_slice("/", 0))).size()
 	_check("lab search: a word that is only a tab's name doesn't list the whole tab ('health' isn't everything in Health & style)",
-		tab_word.has("Player/max_health") and tab_word.size() < 125 and lab.panel.search.matches("world").size() < 60, [tab_word.size(), lab.panel.search.matches("world").size()])
+		tab_word.has("Player/max_health") and rows > 40 and of_tab < rows * 0.4 and lab.panel.search.matches("world").size() < 60, [tab_word.size(), of_tab, rows, lab.panel.search.matches("world").size()])
 	var none: bool = lab.panel.search.matches("zzzq").is_empty() and lab.panel.search.matches("hook range").size() >= 1
 	lab.panel.search_for("")
 	_check("lab search: finds across tabs, marks changes, empty = tabs back", shown and marked and none and lab.panel.tabs.visible and not finds.visible,

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyLineup" format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/enemies/pack_entry.gd" id="x1"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/headless_chicken.tscn" id="x2"]
+[ext_resource type="Script" path="res://scripts/enemies/arena/enemy_lineup.gd" id="x3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("x1")
+fighter = ExtResource("x2")
+count = 16
+
+[resource]
+script = ExtResource("x3")
+title = "HEADLESS CHICKEN"
+about = "Skinny men with big heads. One cut and the head is off. Tell that to the rest of him."
+who = Array[ExtResource("x1")]([SubResource("r1")])
