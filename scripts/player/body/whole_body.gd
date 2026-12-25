@@ -676,7 +676,7 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 
 
 ## Where a hand goes, before his arm goes after it (KeresFigure: no hand turns over in one picture).
-func _settled(_i: int, at: Transform3D, _what: StringName, _delta: float) -> Transform3D:
+func _settled(_i: int, at: Transform3D, _what: StringName, _seconds: float) -> Transform3D:
 	return at
 
 var _short_by := Vector3.ZERO

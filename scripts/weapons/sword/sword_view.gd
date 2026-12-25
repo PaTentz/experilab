@@ -258,9 +258,9 @@ func _want_slash(want: Want) -> void:
 			k = 1.0 + _path.follow_through() * sin(clampf((swing.time - till) / maxf(swing.length - till, 0.001), 0.0, 1.0) * PI * 0.5)
 		_end = _path.pose(swing, k)
 		if _path.lines():
-			var hand := _in_view(_end.hand, smoothstep(lerpf(from, till, 0.5), till + 0.04, swing.time))
-			_moved = hand - _end.hand
-			_end.hand = hand
+			var kept := _in_view(_end.hand, smoothstep(lerpf(from, till, 0.5), till + 0.04, swing.time))
+			_moved = kept - _end.hand
+			_end.hand = kept
 			want.moved = _moved
 		want.hold(_end)
 		want.cutting = swing.time <= till + 0.03
