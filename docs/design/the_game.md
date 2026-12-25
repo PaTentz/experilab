@@ -135,3 +135,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Claude's proposal (nothing agreed): why she's alone.** Their text says "these specialized androids", and also "You're alone". Both are true if there were more of her and she's the last: when there was nothing left to kill, they fed on each other, and she ate the rest. You see it in the places: dead ones built like her, sucked empty.
 - **Worst:** in ULTRAKILL the machines also fight over the last blood (memory). So never a living second one as a rival: that's V2.
 **Asked by Claude:** were there others like her?
+
+**User (were there others like her?):** "i had in mind that maaaaaybe later on we find there are some other "versions" of keres alive. you are for example Keres9 (vague thoughts all that)"
+**Theirs, vague, not decided: later on you find other versions of Keres, alive. You are, for example, Keres9.** It takes the place of Claude's "she ate the rest".
+**Claude's proposal on top (nothing agreed): the older ones never lose what they eat.** You do: you stop killing and it's gone (the plan above). They keep all of it, so each has grown into what she ate, and hardly looks like you any more. Keres9 is the first that burns it off again. So a rule you have felt from the first fight suddenly has a reason, and they are no copies of you.
+- **Worst: Alien Resurrection** (memory): Ripley is number 8 there and finds 1 to 7, gone wrong. There they're a sad room she walks through; here they're alive, and big from eating.
+- **Keep away from:** one that looks and fights like you. That's V2 in ULTRAKILL.
+**Asked by Claude:** when you find one, do you fight her? Claude's pick: yes, as bosses.
