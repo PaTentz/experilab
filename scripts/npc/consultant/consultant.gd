@@ -26,6 +26,7 @@ const ID := "consultant"
 const SIZE := 1.2          ## he's a bit bigger than you (it's the shoulders)
 const OW_LINE_TIME := 3.2   ## how long the pulled-muscle line stays up
 const CAUGHT_TIME := 20.0   ## you caught him at something: how long he still brings it up when you talk, in seconds
+const WORDS_LYING := 0.42  ## his words are this far over the middle of his head when he lies down (standing: his scene says)
 
 ## Every word he says (dialogue/consultant.dialogue). Set in his scene, so it's read along with the
 ## level (in the background while the menu is up), not in the middle of a frame.
@@ -131,6 +132,7 @@ var _act_y := 0.0
 @onready var _zzz: Label3D = %Zzz
 @onready var _bark: SpeechBubble = %Bark
 @onready var _words_at := _bark.position.y   ## how high his words are, as set in his scene
+@onready var _title_at := _tag.position.y    ## ...and his title
 @onready var _hitbox: CollisionShape3D = %Hitbox
 
 
@@ -527,6 +529,18 @@ func _breathe(t: float) -> void:
 	var puff := 1.0 + sin(t * 1.6) * 0.015
 	_body.scale = Vector3(SIZE, SIZE * puff, SIZE)
 	_bark.position.y = _words_at / puff
+
+
+## He lies down (ConsultantBody, for his push-ups; 0 = he stands, 1 = he lies): his words and his title stay up, over his head, not where the top of it points, into the desk.
+## (Over the spot where he stands: his head goes to and fro, and you'd be in and out of Text Range with it.)
+func words_over_head(lying: float) -> void:
+	if lying <= 0.0:   # (up again: as his scene has them)
+		_bark.position = Vector3(0.0, _bark.position.y, 0.0)
+		_tag.position = Vector3(0.0, _title_at, 0.0)
+		return
+	var up := Vector3.UP * SIZE
+	_bark.global_position = Vector3(global_position.x, _head.global_position.y, global_position.z) + up * lerpf(_words_at - _head.position.y, WORDS_LYING, lying)
+	_tag.global_position = _bark.global_position + up * (_title_at - _words_at)
 
 
 func _animate(delta: float) -> void:

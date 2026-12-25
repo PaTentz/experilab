@@ -26,6 +26,7 @@ func _talking_checks() -> void:
 	await _run_checks(talk, player, c)
 	await _place_checks(talk, player, c)
 	await _breath_checks(talk, player, c)
+	await _act_checks(player, c)
 	await _elsewhere_checks(talk, player, park, c)
 	await _hurry_checks(talk, player, c)
 	await _behind_checks(talk, player, c)
@@ -422,6 +423,43 @@ func _breath_checks(talk, player, c) -> void:
 	_check("talking: the Consultant's head goes up and down as he breathes, his words and the E on him don't", moves["head"] > 0.03 and moves["words"] < 0.001 and moves["E"] < 0.001, moves)
 	_check("talking: he breathes and you stand still, looking anywhere: his line and the E stay where they are", hops.is_empty() and all.all(func(k: String) -> bool: return seen.has(k)),
 		{"hops": hops.size(), "where": hops, "seen": seen.keys()})
+
+
+## Whatever he's up to while nobody talks to him, on the floor behind his desk too: his words come from over his head and not out of the desk, and his title is
+## over them, off the E. From as far as you can read them you read them all along: they don't grow and shrink as he goes up and down. Once he's up again they're
+## back where his scene has them.
+func _act_checks(player, c) -> void:
+	var catches: float = c.catch_range
+	c.catch_range = 0.0   # (you can stand and watch)
+	_put(player, c.global_position - c.global_basis.z * (c.text_range - 0.1) + Vector3(0, 0.1, 0))
+	c._bark.hide_line()
+	await _frames(3)
+	var title_at: Vector3 = c._tag.position
+	var desk: float = c.get_node("DeskSolid").global_position.y + c.get_node("DeskSolid").shape.size.y * 0.5
+	var off := {}
+	var lowest := 9.0
+	var reads := []
+	var back := []
+	for act: String in ["mirror", "pushups", "phone", "boxing", "nap"]:
+		c.start_act(act)
+		c.idle.length = 60.0
+		for i in 460:   # (three push-ups, and then he just lies there)
+			await physics_frame
+			var head: Vector3 = c._head.global_position
+			var words: Vector3 = c._bark.global_position - head
+			var title: Vector3 = c._tag.global_position - c._bark.global_position
+			reads.append(snappedf(PassingLines._reads(c._bark), 0.01))
+			if act == "pushups":
+				lowest = minf(lowest, head.y - c.global_position.y)
+			if Vector2(words.x, words.z).length() > 0.5 or words.y < 0.3 or words.y > 0.8 or c._bark.global_position.y - c.global_position.y < desk - 0.05 or Vector2(title.x, title.z).length() > 0.1 or title.y < 0.2:
+				off[act] = [i, words.snappedf(0.01), title.snappedf(0.01)]
+		c._stop_act()
+		await _frames(60)
+		c._bark.hide_line()
+		back.append(c._bark.position.distance_to(Vector3(0, c._words_at, 0)) < 0.04 and c._tag.position.distance_to(title_at) < 0.001)
+	c.catch_range = catches
+	_check("talking: whatever the Consultant is up to, lying behind his desk too, his words and his title are over his head, out of the desk, and stay as big; and up again they're where they were",
+		off.is_empty() and reads.min() == 1.0 and lowest < desk and back.all(func(b: bool) -> bool: return b), {"off": off, "his head at the lowest": snappedf(lowest, 0.01), "the desk": desk, "read": [reads.min(), reads.max()], "back": back})
 
 
 ## You run off in the middle of it to something else: E is for that. And it's over when you're put somewhere else, or the one you talk to is gone.
