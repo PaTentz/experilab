@@ -174,6 +174,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.8, 2.5) var cut_distance := 1.4   ## with Swing Style lines: how far in front of you (metres) the slide sweep, dash cut and hook strike cross the crosshair (the slashes follow their lines) (more = a flatter, wider-looking arc; less = closer, more round your head)
 @export_range(0.0, 2.0) var hand_move := 0.15    ## with Swing Style lines: how many metres your fist travels along the cut while the blade turns (0 = it only turns round your hand)
 @export_range(0.0, 1.0) var follow_through := 0.12   ## with Swing Style lines: how much further the blade carries on after the cut, as a share of its sweep, before it stops (0 = it stops dead)
+@export_range(0.0, 1.0, 0.05) var hand_stays_in_view := 0.75   ## with Swing Style lines: how far out your hand ends up once a slash has cut, from the middle of the picture (0) to its edge (1): less = you see more of your hand and the sword after a slash. 1 = it goes wherever the slash takes it, out of the picture too. The slash itself is the same
 
 @export_group("Motion")
 @export var swing_camera := 1.0         ## how much the view rolls and turns with each slash (0 = only the blade moves)
@@ -249,6 +250,7 @@ const QUICK_START := 0.012   ## seconds before a Quick Cut's blade starts cuttin
 @export_range(0.0, 6.0) var step_bob := 1.0     ## how much each step shows on the blade (a figure-eight with a dip per footfall)
 @export_range(0.0, 6.0) var breathing := 1.0    ## how much the blade drifts when you stand still (0 = frozen)
 @export_range(0.0, 3.0) var jolts := 1.0        ## how hard jumps, landings, dashes, hits and the hook jolt the blade
+@export_range(0.0, 10.0) var hit_jolts := 5.0    ## how hard getting hit knocks the sword in your hand, next to those other jolts (0 = it doesn't move)
 
 
 ## Its model, in your hands and in a friend's: a scene with a SwordModel on top.
@@ -283,7 +285,7 @@ func lab_needs() -> Dictionary:
 		hit_end = old_styles,
 		cut1_angle = old_styles, cut2_angle = old_styles, finisher_angle = old_styles,
 		cut1_line = lines, cut2_line = lines, finisher_line = lines,
-		cut_time = lines, speed_curve = lines, hand_move = lines, follow_through = lines,
+		cut_time = lines, speed_curve = lines, hand_move = lines, follow_through = lines, hand_stays_in_view = lines,
 		cut_path = old_styles,
 		whip = {swing_style = old, hold = [Hold.TRAILING]},
 		hand_sweep = {swing_style = old, cut_path = [CutPath.THROUGH]},
@@ -336,7 +338,7 @@ func lab_needs() -> Dictionary:
 		out[p] = {grapple_strike = [true]}
 	for p: String in ["trail_time", "speed_trail"]:
 		out[p] = {trail = [true]}
-	for p: String in ["look_lag", "move_lean", "sway_spring", "sway_bounce", "sway_in_cut", "step_bob", "breathing", "jolts"]:
+	for p: String in ["look_lag", "move_lean", "sway_spring", "sway_bounce", "sway_in_cut", "step_bob", "breathing", "jolts", "hit_jolts"]:
 		out[p] = {sway = [true]}
 	return out
 

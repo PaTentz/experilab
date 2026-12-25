@@ -21,6 +21,8 @@ var weight := 1.0        ## 1 = medium; more = slower, wider, settles later
 var steps := 1.0         ## how much each step shows
 var breathing := 1.0     ## how much it drifts when you stand still
 var jolts := 1.0         ## how hard jumps, landings, dashes, hits and the grapple jolt it
+var hit_jolts := 1.0     ## ...and hits next to the others
+var hit_lifts := 0.0     ## how much one from in front or behind throws it up and over, too (0 = that only pushes it back at you, which you hardly see)
 
 var offset := Vector3.ZERO   ## where it is pushed to now (camera space, metres)
 var turn := Vector3.ZERO     ## how it is turned now (pitch, yaw, roll, radians)
@@ -175,4 +177,5 @@ func _on_hurt(_amount: float) -> void:
 	if player.last_hit_soft:   # (a condition ticking: no jolt)
 		return
 	var from: Vector3 = player.camera.global_basis.inverse() * player.last_hurt_from
-	_jolt(Vector3(-from.x * 0.9, 0.25, absf(from.z) * 0.3 + 0.3), Vector3(1.4, from.x * 1.5, from.x * 3.5))
+	var up := absf(from.z) * hit_lifts
+	_jolt(Vector3(-from.x * 0.9, 0.25 + up, absf(from.z) * 0.3 + 0.3) * hit_jolts, Vector3(1.4 + up * 2.0, from.x * 1.5, from.x * 3.5 - up * 4.0) * hit_jolts)

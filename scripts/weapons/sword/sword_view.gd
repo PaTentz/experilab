@@ -246,10 +246,32 @@ func _want_slash(want: Want) -> void:
 		if swing.time > till:
 			k = 1.0 + _path.follow_through() * sin(clampf((swing.time - till) / maxf(swing.length - till, 0.001), 0.0, 1.0) * PI * 0.5)
 		_end = _path.pose(swing, k)
+		if _path.lines():
+			_end.hand = _in_view(_end.hand, smoothstep(lerpf(from, till, 0.5), till + 0.04, swing.time))
 		want.hold(_end)
 		want.cutting = swing.time <= till + 0.03
 		if swing.time <= till + 0.04:
 			want.view = kick
+
+
+## Where the hand is, kept inside the picture by Hand Stays In View (`k` 0..1: how much of that so far).
+func _in_view(at: Vector3, k: float) -> Vector3:
+	var st := _sword.st
+	if st.hand_stays_in_view >= 1.0 or k <= 0.0:
+		return at
+	var cam := _sword.player.camera
+	var moved := Vector3(st.view_right, -st.view_down, -st.view_forward)
+	var p := at + moved
+	p.z = minf(p.z, -HAND_AHEAD)
+	var tall := tan(deg_to_rad(cam.fov) * 0.5) * -p.z * st.hand_stays_in_view
+	var screen := cam.get_viewport().get_visible_rect().size
+	var wide := tall * screen.x / maxf(screen.y, 1.0)
+	p.x = clampf(p.x, -wide * ACROSS.x, wide)
+	var over := smoothstep(0.0, 1.0, -p.x / (wide * ACROSS.x))   # (reaching over to your left)
+	return at.lerp(Vector3(p.x, clampf(p.y, -tall, tall * lerpf(1.0, ACROSS.y, over)), p.z) - moved, k)
+
+const HAND_AHEAD := 0.42   ## metres in front of your eyes at least
+const ACROSS := Vector2(0.62, 0.0)   ## on your left it ends that much nearer the middle, and that high at most: the arm that comes after it goes down out of the picture, not up it over your health
 
 
 func _want_action(want: Want, delta: float) -> void:
@@ -352,6 +374,8 @@ func _sway(want: Want, on_line: bool, delta: float) -> void:
 	_motion.steps = st.step_bob
 	_motion.breathing = st.breathing
 	_motion.jolts = st.jolts
+	_motion.hit_jolts = st.hit_jolts
+	_motion.hit_lifts = 0.45
 	_motion.tick(delta)
 	if not st.sway:
 		return
