@@ -155,18 +155,18 @@ void fragment() {
 			float ka = kind_heard(sa.xyz, sa.a, ax, town > 0.5, in_a), kb = kind_heard(sb.xyz, sb.a, ax, town > 0.5, in_b);
 			// the line is its who is in front; side by side, the thing's and not the floor's under it
 			int wa = whose(ka, sa.a, a), wb = whose(kb, sb.a, b), it = own_line;
-			float most = d * (own_line < 3 ? closer : 1.0), fa = a * (wa < 3 ? closer : 1.0), fb = b * (wb < 3 ? closer : 1.0);
-			if (fa > most) { most = fa; it = wa; }
-			if (fb > most) { it = wb; }
+			float front = d, most = d * (own_line < 3 ? closer : 1.0), fa = a * (wa < 3 ? closer : 1.0), fb = b * (wb < 3 ? closer : 1.0);
+			if (fa > most) { most = fa; it = wa; front = a; }
+			if (fb > most) { it = wb; front = b; }
 			float thick = lines[it];
 			if (thick < 1.0 ? out_ != thick : out_ < 1.0 || out_ > thick) { continue; }
 			float black = min(w * thick / min(w, 1.2), 1.0);   // (thinner than a pixel: as wide as one, and paler)
 			if (!blade && ((ka == KIND_GRASS && a > d) || (kb == KIND_GRASS && b > d))) { continue; }   // (a blade in front of it: no line round that)
 			float step_ = (a + b - 2.0 * d) / max(d, 1e-4);
-			if (out_there && step_ < -0.06 && (it == 3 || it == own_line || max(a, b) <= d)) { continue; }
+			if (out_there && (step_ < -0.06 ? it == 3 || it == own_line || front <= d : step_ > 0.06 && it < 3 && it == own_line && front <= d)) { continue; }   // (nor what stands before it or behind it)
 			edge = max(edge, smoothstep(0.06, 0.12, abs(step_)) * black);
 			if (!mine && ((ka > 4.5 && ka < 6.5 && a > d * 1.01) || (kb > 4.5 && kb < 6.5 && b > d * 1.01))) { round_it = max(round_it, black); }
-			if (thick > 1.0 && (blade || mine) && it < 3 && it != own_line && max(a, b) > d * 1.01) { round_it = max(round_it, min((thick - 1.0) * 3.0, 1.0)); }   // (what's thicker than drawn goes over the park's grass and leaves too)
+			if (thick > 1.0 && (blade || mine) && it < 3 && it != own_line && front > d * 1.01) { round_it = max(round_it, min((thick - 1.0) * 3.0, 1.0)); }   // (what's thicker than drawn goes over the park's grass and leaves too)
 			if (!mine && max(ka, kb) > 4.5) { continue; }
 			if (out_there && it < 3 && it == own_line) { continue; }   // (the folds in it stay as thin as they are; a house's corners don't)
 			float line = smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d);

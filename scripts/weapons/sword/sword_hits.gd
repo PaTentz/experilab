@@ -350,13 +350,14 @@ func _mark(at: Vector3, axis: Vector3, big: bool) -> void:
 	var near := clampf((dist - 0.4) / 1.6, 0.25, 1.0)
 	var half := axis.normalized() * (0.95 if big else 0.75) * near
 	var hot := Color(st.hot_color, Fx.slash_opacity)
+	var yours := ComicWorld.Whose.YOURS   # (as your slash)
 	if st.clear_freezes and _sword.swing.dash == null:   # a thin burning line across the body (frozen, you have to see what you cut)
-		Fx.tracer(c - half, c + half, hot, 1.3 * near, 0.12)
+		Fx.tracer(c - half, c + half, hot, 1.3 * near, 0.12, yours)
 		return
 	if _sword.swing.goes_through():   # a thin burning line in the body (you fly right past it)
 		c = at + (eye - at).normalized() * 0.06
-		Fx.tracer(c - half * 0.8, c + half * 0.8, hot, 0.5 * near, 0.3)
-		Fx.tracer(c - half * 0.78, c + half * 0.78, Color(1.0, 0.95, 0.85, Fx.slash_opacity), 0.55 * near, 0.06)
+		Fx.tracer(c - half * 0.8, c + half * 0.8, hot, 0.5 * near, 0.3, yours)
+		Fx.tracer(c - half * 0.78, c + half * 0.78, Color(1.0, 0.95, 0.85, Fx.slash_opacity), 0.55 * near, 0.06, yours)
 		return
-	Fx.tracer(c - half, c + half, Color(_sword.glow_color(), Fx.slash_opacity), (5.0 if big else 4.0) * near, 0.32)
-	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0, Fx.slash_opacity), 1.5 * near, 0.24)
+	Fx.tracer(c - half, c + half, Color(_sword.glow_color(), Fx.slash_opacity), (5.0 if big else 4.0) * near, 0.32, yours)
+	Fx.tracer(c - half * 0.85, c + half * 0.85, Color(1.0, 1.0, 1.0, Fx.slash_opacity), 1.5 * near, 0.24, yours)

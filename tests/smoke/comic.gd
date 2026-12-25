@@ -213,7 +213,8 @@ func _place_checks() -> void:
 	_check("comic: a mouth in VERTIGO's street and the baths' lanterns are the place's, not somebody", street_says.size() >= 5 and street_says.all(func(v: Variant) -> bool: return v == 0.0), street_says)
 	_check("comic: every place is dressed by itself as it comes, the Blade's hall and VERTIGO too", undressed.is_empty(), [undressed.size(), undressed.slice(0, 6)])
 	await _switch_mode(12, 12)
-	_check("comic: out of VERTIGO, its colours stay there", _of_it(_last_pass(), &"town") == 0.0 and not _comic().world.city)
+	var sun = current_scene.find_child("Sun", true, false)
+	_check("comic: out of VERTIGO, its colours and its hard shadows stay there", _of_it(_last_pass(), &"town") == 0.0 and not _comic().world.city and sun != null and sun.shadow_blur > ComicWorld.SMOOTH, [_of_it(_last_pass(), &"town"), sun.shadow_blur if sun != null else null])
 	_dark_checks()
 
 
@@ -409,6 +410,9 @@ func _line_checks() -> void:
 	_lab("comic_line_flying", null)
 	_lab("comic_look", true)
 	await _frames(4)
+	_p().sword.hits._mark(up, Vector3.RIGHT, false)
+	await _frames(2)
+	told["the bright line your sword leaves across him"] = [_told(Fx.stage).slice(-1), ComicWorld.Whose.YOURS]
 	var piece := MeshInstance3D.new()   # (a piece that came off him lies about in the world, under nobody)
 	piece.mesh = BoxMesh.new()
 	piece.material_override = StandardMaterial3D.new()

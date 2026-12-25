@@ -120,6 +120,14 @@ func soft(o: Object, what: StringName, to: Variant) -> void:
 		_forget_the_gone()
 
 
+# This property is what it was before the comic changed it.
+func _give_back(o: Object, what: StringName) -> void:
+	for i in range(_soft.size() - 1, -1, -1):
+		if _soft[i][1] == what and (_soft[i][0] as WeakRef).get_ref() == o:
+			o.set(what, _soft[i][2])
+			_soft.remove_at(i)
+
+
 # A long fight in one place: sparks, drops and pieces come and go by the thousand.
 func _forget_the_gone() -> void:
 	var there := func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null
@@ -148,6 +156,8 @@ func fit(n: Node, again := false) -> void:
 	elif n is Light3D:
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
+		elif n is DirectionalLight3D:
+			_give_back(n, &"shadow_blur")   # (it came before the place was known: out of the city)
 	elif n is GeometryInstance3D:
 		if not pieces.fit(n as GeometryInstance3D) and not effects.fit(n as GeometryInstance3D):
 			_fit_plain(n as GeometryInstance3D)

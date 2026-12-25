@@ -387,11 +387,11 @@ func word(at: Vector3, text: String, color: Color) -> void:
 # ---------------------------------------------------------------- shots
 
 ## A straight line that thins out over `life` seconds (`width` 1 = 3.5 cm).
-func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07) -> void:
+func tracer(from: Vector3, to: Vector3, color := Color(1.0, 0.92, 0.45), width := 1.0, life := 0.07, whose := ComicWorld.Whose.FLIES) -> void:
 	if mirror > 0:
 		Net.mirror_fx("tracer", [from, to, color, width, life])
 	if tracers_enabled:
-		shots.tracer(from, to, color, width, life)
+		shots.tracer(from, to, color, width, life, null, null, whose)
 
 
 ## A gun's shot on its way, along the points of `way`, as its StreakDef says: a flying bullet and its trail, or a beam (it hangs on `barrel`, if there is one).
