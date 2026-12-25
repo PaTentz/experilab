@@ -1,6 +1,8 @@
-// Written by tools/comic/writer from res://assets/shaders/city/tongue.gdshader: don't change it here. (made from: f5fad02e35b80721e90bb1ad714ee7ec)
+// Written by tools/comic/writer from res://assets/shaders/city/tongue.gdshader: don't change it here. (made from: f411e24eb4256dad97747e5056aa51c5)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
+const float st_kind = KIND_PLACE;
 varying vec3 st_at;
 varying vec3 st_way;
 varying vec3 st_look;
@@ -255,7 +257,8 @@ void fragment() {
 		ALBEDO = st_out * (1.0 - st_on) * st_left * st_left;
 		EMISSION = st_out * max(st_on, 0.36 * smoothstep(0.10, 0.16, st_g) * st_left * st_left);   // (light that falls on it from something the game paints there: the lava)
 		ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;
-		NORMAL = st_n;
+		st_true = normalize(st_n);
+		NORMAL = kind_said(st_kind, st_true);
 		METALLIC = 0.0;
 		SPECULAR = 0.0;
 	}
@@ -263,5 +266,5 @@ void fragment() {
 
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.70, 1.30, st_hatch);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.70, 1.30, st_hatch);
 }

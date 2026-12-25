@@ -47,10 +47,12 @@ const TAIL := """
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * white_ * 0.72 + (c * own_light + more * (1.0 - ink)) * (1.0 - burn);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(WHOSE, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, HUE);   // (a torch would turn its paint into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }
 """
 const PAINT := {
@@ -148,11 +150,14 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = (c * 0.02 + col * bright * (1.0 - shut)) * (1.0 - ink);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
-void light() { DIFFUSE_LIGHT += mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI; }
+void light() { DIFFUSE_LIGHT += mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35) * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI; }
 """
 ## Eggs: orange, a black thing curled up in each, a black line where they lie on each other.
 const EGGS := """
+instance uniform float st_kind : instance_index(15) = 2.0;   // (one he throws flies: ComicWorld)
 instance uniform float burn : instance_index(10) = 0.0;
 instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
@@ -168,10 +173,12 @@ void fragment() {
 	SPECULAR = 0.0;
 	c = mix(c, over.rgb, over.a);
 	EMISSION = c * 0.55 * max(glow, over.a) * (1.0 - ink) * (1.0 - slime * (1.0 - over.a));
+	NORMAL = kind_said(st_kind, normalize(NORMAL));
 }
 """
 ## Glass: clear, with white shapes that shine on it, a black line round it and black cracks. Drawn over the picture (it's see-through): its ink is said outright.
 const GLASS := """
+uniform float line = 1.0;   // how thick the black line round it is
 instance uniform float burn : instance_index(10) = 0.0;
 instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
@@ -181,7 +188,7 @@ void fragment() {
 	float crack = (1.0 - st_past(abs(noise3(at * 1.5 + 11.0) - 0.5), 0.012)) * step(0.45, noise3(at * 0.9 + 3.0));
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
 	float shine_ = st_past(noise3(vec3(r.x * 2.2, r.y * 4.0, r.z * 2.2) + 7.0) + (1.0 - face) * 0.12, 0.70);
-	float ink = max(1.0 - st_past(face, 0.17), crack), pale = max(st_past(cloud, 0.60), 1.0 - st_past(face, 0.42));
+	float ink = max(FRONT_FACING ? (1.0 - st_past(face, 0.17 * sqrt(line))) * min(line * 4.0, 1.0) : 1.0 - st_past(face, 0.17), crack), pale = max(st_past(cloud, 0.60), 1.0 - st_past(face, 0.42));
 	float up_ = floor(clamp(lit * lit * (0.35 + 1.1 * exp(-pow(abs(at.y - 1.15) * 0.75, 2.0))), 0.0, 1.0) * 4.0 + 0.5) * 0.25;   // (the note growing in it, in steps)
 	vec3 c = mix(vec3(0.055, 0.13, 0.15), vec3(0.23, 0.36, 0.36), pale);
 	c = mix(c, note.rgb * mix(0.55, 1.0, pale), up_);
@@ -210,6 +217,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * (0.03 + lit * lit * 0.6 + over.a * 0.7) * lit_;
+	NORMAL = kind_said(KIND_ENEMY, normalize(NORMAL));
 }
 """
 ## These need no sheet: by the name of the game's shader.

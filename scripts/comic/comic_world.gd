@@ -16,8 +16,12 @@ const EARLY: Array[String] = ["sky", "flying_cut", "soft_glow", "blood_mark", "b
 const STROKES := {"grass": "park_grass", "hedge": "park_leaf", "leaves_1": "park_leaf", "leaves_2": "park_leaf", "leaves_3": "park_leaf", "leaves_4": "park_leaf", "bark": "city_wood", "wood": "city_wood", "white_wood": "city_wood",
 	"path": "city_stone", "stone": "city_stone", "iron": "city_iron", "bronze": "city_iron", "roof_red": "city_wood", "tower_wood": "city_wood", "basket": "city_wood"}
 const MANY := 3000
+const TOLD := "instance uniform float st_kind"   ## in a shader that wants to know whose the thing is
+const INKS := "\nuniform float line = 1.0;"     ## ...and in one that draws its own black line (it's see-through: the last pass draws none round it)
+const WHOSE := &"whose"     ## (metadata of a node: it says itself whose it is, a number of Whose. You from behind, the park's old people)
 const AHEAD_LOOKS := 20     ## how many shaders it looks for in a frame while you play
 const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
+enum Whose { PLACE, YOURS, ENEMY, FLIES }   ## for the black line round it (assets/shaders/comic/kind.gdshaderinc)
 const SMOOTH := 0.0   ## how soft the sun's shadows are in VERTIGO: their soft edge is grain, pixel by pixel, and drawn flat that's a cloud of dots
 
 var pieces: ComicPieces
@@ -25,13 +29,14 @@ var effects: ComicEffects
 var city := false      ## it's VERTIGO
 var _own := {}         # Shader -> [the game's text, the comic's] (kept: read again from its file it would be the game's)
 var _worn := {}        # the shaders that wear the comic's text now
-var _flat := {}        # a plain material's id -> [a weakref to it, what stands in for it here, ... for what's in your hands]
+var _flat := {}        # a plain material's id -> [a weakref to it, what stands in for it here, ... for each Whose, ... for what's in your hands]
 var _stood := []       # [a weakref to the node, which surface (-1: all of it), what stands in]
 var _soft := []        # [a weakref to it, the property, what it was, what it is now]
 var _living := []      # plain materials made while you play: they may change their colour. [a weakref, what stands in, colour, glow]
 var _feels: Array[WeakRef] = []
 var _seen := {}        # the ids of the nodes that are done
 var _sheets := {}
+var _asks := {}        # Shader -> does it want to know whose the thing is (1), does it draw its own line (2)
 var _to_come := PackedStringArray()   # the game's shaders that have a comic text and don't wear it yet: some of them are read much later
 var _next := 0          # where in it to look on
 var behind := false     ## black, before the next place: some shaders it brings still wait for their text (Transition waits too)
@@ -134,8 +139,10 @@ func fit(n: Node, again := false) -> void:
 	elif n is Light3D:
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
-	elif n is GeometryInstance3D and not pieces.fit(n as GeometryInstance3D) and not effects.fit(n as GeometryInstance3D):
-		_fit_plain(n as GeometryInstance3D)
+	elif n is GeometryInstance3D:
+		if not pieces.fit(n as GeometryInstance3D) and not effects.fit(n as GeometryInstance3D):
+			_fit_plain(n as GeometryInstance3D)
+		_tell_whose(n as GeometryInstance3D)
 
 
 func _fit_plain(g: GeometryInstance3D) -> void:
@@ -153,6 +160,49 @@ func _fit_plain(g: GeometryInstance3D) -> void:
 		var many := (g as MultiMeshInstance3D).multimesh.mesh
 		if many != null and many.get_surface_count() == 1 and many.surface_get_material(0) is StandardMaterial3D:
 			_stand_in(g, -1, many.surface_get_material(0) as StandardMaterial3D)
+	elif _is_dust(g) and g.material_override == null:   # (sparks, drops: only what shines by itself)
+		var each := made_of(g)
+		if each.size() == 1 and each[0] is StandardMaterial3D and (each[0] as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			_stand_in(g, -1, each[0] as StandardMaterial3D)
+
+
+# Its shader wants to know whose it is, or draws its own black line.
+func _tell_whose(g: GeometryInstance3D) -> void:
+	for m in made_of(g):
+		var s := (m as ShaderMaterial).shader if m is ShaderMaterial else null
+		if s == null:
+			continue
+		if not _asks.has(s):
+			var text := s.code if s.resource_path.begins_with(OURS) else _text_for(s)
+			_asks[s] = (1 if TOLD in text else 0) + (2 if INKS in text else 0)
+		if _asks[s] == 0:
+			continue
+		var whose := whose_is(g)
+		if _asks[s] & 1 and whose != Whose.PLACE:   # (else what its shader says)
+			g.set_instance_shader_parameter(&"st_kind", float(whose))
+		if _asks[s] & 2:
+			effects.inks(m as ShaderMaterial, whose)
+
+
+## Whose is this? What it hangs on says so.
+static func whose_is(n: Node) -> Whose:
+	if _is_dust(n):
+		return Whose.FLIES
+	while n != null:
+		if n.has_meta(WHOSE):
+			return n.get_meta(WHOSE)
+		if n is Projectile or n is EnemyThing or n is ShotField or n is BigMouthDrops:
+			return Whose.FLIES
+		if n is Fighter or n is DeadBody or n is DeadPiece or n is BurntBody or n is ThrownBody or n is DeepmouthRemains:
+			return Whose.ENEMY
+		if n is Player:
+			return Whose.YOURS
+		n = n.get_parent()
+	return Whose.PLACE
+
+
+static func _is_dust(n: Node) -> bool:
+	return n is GPUParticles3D or n is CPUParticles3D
 
 
 static func made_of(g: GeometryInstance3D) -> Array[Material]:
@@ -240,7 +290,7 @@ static func _freshen() -> void:
 # ---------------------------------------------------------------- plain materials
 
 func _stand_in(g: GeometryInstance3D, surface: int, m: StandardMaterial3D) -> void:
-	var to := _in_flat_paint(m, g.is_in_group(WeaponModel.IN_FRONT))
+	var to := _in_flat_paint(m, whose_is(g), g.is_in_group(WeaponModel.IN_FRONT))
 	if to != null:
 		stands_for(g, to, surface)
 
@@ -266,24 +316,28 @@ static func _give(g: GeometryInstance3D, surface: int, m: Material) -> void:
 
 
 # What stands in for a plain material here (null: it's light, or see-through: it stays as it is).
-func _in_flat_paint(m: StandardMaterial3D, in_hands: bool) -> ShaderMaterial:
+func _in_flat_paint(m: StandardMaterial3D, whose: Whose, in_hands: bool) -> ShaderMaterial:
 	var id := m.get_instance_id()
 	if not _flat.has(id) or (_flat[id][0] as WeakRef).get_ref() != m:
-		_flat[id] = [weakref(m), null, null]
-	var k := 2 if in_hands else 1
+		_flat[id] = [weakref(m), null, null, null, null, null]
+	var shines := m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+	if shines and in_hands and whose == Whose.PLACE:
+		whose = Whose.YOURS
+	var k := 5 if in_hands and not shines else 1 + whose
 	if _flat[id][k] == null:
 		var name := m.resource_path.get_file().get_basename()
 		if city and name == "water":   # (the pond: see-through, and the last pass would lose it)
 			_flat[id][k] = BackgroundReader.here("res://assets/materials/comic/places/pond.tres")
-		elif m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX:
-			_flat[id][k] = _made_like(m, name, in_hands)
+		elif m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX \
+				and (not shines or whose != Whose.PLACE and not m.no_depth_test and not m.grow and not m.fixed_size):   # (what shines stays as it is: it only has to say whose it is)
+			_flat[id][k] = _made_like(m, name, whose, in_hands)
 	return _flat[id][k]
 
 
-func _made_like(m: StandardMaterial3D, name: String, in_hands: bool) -> ShaderMaterial:
+func _made_like(m: StandardMaterial3D, name: String, whose: Whose, in_hands: bool) -> ShaderMaterial:
 	var cull: String = ["cull_back", "cull_front", "cull_disabled"][m.cull_mode]
 	var to := ShaderMaterial.new()
-	to.shader = BackgroundReader.here(WORLD + ("yours_plain/%s.gdshader" % cull if in_hands else "city_plain/%s_%s.gdshader" % [STROKES.get(name, "bare"), cull] if city else "plain/%s.gdshader" % cull)) as Shader
+	to.shader = BackgroundReader.here(WORLD + ("shines_plain/%s.gdshader" % cull if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else "yours_plain/%s.gdshader" % cull if in_hands else "city_plain/%s_%s.gdshader" % [STROKES.get(name, "bare"), cull] if city else "plain/%s.gdshader" % cull)) as Shader
 	_give_sheets(to.shader)
 	to.set_shader_parameter(&"picture", m.albedo_texture)
 	to.set_shader_parameter(&"uv_scale", m.uv1_scale)
@@ -294,6 +348,8 @@ func _made_like(m: StandardMaterial3D, name: String, in_hands: bool) -> ShaderMa
 	to.set_shader_parameter(&"vertex_srgb", m.vertex_color_is_srgb)
 	to.set_shader_parameter(&"rough", m.roughness)
 	to.set_shader_parameter(&"metal", m.metallic)
+	if whose != Whose.PLACE:
+		to.set_shader_parameter(&"st_kind", float(whose))
 	var e := [weakref(m), to, Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
 	_follow(e, m)
 	if m.resource_path == "":

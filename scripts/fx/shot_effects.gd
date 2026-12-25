@@ -274,6 +274,7 @@ func casing(from: Vector3, b: Basis, gun_velocity: Vector3, gun: WeaponModel) ->
 	rb.collision_mask = Layers.SOLID
 	rb.mass = 0.05
 	rb.physics_material_override = _shell_bounce
+	rb.set_meta(ComicWorld.WHOSE, ComicWorld.Whose.FLIES)
 	var m := MeshInstance3D.new()
 	var own := gun != null and gun.casing != null
 	m.mesh = gun.casing if own else _shell_mesh as Mesh

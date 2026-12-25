@@ -1,5 +1,6 @@
-// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: 1f607f186a0bdcb2da106b8ed226fa58)
+// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: 25ddbd29a1b7eb6a24be5baab03114c4)
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 #include "res://assets/shaders/noise1.gdshaderinc"
 #include "res://assets/shaders/pixels.gdshaderinc"
@@ -51,4 +52,6 @@ void fragment() {
 	float near_lip = 1.0 - smoothstep(0.0, 0.5, back);
 	vec3 body = colour.rgb * (0.02 + 0.30 * near_lip * near_lip * streak * streak);   // (dark, like the slit it leaves)
 	ALBEDO = mix(body, mix(colour.rgb, vec3(1.0), 0.6) * bright, max(lip, tip));
+	ROUGHNESS = KIND_SHINES;
+	NORMAL = kind_said(KIND_FLIES, normalize(NORMAL));
 }

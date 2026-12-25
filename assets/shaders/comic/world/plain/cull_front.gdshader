@@ -1,5 +1,7 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: d57516a317972a0020eb41a07f2acae6)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: b1c410d09ab3eea6e38b6631c89fbf38)
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
+uniform float st_kind = 0.0;
 varying vec3 st_at;
 varying vec3 st_way;
 varying vec3 st_look;
@@ -91,8 +93,10 @@ void fragment() {
 		ALBEDO = st_hue * st_v * st_v;
 		ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;
 		float st_glow = dot(glow.rgb, vec3(0.3, 0.6, 0.1));
-		if (st_glow > 0.3 && st_glow > 0.7 * st_l) { ROUGHNESS = 1.0; }   // (it shines by itself, the ring you can hook: the last pass gives it its own bright colour, and no line covers it)      // (how light its own colour is: the screen's pass takes it out again; over a half = drawn by hand)
+		if (st_glow > 0.3 && st_glow > 0.7 * st_l) { ROUGHNESS = st_kind > 0.5 ? KIND_SHINES : 1.0; }   // (it shines by itself, the ring you can hook: the last pass gives it its own bright colour, and no line covers it)      // (how light its own colour is: the screen's pass takes it out again; over a half = drawn by hand)
 		NORMAL = normalize(mix(st_n, NORMAL, false ? 0.10 : 0.45));
+		st_true = NORMAL;
+		NORMAL = kind_said(st_kind, st_true);
 		METALLIC = 0.0;
 		SPECULAR = 0.0;
 	}
@@ -100,6 +104,6 @@ void fragment() {
 
 
 void light() {
-	float st_s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(NORMAL, LIGHT), 0.0) + st_s * 2.0) / PI;
+	float st_s = pow(max(dot(st_true, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(st_true, LIGHT), 0.0) + st_s * 2.0) / PI;
 }

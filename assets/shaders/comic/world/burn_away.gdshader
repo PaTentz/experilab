@@ -1,8 +1,9 @@
-// Written by tools/comic/writer from res://assets/shaders/burn_away.gdshader: don't change it here. (made from: 8b3eac9e723c58b15246105e9027d89b)
+// Written by tools/comic/writer from res://assets/shaders/burn_away.gdshader: don't change it here. (made from: a21946d587edafd0e363a98e8d7ff52c)
 shader_type spatial;
 // A body burning away like paper (BurntBody): the fire starts at a few spots and eats across all its
 // parts as one; a ragged glowing edge, scorched just ahead of it, nothing left behind it.
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/pixels.gdshaderinc"
 
 uniform mat4 to_body;                  // this part's own space -> the body's (metres)
@@ -103,9 +104,10 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = mix(c * left * 0.05, st_fire * 0.95, st_out);
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.12);   // (its own fire would turn it into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

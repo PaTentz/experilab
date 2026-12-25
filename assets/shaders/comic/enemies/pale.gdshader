@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: 36670ceeba311b3b7d7e979ef4803621)
+// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: a9f32e960725202dac3c2630b169094b)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Skin that has never seen light: pale, wet, thin enough to see the dark inside it. Colour a = 1 its mouth, 0.5 a tooth.
 #include "res://assets/shaders/noise3.gdshaderinc"
@@ -53,8 +54,10 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * white_ * 0.72 + (c * own_light + more * (1.0 - ink)) * (1.0 - burn);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35);   // (a torch would turn its paint into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

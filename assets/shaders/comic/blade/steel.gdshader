@@ -2,6 +2,7 @@ shader_type spatial;
 // His blade, drawn by hand, and what burns in it.
 // The sheet: red = ink (over a half is black, so an edge stays sharp however near you are), green = the brush strokes light breaks up into, blue = how light the paint is there.
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float least = 0.45;   // the steel is never darker than this
 instance uniform float burn = 0.0;                         // it burns red, "only dodge": its paint goes white under the red, only its lines stay black
@@ -40,7 +41,9 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = mix(inner, inner_now.rgb, inner_now.a) * smoothstep(0.35, 0.45, COLOR.b) * inner_light * (1.0 - burn) + c * red * max(max(burn * 0.75, over.a * 0.70), least);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

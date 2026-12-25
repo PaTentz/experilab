@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: b71bb46af0344b0f0bb8dfa49b6f37f6)
+// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: 16dc0a45d71d92f195f725e9b2f54b18)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/comic/wounds.gdshaderinc"
 // Old wet stones out of the water, with barnacles and weed on them. Water runs down them all the time.
 // Baked into the mesh: colour r = worn edges, g = light that reaches it, b = 0 stone, 0.5 weed, 1 barnacle.
@@ -56,8 +57,10 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * white_ * 0.72 + (c * own_light + more * (1.0 - ink)) * (1.0 - burn);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35);   // (a torch would turn its paint into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

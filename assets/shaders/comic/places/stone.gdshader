@@ -2,6 +2,7 @@ shader_type spatial;
 // What a place is made of, drawn in ink: rock, floors, iron, flesh. Tiles laid on the world from three sides, so nothing needs a seam. The mesh says how open a spot is (COLOR.r, 0 = deep in a corner)
 // and how worn (COLOR.g, 1 = an edge). The sheet: ink, pale scratches, how light the paint is, where its hatching goes black first.
 render_mode specular_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile = 16.0;
 uniform vec3 paint[4] : source_color;
@@ -53,8 +54,10 @@ void fragment() {
 	ALBEDO = c * max(left * left, 0.002);
 	ROUGHNESS = clamp(v * left, 0.05, 1.0) * 0.48;   // (how light its own colour is: the screen's pass takes it out again)
 	METALLIC = 0.0;
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_PLACE, st_true);
 }
 void light() {
 	float red = smoothstep(2.0, 5.0, LIGHT_COLOR.r / max(max(LIGHT_COLOR.g, LIGHT_COLOR.b), 0.0001)) * tame;
-	DIFFUSE_LIGHT += mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), red) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(mix(0.60, 1.40, st_hatch), mix(0.86, 1.14, st_hatch), st_flat);   // (where light ends it breaks up into the same strokes)
+	DIFFUSE_LIGHT += mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), red) * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(mix(0.60, 1.40, st_hatch), mix(0.86, 1.14, st_hatch), st_flat);   // (where light ends it breaks up into the same strokes)
 }

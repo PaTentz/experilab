@@ -30,6 +30,23 @@ signal changed   ## it went on or off
 @export_range(0.0, 3.0, 0.05) var comic_punch_splash := 1.0   ## how big the drawn splash of blood is that bursts out round your fist when a punch lands (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 @export_range(0.0, 3.0, 0.05) var comic_cut_spray := 1.0   ## how long the drawn spray of blood is that flies along your cut when your sword opens somebody (1 = normal, 2 = double, 0 = none). The drops that fly out stay as they are
 
+@export_range(0.0, 3.0, 0.05) var comic_line_you := 1.0:   ## how thick the black line is round you, your weapons and your hook (1 = normal, 2 = double, 0 = none). The strokes drawn inside them stay as they are
+	set(v):
+		comic_line_you = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_enemies := 1.0:   ## how thick the black line is round enemies, bosses, their bodies and VERTIGO's people (1 = normal, 2 = double, 0 = none). The strokes drawn inside them stay as they are
+	set(v):
+		comic_line_enemies = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_flying := 1.0:   ## how thick the black line is round what flies: shots, theirs and yours, sparks, the health that flies to you (1 = normal, 2 = double, 0 = none)
+	set(v):
+		comic_line_flying = v
+		_draw_lines()
+@export_range(0.0, 3.0, 0.05) var comic_line_places := 1.0:   ## how thick the black line is round the place itself: houses, walls, floors, pillars, trees (1 = normal, 2 = double, 0 = none). The cracks and strokes drawn on them stay as they are
+	set(v):
+		comic_line_places = v
+		_draw_lines()
+
 var lab_section := "Comic look"   ## its section in the Lab (F1)
 var lab_tab := "World"            ## the Lab tab that section sits in
 
@@ -68,7 +85,8 @@ func _ready() -> void:
 
 func lab_needs() -> Dictionary:
 	return {"drawn_arena": {comic_look = [true]}, "comic_blood": {comic_look = [true]}, "comic_blood_amount": {comic_look = [true], comic_blood = [true]},
-		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}, "comic_cut_spray": {comic_look = [true], comic_blood = [true]}}
+		"comic_punch_splash": {comic_look = [true], comic_blood = [true]}, "comic_cut_spray": {comic_look = [true], comic_blood = [true]},
+		"comic_line_you": {comic_look = [true]}, "comic_line_enemies": {comic_look = [true]}, "comic_line_flying": {comic_look = [true]}, "comic_line_places": {comic_look = [true]}}
 
 
 ## This place is up.
@@ -136,6 +154,15 @@ func _put_screen() -> void:
 	elif _info != null and _info.comic_screen != "":
 		path = _info.comic_screen
 	_screen.material_override = BackgroundReader.here(path) as ShaderMaterial
+	_draw_lines()
+
+
+# The black line round everything: each group has its own (assets/shaders/comic/kind.gdshaderinc says who is in which).
+func _draw_lines() -> void:
+	if _screen == null:
+		return
+	_say(&"lines", Vector4(comic_line_you, comic_line_enemies, comic_line_flying, comic_line_places))
+	effects.draw_lines([comic_line_places, comic_line_you, comic_line_enemies, comic_line_flying])
 
 
 func _say(what: StringName, v: Variant) -> void:
@@ -174,9 +201,10 @@ static func undraw(m: MeshInstance3D) -> void:
 		_the_one.pieces.undraw(m)
 
 
-## `m` was made like `from` or cut out of it: its wounds are on it too (PixelLook.part_of says so).
+## `m` was made like `from` or cut out of it: its wounds are on it too, and it's still whose it was (PixelLook.part_of says so).
 static func part_of(m: MeshInstance3D, from: MeshInstance3D) -> void:
 	if _the_one != null:
+		m.set_meta(ComicWorld.WHOSE, ComicWorld.whose_is(from))
 		_the_one.wounds.part_of(m, from)
 
 

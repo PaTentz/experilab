@@ -17,6 +17,7 @@ uniform float cut_size = 0.42;         // metres between two such cuts
 uniform bool stone = false;            // it is stone: what opens on it are cracks, not cuts
 instance uniform float burn = 0.0;     // 1: it burns red, "only dodge": its paint goes white under the red, only the lines stay black
 instance uniform vec4 over : source_color = vec4(0.0);   // a colour laid over its paint (the red of the burn, the flash of a hit): alpha = how much. Both: FighterFeel
+instance uniform float st_kind : instance_index(15) = 2.0;   // whose it is (kind.gdshaderinc): an enemy, or what he throws (ComicWorld)
 instance uniform float swell = 0.0;    // metres it swells out by, where COLOR.r is 1
 instance uniform float cuts = 0.0;     // how many cuts are open on it, 0..1
 instance uniform float floor_y = -100000.0;   // nothing of it shows under this height (a dead body that sinks away)
@@ -62,5 +63,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * left * max(max(glow[i] * shine, 0.05), max(burn * 0.75, max(hit, over.a) * 0.70));   // (0.05: enough for its own colour to show where no light falls)
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(st_kind, st_true);
 }

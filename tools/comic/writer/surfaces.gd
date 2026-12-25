@@ -43,14 +43,16 @@ const SURFACE_END := """
 		ALBEDO = st_hue * st_v * st_v;
 		ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;      // (how light its own colour is: the screen's pass takes it out again; over a half = drawn by hand)
 		NORMAL = normalize(mix(st_n, NORMAL, IN_WORLD ? 0.10 : 0.45));
+		st_true = NORMAL;
+		NORMAL = kind_said(st_kind, st_true);
 		METALLIC = 0.0;
 		SPECULAR = 0.0;
 	}
 """
 const LIGHT := """
 void light() {
-	float st_s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(NORMAL, LIGHT), 0.0) + st_s * 2.0) / PI;
+	float st_s = pow(max(dot(st_true, normalize(LIGHT + VIEW)), 0.0), 30.0) * st_shine;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (max(dot(st_true, LIGHT), 0.0) + st_s * 2.0) / PI;
 }
 """
 # A shot: a solid streak that runs out to a point, white in its middle, black round it. (st_left: how much of it the game has left. ComicEffects says it.)
@@ -67,13 +69,13 @@ const STREAK := """
 		vec3 st_mid = mix(vec3(1.0, 0.70, 0.18), color.rgb, 0.35);
 		ALBEDO = mix(vec3(0.0016, 0.0012, 0.0022), st_mid, smoothstep(st_k * 2.2, st_k * 3.2, st_x));
 		ALBEDO = mix(ALBEDO, vec3(1.0, 0.97, 0.88), smoothstep(0.24 - st_k, 0.24 + st_k, st_x));
-		ALPHA = smoothstep(0.0, st_k, st_x) * step(0.02, st_f);
+		ALPHA = smoothstep(0.0, st_k, st_x + min(st_k * 2.2 * (st_line - 1.0), 0.97 - st_top)) * step(0.02, st_f);   // (thicker: outward, the streak itself stays)
 	}
 """
 # The pistol's little screen: the same numbers and the same pulse as the game's, in one flat colour, no lines across it.
-const READOUT := [["shader_type spatial;", "shader_type spatial;\nrender_mode unshaded;"], ["p.x += sin(p.y * 40.0 + TIME * 90.0) * 0.05 * heat;", ""],
+const READOUT := [["shader_type spatial;", "shader_type spatial;\nrender_mode unshaded;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""], ["p.x += sin(p.y * 40.0 + TIME * 90.0) * 0.05 * heat;", ""],
 	["sin(x * 46.0 - TIME * 70.0) * 0.55 * heat", "(abs(fract(x * 3.5 - TIME * 3.0) * 2.0 - 1.0) - 0.5) * 1.1 * min(heat, 1.0)"], ["(1.0 + 2.5 * abs(beat) + 5.0 * heat)", "(1.6 + 2.5 * abs(beat) + 3.0 * min(heat, 1.0))"],
-	["float lines = 0.82 + 0.18 * sin(uv.y * 150.0);", ""], ["ROUGHNESS = 0.18;", "ROUGHNESS = 1.0;"], ["ALBEDO = glass.rgb;", "ALBEDO = mix(vec3(0.0012), mix(c, vec3(1.0, 0.42, 0.06), 0.6) * (tick >= 0.0 && p.y < -0.6 ? 0.55 : 1.0), smoothstep(0.35, 0.60, d) * step(0.01, edge));"],
+	["float lines = 0.82 + 0.18 * sin(uv.y * 150.0);", ""], ["ROUGHNESS = 0.18;", "ROUGHNESS = KIND_SHINES;\n\tNORMAL = kind_said(KIND_YOU, normalize(NORMAL));"], ["ALBEDO = glass.rgb;", "ALBEDO = mix(vec3(0.0012), mix(c, vec3(1.0, 0.42, 0.06), 0.6) * (tick >= 0.0 && p.y < -0.6 ? 0.55 : 1.0), smoothstep(0.35, 0.60, d) * step(0.01, edge));"],
 	["EMISSION = c * glow * (d * lines * (1.0 + heat) + 0.008) * edge;", ""]]
 # A flash: a star with flat points, black round it. (st_warm: out of your pistol: gold and orange, so white stays for "parry now".)
 const STAR := """
@@ -90,7 +92,8 @@ const STAR := """
 		vec3 st_out = mix(shown.rgb * 0.8, vec3(1.0, 0.30, 0.02), st_warm), st_mid = mix(mix(vec3(1.0, 0.72, 0.16), shown.rgb, 0.4), vec3(1.0, 0.66, 0.10), st_warm);
 		ALBEDO = st_x > mix(0.42, 0.34, st_warm) ? vec3(1.0, 0.97, 0.86) : st_x > mix(0.20, 0.17, st_warm) ? st_mid : st_out;
 		ALBEDO = st_x < 0.02 + st_k ? vec3(0.0016, 0.0012, 0.0022) : ALBEDO;
-		ALPHA *= step(0.02, st_x) * step(0.08, st_top);
+		float st_from = 0.02 + st_k * (1.0 - st_line);   // (thicker: outward)
+		ALPHA *= max(step(max(st_from, 0.02), st_x), step(0.0001, x) * step(st_from, st_x)) * step(0.08, st_top);
 	}
 """
 # Cuts and light. A cut: a black gash, chips of stone round it; burning: red in two flat steps; where the blades come fills up with solid red.
@@ -102,7 +105,8 @@ const WALL_CUT := [["render_mode ", "render_mode unshaded, "], ["ALBEDO = mix(ve
 	["EMISSION = colour * bright * shown * (1.0 - drunk) * uneven * (open * 1.1 + halo * 0.16);", ""],
 	["ALPHA = clamp(max(max(open, stone * 0.8), halo * 0.16 * bright * shown * (1.0 - drunk)), 0.0, 1.0) * smoothstep(0.0, 0.15, shown);", "ALPHA = max(max(open, stone), st_l) * step(0.08, shown);"]]
 # The inside of what you cut in two: dark wine flesh with strokes in it, a pale ring of fat, bone in the middle; hot where the blade went through, for a moment.
-const FACE := [["void fragment() {", """varying vec3 st_at;
+const FACE := [["void fragment() {", """#include "res://assets/shaders/comic/kind.gdshaderinc"
+varying vec3 st_at;
 float st_h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float st_noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(st_h(i), st_h(i + vec3(1, 0, 0)), f.x), mix(st_h(i + vec3(0, 1, 0)), st_h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(st_h(i + vec3(0, 0, 1)), st_h(i + vec3(1, 0, 1)), f.x), mix(st_h(i + vec3(0, 1, 1)), st_h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -115,12 +119,13 @@ void fragment() {
 	if (st_out > 0.84) { st_c = glow > 0.8 ? vec3(1.0, 0.42, 0.06) : vec3(0.56, 0.36, 0.26); st_ink = false; }
 	if (UV.x > 0.965 && glow <= 0.8) { st_ink = true; }
 	ALBEDO = st_ink ? vec3(0.002, 0.0015, 0.0025) : st_c;
-	ROUGHNESS = st_ink ? 0.54 : 0.54 + 0.22 * clamp(sqrt(dot(st_c, vec3(0.3, 0.6, 0.1))), 0.10, 1.0);"""]]
+	ROUGHNESS = st_ink ? 0.54 : 0.54 + 0.22 * clamp(sqrt(dot(st_c, vec3(0.3, 0.6, 0.1))), 0.10, 1.0);
+	NORMAL = kind_said(KIND_ENEMY, normalize(NORMAL));"""]]
 # (fewer flakes off a burning body, bigger, in three flat colours)
-const FLAKES := [["INSTANCE_CUSTOM.w * (1.0 - age * age)", "(INSTANCE_CUSTOM.z > 0.35 ? 0.0 : 2.0) * INSTANCE_CUSTOM.w * (1.0 - age * age)"],
-	["ALBEDO = mix(vec3(0.025, 0.02, 0.02), fire.rgb * glow, heat);", "ALBEDO = heat > 0.72 ? vec3(1.0, 0.82, 0.42) * 1.6 : heat > 0.25 ? vec3(1.0, 0.36, 0.03) : vec3(0.0016, 0.0012, 0.0022);"]]
+const FLAKES := [["uniform float now = 0.0;", "#include \"res://assets/shaders/comic/kind.gdshaderinc\"\nuniform float now = 0.0;"], ["INSTANCE_CUSTOM.w * (1.0 - age * age)", "(INSTANCE_CUSTOM.z > 0.35 ? 0.0 : 2.0) * INSTANCE_CUSTOM.w * (1.0 - age * age)"],
+	["ALBEDO = mix(vec3(0.025, 0.02, 0.02), fire.rgb * glow, heat);", "ALBEDO = heat > 0.72 ? vec3(1.0, 0.82, 0.42) * 1.6 : heat > 0.25 ? vec3(1.0, 0.36, 0.03) : vec3(0.0016, 0.0012, 0.0022);\n	ROUGHNESS = KIND_SHINES;\n	NORMAL = kind_said(KIND_FLIES, vec3(0.0, 0.0, 1.0));"]]
 ## A body that burns away: it burns in its own drawing (ComicPieces.burns_as tells it which), black ahead of the fire, the fire two flat colours with an edge.
-const BURNS := [["render_mode cull_disabled;", "render_mode cull_disabled, ambient_light_disabled;"],
+const BURNS := [["render_mode cull_disabled;", "render_mode cull_disabled, ambient_light_disabled;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""],
 	["varying vec3 at;", """varying vec3 at;
 varying float st_strokes;
 vec3 st_tone(vec3 a, vec3 b, vec3 c, float t) { float k = clamp(fwidth(t), 0.004, 0.4); return mix(mix(a, b, smoothstep(0.36 - k, 0.36 + k, t)), c, smoothstep(0.66 - k, 0.66 + k, t)); }
@@ -160,29 +165,32 @@ const BURNS_END := """	vec4 own = base * texture(base_tex, UV);
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = mix(c * left * 0.05, st_fire * 0.95, st_out);
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	st_true = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.12);   // (its own fire would turn it into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }
 """
 const SWAPS := {
+	"hook_glow": [["render_mode unshaded;", "render_mode unshaded;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""], ["glow * max(lit, 0.2), clamp(lit * 2.0, 0.0, 1.0));\n", "glow * max(lit, 0.2), clamp(lit * 2.0, 0.0, 1.0));\n	ROUGHNESS = KIND_SHINES;\n	NORMAL = kind_said(KIND_YOU, normalize(NORMAL));\n"]],
 	"burn_flake": FLAKES,
 	"blood_mark": [["specular_disabled,", "specular_disabled, unshaded,"], ["uniform float now = 0.0;", "#include \"res://assets/shaders/comic/blood_paint.gdshaderinc\"\nuniform float now = 0.0;"], ["ALBEDO = COLOR.rgb * mix(0.62, 0.20, thick);", "ALBEDO = st_paint(COLOR.rgb) * mix(0.15, 0.82, smoothstep(0.10, 0.16, thick)) * (thick > 0.72 ? 0.62 : 1.0);"], ["mix(0.86, 0.97, thick)", "1.0"]],
 	"blood_drop": [["uniform float now = 0.0;", "#include \"res://assets/shaders/comic/blood_paint.gdshaderinc\"\nuniform float now = 0.0;"], ["ALBEDO = COLOR.rgb * 0.45;", "ALBEDO = st_paint(COLOR.rgb) * 0.89;\n\tALPHA = 1.0;"]],
-	"hook_chain": [["render_mode cull_disabled;", "render_mode cull_disabled, ambient_light_disabled;"], ["varying vec3 at;", "varying vec3 at;\nvarying flat float st_odd;"], ["	at = VERTEX + vec3(", "	st_odd = float(INSTANCE_ID % 2);\n	at = VERTEX + vec3("],
+	"hook_chain": [["render_mode cull_disabled;", "render_mode cull_disabled, ambient_light_disabled;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""], ["varying vec3 at;", "varying vec3 at;\nvarying flat float st_odd;"], ["	at = VERTEX + vec3(", "	st_odd = float(INSTANCE_ID % 2);\n	at = VERTEX + vec3("],
 		["ALBEDO = mix(mix(colour.rgb, colour_b.rgb, smoothstep(0.4, 0.62, g)) * (0.7 + 0.6 * h), worn.rgb, bare);", "ALBEDO = st_odd > 0.5 ? vec3(0.37, 0.385, 0.42) : vec3(0.165, 0.175, 0.21);"], ["METALLIC = 0.25;", ""], ["ROUGHNESS = pixel_look ? 0.8 : mix(0.55, 0.34, bare);", "ROUGHNESS = st_odd > 0.5 ? 0.527 : 0.511;"], ["SPECULAR = 0.4;", "SPECULAR = 0.0;"],
-		["EMISSION = ALBEDO * sheen * (0.4 + bare);", "EMISSION = ALBEDO * sheen * 0.8;"]],
-	"flying_cut": [["if (back > 0.22 + streak * 0.8 - 0.06 * sin(TIME * 40.0 + there.x * 30.0 * grain)) {", "float st_by = 1.0 - smoothstep(2.0, 9.0, length(VERTEX));   // (going past you only its front stays, torn short: whole, it hid half the screen)\n	if (back > mix(0.22, 0.13, st_by) + streak * mix(0.8, 0.20, st_by) - 0.06 * (1.0 - st_by) * sin(TIME * 40.0 + there.x * 30.0 * grain)) {"]],
+		["EMISSION = ALBEDO * sheen * (0.4 + bare);", "EMISSION = ALBEDO * sheen * 0.8;\n	NORMAL = kind_said(KIND_YOU, normalize(NORMAL));"]],
+	"flying_cut": [["shader_type spatial;", "shader_type spatial;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""],
+		["	ALBEDO = mix(body, mix(colour.rgb, vec3(1.0), 0.6) * bright, max(lip, tip));\n", "	ALBEDO = mix(body, mix(colour.rgb, vec3(1.0), 0.6) * bright, max(lip, tip));\n	ROUGHNESS = KIND_SHINES;\n	NORMAL = kind_said(KIND_FLIES, normalize(NORMAL));\n"], ["if (back > 0.22 + streak * 0.8 - 0.06 * sin(TIME * 40.0 + there.x * 30.0 * grain)) {", "float st_by = 1.0 - smoothstep(2.0, 9.0, length(VERTEX));   // (going past you only its front stays, torn short: whole, it hid half the screen)\n	if (back > mix(0.22, 0.13, st_by) + streak * mix(0.8, 0.20, st_by) - 0.06 * (1.0 - st_by) * sin(TIME * 40.0 + there.x * 30.0 * grain)) {"]],
 	"cut_face": FACE, "gun_readout": READOUT, "cut_slit": SLIT, "wall_cut": WALL_CUT,
 	"cut_slit_light": [["0.34 * (1.0 - UV.y) * (1.0 - UV.y)", "(UV.y < 0.22 ? 0.42 : UV.y < 0.55 ? 0.22 : 0.09)"]],
 	"wedding_cloth": [["float big = noise(uv * 2.3), mid = noise(uv * 9.0 + 3.0), fine = noise(uv * 60.0);", "float big = lace ? noise(uv * 2.3) : step(0.60, noise(uv * vec2(5.0, 0.45))), mid = lace ? noise(uv * 9.0 + 3.0) : big, fine = 0.5;"],
 		["float light = mix(1.0, clamp(COLOR.g", "if (!lace) { c = c.r * vec3(0.40, 0.07, 0.19); }   // (the long carpet: dark wine, worn in long strokes. Red is only for \"dodge\")\n\tfloat light = mix(1.0, clamp(COLOR.g"],
 		["if (thick < 0.45 && glow.a < 0.5) {", "if (false) {"], ["high = worked * 0.7 + thread * 0.3;", "high = step(0.5, worked);"], ["through = far * (1.0 - clamp(max(worked, smoothstep(0.35, 0.95, COLOR.a)), 0.0, 1.0));", "through = 0.0;"], ["* (0.75 + 0.35 * fine)", ""]],   # (no net of little holes: closed cloth, its flowers in a lighter tone)
 	"no_room": [["float r = length(fract(p) - at);", "vec3 o = abs(fract(p) - at);\n\tfloat r = pow(pow(o.x, 0.55) + pow(o.y, 0.55) + pow(o.z, 0.55), 1.82) * 0.30;"], ["smoothstep(0.05 + wide, 0.0, r)", "step(r, 0.05 + 0.05 * fract(own * 91.0))"], ["field(d, 30.0, 0.72, 0.0) * 0.8 + field(d, 64.0, 0.45, 40.0) * 0.28 + field(d, 11.0, 0.90, 90.0) * 1.8", "field(d, 16.0, 0.86, 0.0) * 1.2 + field(d, 7.0, 0.72, 90.0) * 1.8"]],   # (behind the door: a few stars with points, not a sky of dots)
-	"old_wood": [["vec3 fine = tri(at * vec3(11.0, 0.7, 11.0) + 0.3, w);", "vec3 fine = vec3(0.5);"], ["vec3 chip = tri(at * vec3(1.7, 0.9, 1.7) + 0.6, w);", "vec3 chip = tri(at * vec3(0.9, 0.25, 0.9) + 0.6, w);"]],   # (its long grain, no specks)
-	"torn_skin": [["render_mode ", "render_mode unshaded, "], ["	ALBEDO = c;\n", "	float st_k = textureLod(stone, at.xz * 0.17 + 0.3, 4.0).r - 0.5, st_t = texture(stone, at.xz * 0.05 + 0.1).g;\n	ALBEDO = abs(st_k) < 0.014 + 0.05 * st_t * st_t || seam > 0.55 ? vec3(0.0) : vec3(0.050, 0.021, 0.013);\n"], ["EMISSION = ", "vec3 st_no = "], ["	BACKLIGHT = glow.rgb * 0.12;\n", ""]],   # (the skin over a way up: tan with black veins, whatever lamp is behind it: red is only for "dodge")
+	"old_wood": [["shader_type spatial;", "shader_type spatial;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\"\ninstance uniform float st_kind : instance_index(15) = 0.0;"], ["	SPECULAR = 0.35;\n", "	SPECULAR = 0.35;\n	NORMAL = kind_said(st_kind, NORMAL);\n"], ["vec3 fine = tri(at * vec3(11.0, 0.7, 11.0) + 0.3, w);", "vec3 fine = vec3(0.5);"], ["vec3 chip = tri(at * vec3(1.7, 0.9, 1.7) + 0.6, w);", "vec3 chip = tri(at * vec3(0.9, 0.25, 0.9) + 0.6, w);"]],   # (its long grain, no specks)
+	"torn_skin": [["render_mode ", "render_mode unshaded, "], ["shader_type spatial;", "shader_type spatial;\n#include \"res://assets/shaders/comic/kind.gdshaderinc\""], ["	SPECULAR = 0.6;\n", "	NORMAL = kind_said(KIND_PLACE, normalize(NORMAL));\n"], ["	ALBEDO = c;\n", "	float st_k = textureLod(stone, at.xz * 0.17 + 0.3, 4.0).r - 0.5, st_t = texture(stone, at.xz * 0.05 + 0.1).g;\n	ALBEDO = abs(st_k) < 0.014 + 0.05 * st_t * st_t || seam > 0.55 ? vec3(0.0) : vec3(0.050, 0.021, 0.013);\n"], ["EMISSION = ", "vec3 st_no = "], ["	BACKLIGHT = glow.rgb * 0.12;\n", ""]],   # (the skin over a way up: tan with black veins, whatever lamp is behind it: red is only for "dodge")
 	"gaze_beam": [["float body = pow(face, mix(2.6, 3.0, heat)) * mix(0.55, 0.30, heat);", "float body = (step(0.30, face) * 0.40 + step(0.66, face) * 0.60) * mix(0.55, 0.42, heat);"], ["float core = smoothstep(0.90, 1.0, face) * heat;", "float core = step(0.82, face) * heat * 1.5;"],
 		["mix(0.10 + dust * dust * 2.2, 0.5 + rush, heat)", "mix(0.10 + step(0.55, dust) * 0.6, 0.55 + step(0.52, rush) * 0.6, heat)"]],   # (a gaze in the air: bands with an edge)
 	"gaze_rays": [["float across = 1.0 - abs(UV.x * 2.0 - 1.0);", "float across = step(abs(UV.x * 2.0 - 1.0), 0.6);"]],
@@ -196,11 +204,11 @@ const SWAPS := {
 		["mix(vec3(0.0), deep >= 0.99 ? behind : stone * uneven, 1.0)", "(deep >= 0.99 ? behind : deep > 0.45 ? vec3(0.004) + colour * light * 0.16 : vec3(0.0016, 0.0012, 0.0022))"],
 		["float rim = exp(-abs(inside) * 4.0) * on_it * 0.3 * light;", "float rim = step(-0.10 - 0.10 * noise1(at.y * 3.0), inside) * on_it;"], ["col = mix(colour * rim, col, hole);", "col = mix(vec3(0.0016, 0.0012, 0.0022), col, step(0.02, inside));"]],
 	# third person: the arc a cut leaves (a torn orange blade shape with a pale edge and a black line round it), and the shapes a dash leaves (dark ink, a pale line round them: red is only for "dodge")
-	"sword_arc": [["	ALBEDO = glow * keep;", """	float st_a = smear * (stands ? 1.7 : 1.3) * left * (1.0 - gone), st_k = clamp(fwidth(st_a), 0.01, 0.3), st_e = edge * thin * left * (1.0 - gone), st_ke = clamp(fwidth(st_e), 0.01, 0.4);
-	float st_core = smoothstep(0.45 - st_ke, 0.45 + st_ke, st_e), st_on = max(smoothstep(0.16 - st_k, 0.16 + st_k, st_a), st_core);
+	"sword_arc": [["shader_type spatial;", "shader_type spatial;\nuniform float line = 1.0;   // how thick the black round it is"], ["	ALBEDO = glow * keep;", """	float st_a = smear * (stands ? 1.7 : 1.3) * left * (1.0 - gone), st_k = clamp(fwidth(st_a), 0.01, 0.3), st_e = edge * thin * left * (1.0 - gone), st_ke = clamp(fwidth(st_e), 0.01, 0.4);
+	float st_core = smoothstep(0.45 - st_ke, 0.45 + st_ke, st_e), st_ink = 0.36 * pow(0.16 / 0.36, line), st_ki = line > 1.0 ? min(st_k, st_ink * 0.9) : st_k, st_on = max(smoothstep(st_ink - st_ki, st_ink + st_ki, st_a), st_core);
 	vec3 st_c = mix(mix(vec3(0.0), vec3(0.72, 0.17, 0.025), smoothstep(0.36 - st_k, 0.36 + st_k, st_a)), vec3(1.0, 0.86, 0.62), st_core);
 	ALBEDO = st_c * st_on;"""], ["	ALPHA = clamp(smear * 0.6 + edge * 0.8 * thin, 0.0, 1.0) * keep;", "	ALPHA = st_on;"]],
 	"ghost": [["	ALBEDO = hot.rgb * (0.01 + rim * 0.22) * k;", "	float st_a = 0.62 * k, st_r = clamp(fwidth(rim), 0.01, 0.3);\n	ALBEDO = mix(vec3(0.006, 0.005, 0.009), vec3(0.20, 0.18, 0.21), smoothstep(0.42 - st_r, 0.42 + st_r, rim)) * st_a;"], ["	ALPHA = (0.28 + 0.25 * rim) * k;", "	ALPHA = st_a;"]],
-	"soft_bullet": [["ALPHA *= a * color.a;", STREAK], ["varying vec3 at; ", "instance uniform float st_left : instance_index(8) = 1.0;\nvarying vec3 at; "]],
-	"soft_glow": [["varying vec3 at; ", "instance uniform float st_left : instance_index(8) = 1.0;\ninstance uniform float st_warm : instance_index(9) = 0.0;\nvarying vec3 at; "], ["ALPHA *= a * shown.a;", STAR]],
+	"soft_bullet": [["ALPHA *= a * color.a;", STREAK], ["varying vec3 at; ", "instance uniform float st_left : instance_index(8) = 1.0;\ninstance uniform float st_line : instance_index(14) = 1.0;   // how thick the black round it is\nvarying vec3 at; "]],
+	"soft_glow": [["varying vec3 at; ", "instance uniform float st_left : instance_index(8) = 1.0;\ninstance uniform float st_warm : instance_index(9) = 0.0;\ninstance uniform float st_line : instance_index(14) = 1.0;   // how thick the black round it is\nvarying vec3 at; "], ["ALPHA *= a * shown.a;", STAR]],
 }

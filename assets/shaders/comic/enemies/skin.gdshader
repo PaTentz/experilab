@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: 099aa58205f630204c839f086067ae95)
+// Written by tools/comic/writer from res://assets/shaders/hide.gdshader: don't change it here. (made from: b18c658d4a9f1bd3d7d2df5ed5012146)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/comic/wounds.gdshaderinc"
 // An empty skin (tools/bodies/hide.js): it waves as it flies, folds shut round what it catches, lies
 // crumpled on the floor. Baked in: UV = where on the skin (metres, x across, y from head to tail);
@@ -91,8 +92,10 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = c * red * white_ * 0.72 + (c * own_light + more * (1.0 - ink)) * (1.0 - burn);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
 void light() {
 	vec3 st_light = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.08);   // (a torch would turn its paint into the red that says dodge)
-	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
+	DIFFUSE_LIGHT += st_light * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI * mix(0.62, 1.38, st_strokes);
 }

@@ -1,9 +1,10 @@
-// Written by tools/comic/writer from res://assets/shaders/burn_flake.gdshader: don't change it here. (made from: ef5a5c2a3ae4b4aceb6f990a867680e1)
+// Written by tools/comic/writer from res://assets/shaders/burn_flake.gdshader: don't change it here. (made from: b744d2b7091ab8bbdbfd6344116031aa)
 shader_type spatial;
 // Glowing flakes coming off a burning body (BurntBody; a MultiMesh in the world): each is born where
 // the fire just was, drifts up, cools to ash and is gone. Its custom data: when, two randoms, its size.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 uniform float now = 0.0;
 uniform float life = 1.0;
 uniform float rise = 0.9;
@@ -32,4 +33,6 @@ void vertex() {
 void fragment() {
 	float heat = 1.0 - smoothstep(0.15, 0.75, age);
 	ALBEDO = heat > 0.72 ? vec3(1.0, 0.82, 0.42) * 1.6 : heat > 0.25 ? vec3(1.0, 0.36, 0.03) : vec3(0.0016, 0.0012, 0.0022);
+	ROUGHNESS = KIND_SHINES;
+	NORMAL = kind_said(KIND_FLIES, vec3(0.0, 0.0, 1.0));
 }

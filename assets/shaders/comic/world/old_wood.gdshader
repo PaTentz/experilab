@@ -1,5 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: d6a78464d2bc9b17009ece5e074c346f)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 81e5c5fbdedfb3291aba513b4fe4b134)
 shader_type spatial;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
+instance uniform float st_kind : instance_index(15) = 0.0;
 // Old boards that were painted once: the paint cracks and peels, worst at the feet and edges. Grain runs up (Y).
 // Vertex colour: red = its worn edges, green = light that reaches it.
 
@@ -55,4 +57,5 @@ void fragment() {
 	AO = mix(0.4, 1.0, COLOR.g);
 	ROUGHNESS = mix(0.92, 0.55, coat * (1.0 - crack));
 	SPECULAR = 0.35;
+	NORMAL = kind_said(st_kind, NORMAL);
 }

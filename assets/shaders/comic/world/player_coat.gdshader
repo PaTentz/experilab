@@ -1,8 +1,9 @@
-// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: 7744b1f521dc2b709630b67e84fdf16c)
+// Written by tools/comic/writer from res://assets/shaders/player_coat.gdshader: don't change it here. (made from: d6e0f5bbec6c16d0402d5104c28c87b7)
 shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled;
 varying vec3 at;
 varying vec3 way;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/comic/yours/coat.gdshaderinc"
 #include "res://assets/shaders/comic/yours/blood.gdshaderinc"
 // In your own view (BodyLegs) it moves; left alone it hangs as it was made. All in his own space, metres, standing.
@@ -53,4 +54,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	put(ALBEDO, ROUGHNESS, c, left, abs(dot(NORMAL, VIEW)));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }

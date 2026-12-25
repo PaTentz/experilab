@@ -6,7 +6,7 @@ const ELBOW := Vector3(0.262, -0.36, 0.0)
 const FIST := Vector3(-0.0228, -0.4217, 0.0)   # (what he holds, in the forearm's place: hands.js)
 
 var him: Consultant
-var skin := ParkLook.skin(2.2)
+var skin := ParkLook.skin(2.2, 0.0, true)
 var _body: Node3D
 var _fore: Array[Node3D] = []
 var _held: Array[Node3D] = []
@@ -42,7 +42,7 @@ func wear(c: Consultant) -> void:
 	for n: String in ["Desk", "DeskTop", "PostLeft", "PostRight", "SignBoard"]:   # (his booth; the words on its sign stay)
 		c.get_node("Visual/" + n).free()
 	for p: String in ["booth_desk", "booth_frame"]:
-		_piece(c.get_node("Visual"), p)
+		_piece(c.get_node("Visual"), p).material_override = ParkLook.skin(2.2)   # (it's no part of him)
 	_dress(c.get_node("%ArmL"), c.get_node("%ArmR"), c.get_node("%Head"))
 	for p: Array in [["%Tie", "tie"], ["%Mirror", "mirror"], ["%Banana", "banana"]]:
 		var m := c.get_node(p[0]) as MeshInstance3D

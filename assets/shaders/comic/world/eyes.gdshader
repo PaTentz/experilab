@@ -1,6 +1,7 @@
-// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 366260e700b842bfe04fb6381e2f4ec6)
+// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: b289712f61cb32ccc42159209b95c326)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 // Eyeballs that look at something (the Witness). Each is a true ball, so which way a point faces says where on
 // the eye it is. Baked in: colour = the way its socket faces, alpha = its own number; UV.x = how big it is.
 #include "res://assets/shaders/noise3.gdshaderinc"
@@ -80,5 +81,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	EMISSION = (c * 0.02 + col * bright * (1.0 - shut)) * (1.0 - ink);
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
-void light() { DIFFUSE_LIGHT += mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / PI; }
+void light() { DIFFUSE_LIGHT += mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.6, 0.1))), LIGHT_COLOR, 0.35) * ATTENUATION * max(dot(st_true, LIGHT), 0.0) / PI; }

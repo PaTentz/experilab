@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: 89b4c006d323b754fba6f9bad982768c)
+// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: cdc8c829d43a14e5d3e43e07a251b52a)
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, ambient_light_disabled, fog_disabled;
 // Milky glass, blown by hand: thick and white at its edges, thin enough in places to see what's in it. It
@@ -21,6 +21,7 @@ void vertex() {
 }
 
 
+uniform float line = 1.0;   // how thick the black line round it is
 instance uniform float burn : instance_index(10) = 0.0;
 instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
@@ -30,7 +31,7 @@ void fragment() {
 	float crack = (1.0 - st_past(abs(noise3(at * 1.5 + 11.0) - 0.5), 0.012)) * step(0.45, noise3(at * 0.9 + 3.0));
 	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, n), 0.0)).xyz;
 	float shine_ = st_past(noise3(vec3(r.x * 2.2, r.y * 4.0, r.z * 2.2) + 7.0) + (1.0 - face) * 0.12, 0.70);
-	float ink = max(1.0 - st_past(face, 0.17), crack), pale = max(st_past(cloud, 0.60), 1.0 - st_past(face, 0.42));
+	float ink = max(FRONT_FACING ? (1.0 - st_past(face, 0.17 * sqrt(line))) * min(line * 4.0, 1.0) : 1.0 - st_past(face, 0.17), crack), pale = max(st_past(cloud, 0.60), 1.0 - st_past(face, 0.42));
 	float up_ = floor(clamp(lit * lit * (0.35 + 1.1 * exp(-pow(abs(at.y - 1.15) * 0.75, 2.0))), 0.0, 1.0) * 4.0 + 0.5) * 0.25;   // (the note growing in it, in steps)
 	vec3 c = mix(vec3(0.055, 0.13, 0.15), vec3(0.23, 0.36, 0.36), pale);
 	c = mix(c, note.rgb * mix(0.55, 1.0, pale), up_);

@@ -3,7 +3,7 @@ extends RefCounted
 ## glows in. Its last lines are what's new: flat paint, black dents, flat light. So the comic's version is written from the game's, by this, never by hand:
 ##   assets/shaders/X.gdshader                 -> assets/shaders/comic/world/X.gdshader       (surfaces.gd, city.gd; a file there without the line "Written by" is drawn by hand: left alone)
 ##   what moves an enemy that's drawn by hand  -> assets/shaders/comic/enemies/<kind>.gdshader   (enemies.gd)
-##   plain materials (no shader of their own)  -> assets/shaders/comic/world/plain/, city_plain/, yours_plain/
+##   plain materials (no shader of their own)  -> assets/shaders/comic/world/plain/, city_plain/, yours_plain/, shines_plain/
 ## It runs by itself when the game starts from the project and a shader was changed since (ComicWorld), or by hand:
 ##   godot --headless --path . -s res://tools/comic/write.gd -- --lab-defaults
 const GAME := "res://assets/shaders/"
@@ -13,9 +13,14 @@ const City := preload("res://tools/comic/writer/city.gd")
 const Enemies := preload("res://tools/comic/writer/enemies.gd")
 ## Light, smoke, blood in the air: they stay as the game has them, unless surfaces.gd or city.gd has words for them.
 const EFFECTS := ["air_glass", "grandma_bulbs", "grandma_letters", "grandma_smoke", "ritual_fire", "tower_trail", "ash_sea", "blood_drop", "breath", "burn_flake", "candle_flame",
-	"glass_pane", "light_beam", "steam", "condition_ring", "crack", "crack_light", "cut_face", "cut_slit_light", "fire", "flying_cut", "gaze_beam", "gaze_burn", "gaze_rays", "hook_glow",
+	"glass_pane", "light_beam", "steam", "condition_ring", "crack", "crack_light", "cut_face", "cut_slit_light", "fire", "flying_cut", "gaze_beam", "gaze_burn", "gaze_rays",
 	"light_below", "light_shaft", "no_room", "outline", "sky", "sky_window", "soft_bullet", "soft_glow", "sooty_fire", "surface_marker", "updraft", "wall_cut", "wall_cut_air", "water",
 	"way_in_hole", "way_in_light", "backdrop_blur", "blood_mark", "burn_away", "cut_slit", "gun_readout", "lava", "burnt_glass"]
+## Whose a thing is, for the black line round it (kind.gdshaderinc): these are only ever an enemy's. The others that enemies and places both wear are told by ComicWorld, thing by thing.
+const ENEMYS := ["choir_mouth", "cut_meat", "eel", "flesh", "hatchling", "hide"]
+const VERTIGOS := ["bath_thing"]   ## (and who lives in VERTIGO)
+const KIND := "#include \"res://assets/shaders/comic/kind.gdshaderinc\"\n"
+const OF_PLACE := "const float st_kind = KIND_PLACE;\n"
 const IN_WORLD := ["level_stone"]   ## laid on the world, not on the thing (and everything in city/)
 const SKIP := ["pixels/", "painted/", "comic/"]   ## other looks
 const CALM := """	float st_b = dot(c, vec3(0.3, 0.6, 0.1));   // (a light colour over a whole floor would shout: paler, and not so light)
@@ -64,6 +69,7 @@ func list() -> Dictionary:
 		for cull: String in CULL:
 			_list[OUT + "world/plain/" + cull + ".gdshader"] = ""
 			_list[OUT + "world/yours_plain/" + cull + ".gdshader"] = ""
+			_list[OUT + "world/shines_plain/" + cull + ".gdshader"] = ""
 			for on: String in City.TILES.keys() + ["bare"]:
 				_list[OUT + "world/city_plain/" + on + "_" + cull + ".gdshader"] = ""
 	return _list
@@ -93,7 +99,7 @@ func _of_mine() -> String:
 const OWN_LIGHT := "ROUGHNESS = clamp(st_v, 0.05, 1.0) * 0.48;"
 const SHINES := """
 		float st_glow = dot(glow.rgb, vec3(0.3, 0.6, 0.1));
-		if (st_glow > 0.3 && st_glow > 0.7 * st_l) { ROUGHNESS = 1.0; }   // (it shines by itself, the ring you can hook: the last pass gives it its own bright colour, and no line covers it)"""
+		if (st_glow > 0.3 && st_glow > 0.7 * st_l) { ROUGHNESS = st_kind > 0.5 ? KIND_SHINES : 1.0; }   // (it shines by itself, the ring you can hook: the last pass gives it its own bright colour, and no line covers it)"""
 
 
 ## The text of this file ("": the game's shader stays as it is).
@@ -102,9 +108,11 @@ func make(path: String, from: String) -> String:
 	if path.begins_with(OUT + "enemies/"):
 		return _enemy(name, from)
 	if path.begins_with(OUT + "world/plain/"):
-		return _dress(PLAIN.replace("CULL", name).replace("	ALBEDO = c;", CALM), false, Surfaces).replace(OWN_LIGHT, OWN_LIGHT + SHINES)
+		return _dress(PLAIN.replace("CULL", name).replace("	ALBEDO = c;", CALM), false, Surfaces, false, "uniform float st_kind = 0.0;\n").replace(OWN_LIGHT, OWN_LIGHT + SHINES)
 	if path.begins_with(OUT + "world/yours_plain/"):   # (what's in your hands is drawn in front of the world: WeaponModel.draw_in_front)
-		return _dress(PLAIN.replace("CULL", name).replace("void vertex() {", "instance uniform float in_front : instance_index(4) = 1.0;\nvoid vertex() {\n	Z_CLIP_SCALE = in_front;"), false, Surfaces)
+		return _dress(PLAIN.replace("CULL", name).replace("void vertex() {", "instance uniform float in_front : instance_index(4) = 1.0;\nvoid vertex() {\n	Z_CLIP_SCALE = in_front;"), false, Surfaces, false, "const float st_kind = KIND_YOU;\n")
+	if path.begins_with(OUT + "world/shines_plain/"):
+		return SHINY.replace("CULL", name)
 	if path.begins_with(OUT + "world/city_plain/"):
 		for cull: String in CULL:
 			if name.ends_with("_" + cull):
@@ -116,7 +124,7 @@ func _world(name: String, from: String) -> String:
 	var own := _read(from)
 	if Enemies.WHOLE.has(name):   # (drawn by itself, no sheet: how it moves is the game's)
 		var glass := name == "choir_glass"
-		return "shader_type spatial;\nrender_mode %s;\n" % ("blend_mix, cull_disabled, depth_draw_opaque, ambient_light_disabled, fog_disabled" if glass else "cull_disabled, ambient_light_disabled") + _moves(name, own) + Enemies.WHOLE[name]
+		return "shader_type spatial;\nrender_mode %s;\n" % ("blend_mix, cull_disabled, depth_draw_opaque, ambient_light_disabled, fog_disabled" if glass else "cull_disabled, ambient_light_disabled") + ("" if glass else KIND) + _moves(name, own) + Enemies.WHOLE[name]
 	if name == "water":
 		return City.WATER
 	if name == "player_coat":
@@ -134,8 +142,9 @@ func _world(name: String, from: String) -> String:
 		if City.FIRST.has(name):
 			c = _changed(c, City.FIRST[name], name)
 		var hand: String = City.HANDS.get(name, "city_wall")
-		return _sheet(hand) + _pen(_dress(c, not name in City.MOVES, City), hand, own.contains("UV2"))
-	return _dress(own, name in IN_WORLD, Surfaces, name in IN_WORLD)
+		return _sheet(hand) + _pen(_dress(c, not name in City.MOVES, City, false, "const float st_kind = %s;\n" % ("KIND_ENEMY" if name in VERTIGOS else "KIND_PLACE")), hand, own.contains("UV2"))
+	var tells := OF_PLACE if name in IN_WORLD or from.get_base_dir() + "/" != GAME else "instance uniform float st_kind : instance_index(15) = %s;\n" % ("2.0" if name in ENEMYS else "0.0")
+	return _dress(own, name in IN_WORLD, Surfaces, name in IN_WORLD, tells)
 
 
 # The coat's own shader moves it (wind, his thighs, the floor); only its colours are new.
@@ -145,7 +154,7 @@ func _coat(own: String) -> String:
 	if a < 0 or b < 0:
 		_problem("player_coat: where it moves isn't where it was")
 		return ""
-	return "shader_type spatial;\nrender_mode ambient_light_disabled, cull_disabled;\nvarying vec3 at;\nvarying vec3 way;\n#include \"res://assets/shaders/comic/yours/coat.gdshaderinc\"\n#include \"res://assets/shaders/comic/yours/blood.gdshaderinc\"\n" \
+	return "shader_type spatial;\nrender_mode ambient_light_disabled, cull_disabled;\nvarying vec3 at;\nvarying vec3 way;\n" + KIND + "#include \"res://assets/shaders/comic/yours/coat.gdshaderinc\"\n#include \"res://assets/shaders/comic/yours/blood.gdshaderinc\"\n" \
 		+ _into(own.substr(a, b - a), "vertex", "\n	st_on = VERTEX;", "") + """
 void fragment() {
 	if (torn(UV, COLOR.r) > 0.5) { discard; }
@@ -156,6 +165,8 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	put(ALBEDO, ROUGHNESS, c, left, abs(dot(NORMAL, VIEW)));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }
 """
 
@@ -164,9 +175,9 @@ func _enemy(kind: String, from: String) -> String:
 	var k: Array = Enemies.KINDS[kind]
 	var moves := _into(_moves(from.get_file().get_basename(), _read(from)), "vertex", "\n\tst_on = VERTEX;\n\tst_out = NORMAL;", "") if from != "" else ""
 	var wounded := kind != "earth"   # (what you do to it shows; the broken floor round one isn't it)
-	return "shader_type spatial;\nrender_mode cull_disabled, ambient_light_disabled;\n" + (Enemies.WOUNDS if wounded else "") + moves \
+	return "shader_type spatial;\nrender_mode cull_disabled, ambient_light_disabled;\n" + KIND + (Enemies.WOUNDS if wounded else "") + moves \
 		+ Enemies.HEAD + "".join((k[0] as Array).map(func(p: String) -> String: return Enemies.PAINT[p])) \
-		+ Enemies.TAIL.replace("HUE", str(k[2])).replace("WOUNDED", "st_wounded(c, left);" if wounded else "")
+		+ Enemies.TAIL.replace("HUE", str(k[2])).replace("WOUNDED", "st_wounded(c, left);" if wounded else "").replace("WHOSE", "KIND_ENEMY" if wounded else "KIND_PLACE")
 
 
 # The game's own code of a shader, up to its colours: what it's told and how it moves.
@@ -183,7 +194,7 @@ func _moves(name: String, own: String) -> String:
 func _city_plain(hand: String, cull: String) -> String:
 	hand = "" if hand == "bare" else hand
 	var c := PLAIN.replace("CULL", cull).replace("	ALBEDO = c;", "	c *= mix(1.0, 0.30, smoothstep(0.05, 0.60, dot(c, vec3(0.3, 0.6, 0.1))));   // (made for the game's dim light)\n	ALBEDO = c;")
-	c = _pen(_dress(c, hand != "", City), hand, false).replace("mix(1.18, 0.92,", "mix(1.0, 0.92,").replace("mix(0.70, 1.30,", "mix(0.90, 1.10,")
+	c = _pen(_dress(c, hand != "", City, false, "uniform float st_kind = 0.0;\n"), hand, false).replace("mix(1.18, 0.92,", "mix(1.0, 0.92,").replace("mix(0.70, 1.30,", "mix(0.90, 1.10,")
 	if hand == "park_grass":   # (real grass stands on it: none drawn on the ground)
 		c = c.replace("vec4 st_t = texture(st_sheet, st_p);", "vec4 st_t = texture(st_sheet, st_p) * vec4(0.0, 0.0, 1.0, 1.0);")
 	return _sheet(hand) + c
@@ -232,8 +243,8 @@ func _problem(what: String) -> void:
 	push_warning("The comic's version of a shader can't be written (tools/comic/writer/): " + what)
 
 
-# `by`: surfaces.gd or city.gd. Its SURFACE_END goes at the end of what the game's shader does with a pixel, its LIGHT takes the light's place.
-func _dress(c: String, in_world: bool, by: GDScript, rock := false) -> String:
+# `by`: surfaces.gd or city.gd. Its SURFACE_END goes at the end of what the game's shader does with a pixel, its LIGHT takes the light's place. `tells`: where it's told whose it is.
+func _dress(c: String, in_world: bool, by: GDScript, rock := false, tells := OF_PLACE) -> String:
 	c = c.replace("specular_schlick_ggx", "blend_mix")
 	if RegEx.create_from_string("uniform \\w+ light\\b").search(c) != null:   # (a number of its own with the name of the function)
 		c = RegEx.create_from_string("\\blight\\b(?!\\s*\\()").sub(c, "lite_", true)
@@ -246,7 +257,7 @@ func _dress(c: String, in_world: bool, by: GDScript, rock := false) -> String:
 		place += "\t\tvec3 st_big = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));\n\t\tst_at = VERTEX * st_big;\n\t\tst_way = NORMAL;\n"
 	c = _into(c, "vertex", "", place + "\t}\n")
 	c = _into(c, "fragment", "\n\tvec3 st_n = NORMAL;\n", (by.get("SURFACE_END") as String).replace("IN_WORLD", str(in_world)).replace("ROCK", str(rock)))
-	return (c + "\n" + (by.get("LIGHT") as String)).insert(at, "\nvarying vec3 st_at;\nvarying vec3 st_way;\nvarying vec3 st_look;\n" + (by.get("SURFACE_HEAD") as String))
+	return (c + "\n" + (by.get("LIGHT") as String)).insert(at, "\n" + KIND + tells + "varying vec3 st_at;\nvarying vec3 st_way;\nvarying vec3 st_look;\n" + (by.get("SURFACE_HEAD") as String))
 
 
 # Puts text at the beginning and the end of a function (comments don't count when looking for its last bracket).
@@ -311,5 +322,33 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	EMISSION = glow.rgb;
+}
+"""
+
+## ...and for one no light falls on (sparks, the edge of your sword): as it is, but it says whose it is.
+const SHINY := """shader_type spatial;
+render_mode unshaded, CULL;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
+uniform vec4 colour : source_color = vec4(1.0);
+uniform sampler2D picture : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 uv_scale = vec3(1.0);
+uniform vec3 uv_from = vec3(0.0);
+uniform bool by_vertex = false;
+uniform bool vertex_srgb = false;
+uniform float st_kind = 0.0;
+instance uniform float in_front : instance_index(4) = 1.0;
+void vertex() {
+	Z_CLIP_SCALE = in_front;
+	UV = UV * uv_scale.xy + uv_from.xy;
+}
+void fragment() {
+	vec3 c = colour.rgb * texture(picture, UV).rgb;
+	if (by_vertex) {
+		vec3 v = COLOR.rgb;
+		c *= vertex_srgb ? mix(pow((v + 0.055) / 1.055, vec3(2.4)), v / 12.92, lessThan(v, vec3(0.04045))) : v;
+	}
+	ALBEDO = c;
+	ROUGHNESS = KIND_SHINES;
+	NORMAL = kind_said(st_kind, normalize(NORMAL));
 }
 """

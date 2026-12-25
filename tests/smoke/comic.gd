@@ -15,6 +15,7 @@ func sections() -> Array:
 		section("comicpixels", "The drawn comic and the pixel look: off in the middle of a fight, the pixels are back on all of it; on again, none is left", func() -> void: await _pixel_checks()).on_main(),
 		section("comicred", "The drawn comic: what you can only dodge burns red in the drawing, as long as it ever did", func() -> void: await _red_checks()).on_main(),
 		section("comicblood", "The drawn comic: who you hurt has a wound where you hit them, punches burst, it stays on them and on you, and a new try is clean", func() -> void: await _blood_checks()).on_main(),
+		section("comiclines", "The drawn comic: the black line round you, enemies, what flies and places: four settings, each reaches only its own", func() -> void: await _line_checks()),
 		section("comicfiles", "The drawn comic: every file is whole, draws something there is, and is as new as the game's own", func() -> void: _file_checks()),
 	]
 
@@ -227,6 +228,48 @@ func _dark_checks() -> void:
 func _of_it(m: ShaderMaterial, what: StringName) -> Variant:
 	var v: Variant = m.get_shader_parameter(what)
 	return v if v != null else 0.0
+
+
+# Four groups, each with a setting for its black line; what nobody drew (HASP, a plain shot) is in the right one too.
+func _line_checks() -> void:
+	var f = await _his_fight(15)
+	await _frames(4)
+	var names := ["comic_line_you", "comic_line_enemies", "comic_line_flying", "comic_line_places"]
+	var all_one: bool = _last_pass().get_shader_parameter(&"lines") == Vector4.ONE
+	var wrong := []
+	for i in names.size():
+		_lab(names[i], 2.5)
+		var want := Vector4.ONE
+		want[i] = 2.5
+		if _last_pass().get_shader_parameter(&"lines") != want:
+			wrong.append([names[i], _last_pass().get_shader_parameter(&"lines")])
+		var see_through := ["slash", "his_slash", "shard_ink", "health_ink"].map(func(n: String) -> Variant: return _comic().effects._look(n).get_shader_parameter(&"line"))   # (these draw their own black)
+		if see_through != [want.x, want.y, want.z, want.z]:
+			wrong.append([names[i], see_through])
+		_lab(names[i], null)
+	_check("comic: each of the four line settings changes its own group's line and no other, 1 is as it always was", all_one and wrong.is_empty() and _last_pass().get_shader_parameter(&"lines") == Vector4.ONE, [all_one, wrong])
+	var shot := Shot.new()
+	shot.def = load("res://resources/enemies/shots/orb.tres")
+	shot.spawn_at = f.global_position + Vector3(0, 6, 0)
+	Fx.world().add_child(shot)
+	await _frames(2)
+	var its := {f: [], shot: [], null: []}   # whose -> what its plain things say they are
+	for e: Array in _comic().world._stood:
+		var g = e[0].get_ref()
+		if g != null and g.is_inside_tree() and (e[2] as ShaderMaterial).shader.resource_path.contains("/plain/"):
+			var of: Variant = f if f.is_ancestor_of(g) else shot if is_instance_valid(shot) and shot.is_ancestor_of(g) else null
+			if of != null or ComicWorld.whose_is(g) == ComicWorld.Whose.PLACE:
+				its[of].append(e[2].get_shader_parameter(&"st_kind"))
+	_check("comic: an enemy nobody drew is an enemy to the black line, a plain shot something that flies, a plain wall a place", not its[f].is_empty() and its[f].all(func(v: Variant) -> bool: return v == 2.0) \
+		and not its[shot].is_empty() and its[shot].all(func(v: Variant) -> bool: return v == 3.0) and its[null].all(func(v: Variant) -> bool: return v == null), [its[f].size(), its[shot], its[null].size()])
+	shot.queue_free()
+	var silent := []
+	for file: String in ["yours/hands", "yours/body", "yours/fire", "yours/embers", "world/player_coat", "world/yours_plain/cull_back", "world/gun_readout"]:
+		if not FileAccess.get_file_as_string(SHADERS + file + ".gdshader").contains("KIND_YOU"):
+			silent.append(file)
+	if not FileAccess.get_file_as_string(SHADERS + "world/flying_cut.gdshader").contains("kind_said(KIND_FLIES"):
+		silent.append("flying_cut")
+	_check("comic: all that's yours says so to the last pass, and so does a cut that flies", silent.is_empty(), silent)
 
 
 func _pixel_checks() -> void:

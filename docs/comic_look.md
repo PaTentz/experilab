@@ -14,6 +14,21 @@ talk it came from: [design/art_styles_talk.md](design/art_styles_talk.md). The t
 - The white glint, the crosshair and the ring round it stay clean and sharp. They aren't drawn on.
 - In VERTIGO what the hook grips keeps its purple glow, and ledges and doors their mint line.
 
+## How thick the black line is
+
+Lab > World > Comic look, four sliders (user, 2026-12-25: "they should be specific and should be categorized", "we should work smart and "group" some stuff ;)"). 1 = as drawn, 2 = double, 0 = no line. Only the line
+round things changes; the strokes drawn inside them stay.
+
+| Slider | What it's round |
+|---|---|
+| **Comic Line You** | you, your weapons, your hook, your slash |
+| **Comic Line Enemies** | enemies, bosses, their bodies and pieces, their slashes, the hanged ones in the Pit, VERTIGO's people |
+| **Comic Line Flying** | shots (theirs and yours), sparks, the health that flies to you |
+| **Comic Line Places** | houses, walls, floors, pillars, trees |
+
+**Something new is in one of the four by itself:** drawn by hand = an enemy, flat paint = a place; ComicWorld tells what nobody drew whose it is, by what it hangs on (a `Fighter`, a `Projectile`, you). A shader written
+by hand for something else says it itself: `kind.gdshaderinc`, the last lines of `yours/hands.gdshader` show how. The white edge round a tear or a thread you can send back isn't a black line: no slider changes it.
+
 ## Blood that stays
 
 Who you hurt has a wound where you hit them, and it stays till the try ends: on them, on your sword, your hands and your coat, on the floor and the walls. A cut is a cut, a shot a hole,
@@ -99,7 +114,7 @@ the writer's first line: then the writer leaves it alone (`assets/shaders/comic/
 - `ComicEffects`: what fades in the game shrinks here, so nothing is ever half see-through.
 - Who is burnt away burns in his own drawing: `ComicPieces` hands the fire his sheet and his paints.
 - What shines by itself (the hook's rings, lamps, fire) keeps its colour, and no line is drawn over its light.
-- The last pass, a sheet over the picture: the lines round things, black in the shade.
+- The last pass, a sheet over the picture: the lines round things, black in the shade. Whose a thing is (for its line) it reads out of how rough it says it is, or out of a normal that looks away from you: `kind.gdshaderinc`.
 
 Whoever asks a node for its material gets the comic's while it's on. Ask `ComicLook.own(material)` for the game's.
 

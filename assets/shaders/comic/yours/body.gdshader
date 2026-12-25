@@ -2,6 +2,7 @@ shader_type spatial;
 // All of you, drawn by hand: plates, boots and suit on one sheet, cables, laces and lights by themselves.
 render_mode ambient_light_disabled, cull_disabled;
 uniform sampler2D sheet : filter_linear_mipmap_anisotropic, repeat_disable;
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/comic/yours/coat.gdshaderinc"
 #include "res://assets/shaders/comic/yours/blood.gdshaderinc"
 void vertex() { st_on = VERTEX; }
@@ -34,4 +35,6 @@ void fragment() {
 	}
 	if (i < 12) { st_bloodied(c); }
 	put(ALBEDO, ROUGHNESS, c, left, abs(dot(NORMAL, VIEW)));
+	st_true = normalize(NORMAL);
+	NORMAL = kind_said(KIND_YOU, st_true);
 }

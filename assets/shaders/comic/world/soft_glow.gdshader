@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/soft_glow.gdshader: don't change it here. (made from: 50ffdf00bbf54f25b7a8fcb3c00d840d)
+// Written by tools/comic/writer from res://assets/shaders/soft_glow.gdshader: don't change it here. (made from: ee341836ad23bd0ff446eb640c03a328)
 shader_type spatial;
 // A soft ball of light on a sphere mesh (muzzle flashes, hits, explosions): bright in the middle and
 // fading to nothing at its edge, however the sphere is stretched, instead of a ball with a hard rim.
@@ -22,6 +22,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 instance uniform float st_left : instance_index(8) = 1.0;
 instance uniform float st_warm : instance_index(9) = 0.0;
+instance uniform float st_line : instance_index(14) = 1.0;   // how thick the black round it is
 varying vec3 at;      // this spot and the eye, in the ball's own space
 varying vec3 eye;
 varying float world_r;
@@ -94,7 +95,8 @@ void fragment() {
 		vec3 st_out = mix(shown.rgb * 0.8, vec3(1.0, 0.30, 0.02), st_warm), st_mid = mix(mix(vec3(1.0, 0.72, 0.16), shown.rgb, 0.4), vec3(1.0, 0.66, 0.10), st_warm);
 		ALBEDO = st_x > mix(0.42, 0.34, st_warm) ? vec3(1.0, 0.97, 0.86) : st_x > mix(0.20, 0.17, st_warm) ? st_mid : st_out;
 		ALBEDO = st_x < 0.02 + st_k ? vec3(0.0016, 0.0012, 0.0022) : ALBEDO;
-		ALPHA *= step(0.02, st_x) * step(0.08, st_top);
+		float st_from = 0.02 + st_k * (1.0 - st_line);   // (thicker: outward)
+		ALPHA *= max(step(max(st_from, 0.02), st_x), step(0.0001, x) * step(st_from, st_x)) * step(0.08, st_top);
 	}
 
 }

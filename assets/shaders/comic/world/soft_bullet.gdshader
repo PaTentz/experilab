@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/soft_bullet.gdshader: don't change it here. (made from: cc43c6f88ede79298ba64a0211c51d18)
+// Written by tools/comic/writer from res://assets/shaders/soft_bullet.gdshader: don't change it here. (made from: bd0453750b33f1e752dba700bced92db)
 shader_type spatial;
 // A soft line of light on the unit box Fx stretches from a shot's tail to its front (-z): bright along
 // the middle, fading to nothing at its sides and towards its tail, from any side you look at it. How
@@ -23,6 +23,7 @@ instance uniform float hang_stays = 0.0;
 instance uniform float hang_fade = 0.0;
 
 instance uniform float st_left : instance_index(8) = 1.0;
+instance uniform float st_line : instance_index(14) = 1.0;   // how thick the black round it is
 varying vec3 at;             // this spot and the eye, in metres, along the line's own axes
 varying vec3 eye;
 varying flat float r_out;    // its radius with the soft part
@@ -76,7 +77,7 @@ void fragment() {
 		vec3 st_mid = mix(vec3(1.0, 0.70, 0.18), color.rgb, 0.35);
 		ALBEDO = mix(vec3(0.0016, 0.0012, 0.0022), st_mid, smoothstep(st_k * 2.2, st_k * 3.2, st_x));
 		ALBEDO = mix(ALBEDO, vec3(1.0, 0.97, 0.88), smoothstep(0.24 - st_k, 0.24 + st_k, st_x));
-		ALPHA = smoothstep(0.0, st_k, st_x) * step(0.02, st_f);
+		ALPHA = smoothstep(0.0, st_k, st_x + min(st_k * 2.2 * (st_line - 1.0), 0.97 - st_top)) * step(0.02, st_f);   // (thicker: outward, the streak itself stays)
 	}
 
 }

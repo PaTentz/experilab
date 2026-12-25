@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 // assets/shaders/city/park_grass.gdshader, drawn (by hand, like park.gdshader here): two flat tones, no line round it (the last pass knows it by its normal).
+#include "res://assets/shaders/comic/kind.gdshaderinc"
 #include "res://assets/shaders/city/park_wind.gdshaderinc"
 uniform sampler2D lawn : source_color, filter_linear_mipmap, repeat_enable;   // (the lawn's own colours: at its foot, and all of it from afar, the grass is the lawn)
 varying float up_it;
@@ -57,6 +58,6 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	lit = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0));
-	NORMAL = normalize(vec3(-0.7, 0.0, -1.0));   // (round each blade a line was only a black tangle)
+	NORMAL = kind_said_only(KIND_GRASS, 0.0, SCREEN_UV, INV_PROJECTION_MATRIX);   // (round each blade a line was only a black tangle)
 }
 void light() { DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(lit, LIGHT), 0.0) / PI; }

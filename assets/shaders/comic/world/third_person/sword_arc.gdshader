@@ -1,5 +1,6 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: 8296062f7d438908f33051a42374e8ec)
+// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: 1dfb1832745d4bbf8181311e953be7b0)
 shader_type spatial;
+uniform float line = 1.0;   // how thick the black round it is
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
 // The arc a cut leaves in the air (ThirdPersonArc): a hot thin edge where the tip went, a dark torn smear behind it, eaten away from its beginning.
 // UV.x: 0..1 along the cut, UV.y: across it (1 = the far edge). UV2.x: 0 = the flat smear, 1 = its edge standing up (what you see from behind him).
@@ -33,7 +34,7 @@ void fragment() {
 	}
 	vec3 glow = hot.rgb * smear * 0.95 + mix(hot.rgb, vec3(1.0), 0.45) * edge * 1.5 * thin;
 	float st_a = smear * (stands ? 1.7 : 1.3) * left * (1.0 - gone), st_k = clamp(fwidth(st_a), 0.01, 0.3), st_e = edge * thin * left * (1.0 - gone), st_ke = clamp(fwidth(st_e), 0.01, 0.4);
-	float st_core = smoothstep(0.45 - st_ke, 0.45 + st_ke, st_e), st_on = max(smoothstep(0.16 - st_k, 0.16 + st_k, st_a), st_core);
+	float st_core = smoothstep(0.45 - st_ke, 0.45 + st_ke, st_e), st_ink = 0.36 * pow(0.16 / 0.36, line), st_ki = line > 1.0 ? min(st_k, st_ink * 0.9) : st_k, st_on = max(smoothstep(st_ink - st_ki, st_ink + st_ki, st_a), st_core);
 	vec3 st_c = mix(mix(vec3(0.0), vec3(0.72, 0.17, 0.025), smoothstep(0.36 - st_k, 0.36 + st_k, st_a)), vec3(1.0, 0.86, 0.62), st_core);
 	ALBEDO = st_c * st_on;
 	ALPHA = st_on;

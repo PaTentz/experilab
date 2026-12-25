@@ -461,6 +461,11 @@ Measured: they were right. The shadows had been filled with a pale blue (the Pit
 
 **User (2026-12-25), when Claude started on the old practice box's colours:** "come on dude, in these practice, stuff, that are old, you dont need to spend time i think..."
 
+
+## How thick the black line is (2026-12-25)
+**User:** "is there a setting of how much "edge" ink i want? (i dont know if i m saying it correctly)". Shown the picture with a thin, a normal and a double line, asked whether to add a setting for it. **User:** "yes that's what i meant. but they should be specific and should be categorized. i dont want for example the same "ink" setting that i have for the houses, to be the same as my character, or i dont want the projectiles to have the same ink outline as the enemies. these we re just examples, i hope you understand what i mean" "does that make sense? or it sounds completely illogical?" "we should work smart and "group" some stuff ;)"
+- In: four sliders, Lab > World > Comic look: you and your weapons, enemies, what flies, places. All at 1 = as it was. Who is in which: [comic_look.md](../comic_look.md#how-thick-the-black-line-is).
+
 ## Not known yet
 - Whether ink is comfortable to look at for a long fight: only playing it tells.
 - Sin City hasn't been looked at while moving, and only with the sword.
