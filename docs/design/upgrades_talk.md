@@ -229,3 +229,22 @@ So: no gun in the left hand.
 - **Near:** Metal Gear Solid 3, Snake's pistol and knife together. With a sword and a full guard: not looked for.
 
 **Asked by Claude:** shall I make a still picture of gun right, sword left, before anything else? (nothing in the game changes)
+
+**User (2026-12-25), on THE SWAP:** "i know about these stuf you said "whats wrong with it" thats why i m discussing so that we may come up with something imaginative i dont know!"
+So: in this talk no lists of what's wrong. They see that themselves; bring an idea that turns it into something. THE SWAP: no yes, not imaginative enough.
+
+### Three wilder ways (Claude's, nothing agreed), none with a gun in the left hand
+**OFF THE LEASH.** Grows out of their own SENTIENT idea ([the_game.md](the_game.md)): the weapons are alive. You hold one; the ones you don't hold are loose in the hall and fight their own way. So every weapon is two: how it is in your hand, and what it does when you let it go.
+- The hand cannon, loose: a fat mean dog. Runs along with you, jumps on somebody's back and fires from there.
+- The sword, loose: picks the biggest one and duels him by itself. Right mouse, and it throws itself in front of the next blow: the guard is always there, also with the gun in your hand.
+- Changing weapons: you let one go and call the other; it flies through everybody in between into your hand.
+- Every new weapon makes the pack bigger. Upgrades are about how they get on: one loads itself with another, one is jealous, two go for the same one together.
+- "Let loose" is then what every weapon can do, as well as a kind of its own.
+
+**LEFTY.** Your left hand has a mouth in the palm. It doesn't hold the gun, it ate it. Same key as the punch: close it bites, far it spits what it ate. It has room for two things and mixes them: the hand cannon and the tick, and it shoots ticks. It eats the hearts you tear out too. (And a clue, if he turns out to be a sentient himself.)
+
+**JUGGLING.** You never put a weapon away, you throw it up. While it's in the air it spins and shoots all round, or cuts; you fight on with the other one and it drops back into your hand. Hit the flying gun with the sword and it fires everything it has at once. More weapons, more of them in the air. Near their own tossed bullet (2026-12-16).
+
+**Claude's pick:** OFF THE LEASH.
+**Near:** OFF THE LEASH: High on Life has living guns that talk, but you hold them; Astral Chain a beast on a chain (memory). LEFTY: Kirby 64 mixes two powers, Vampire Hunter D has a hand with a face (memory). JUGGLING: Go Gun, a small one where you throw your gun and it goes on shooting. Left out: arms torn off bosses that hold their weapon for you (ULTRAKILL gives you a boss's arm, Severed too).
+**Asked by Claude:** which one do they want to go on with?
