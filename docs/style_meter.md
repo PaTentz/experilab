@@ -23,7 +23,7 @@ Lab > Health & style > Style meter: points and ranks > Different Things Pay More
 ## The word
 
 The letter and the word are one: the rank's word with its first letter big, and that letter is the rank. A rank of two or three letters has a word for each, on each other: SKULL / SPLITTER reads SS downwards. (A word that doesn't begin
-with its letter gets it in front.) While she malfunctions she repeats herself: X-TREME, three times.
+with its letter gets it in front.) While she malfunctions she repeats herself: X-TERMINATE, three times.
 
 It fills with blood from below, as far as you are to the next rank; full = the next one, which starts empty. Stop, and it runs dry. While she malfunctions it's how much of that is left. The same dark red in every rank, darker than any
 red that means "only dodge". A hit breaks its big letters into bloody pieces. `BloodLetter` (scripts/ui/blood_letter.gd) draws the letters' faces with `assets/shaders/ui/blood_letter.gdshader`.

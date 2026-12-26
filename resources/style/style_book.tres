@@ -411,7 +411,7 @@ hint = "Win a fight."
 
 [sub_resource type="Resource" id="rank_d"]
 script = ExtResource("2_rank")
-words = PackedStringArray("DECENT")
+words = PackedStringArray("DRIP")
 color = Color(0.56, 0.55, 0.52, 1)
 points = 60.0
 drain = 6.0
@@ -437,7 +437,7 @@ heal_mult = 1.4
 [sub_resource type="Resource" id="rank_a"]
 script = ExtResource("2_rank")
 letter = "A"
-words = PackedStringArray("ATROCIOUS")
+words = PackedStringArray("ANIMAL")
 color = Color(0.86, 0.43, 0.14, 1)
 points = 480.0
 drain = 16.0
@@ -473,7 +473,7 @@ heal_mult = 2.25
 [sub_resource type="Resource" id="rank_x"]
 script = ExtResource("2_rank")
 letter = "X"
-words = PackedStringArray("X-TREME")
+words = PackedStringArray("X-TERMINATE")
 points = 1600.0
 drain = 42.0
 heal_mult = 2.5

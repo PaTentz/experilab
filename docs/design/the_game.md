@@ -337,4 +337,7 @@ soaks up the same blood from the tips: more with every rank, all of it at X. She
   had left them out; in the game they are there). So the letter is built, her hair stays an idea they like, for later.
 - **Then:** "also if we want to be smart. the letter and the word should be one, not too... otherwise whats the point? xD". So the big letter is the first letter of its word now, and the blood fills all of it. SS and SSS are their two and
   three words on each other (Claude's), XXX is X-TREME three times (Claude's). "and the pixel doesnt matter, for the time being, i wont be using the pixel style for a while".
+- **The words (2026-12-27):** "IF YOU HAVE BETTER SUGGESTIONS i am open...", "does it indeed feel escalating?", "so nothing else changes for the better?". Claude's, and their "ok": DRIP (was DECENT), CRUEL, BERSERK, ANIMAL (was
+  ATROCIOUS, which also means "really bad"), SLAUGHTER, SKULL SPLITTER, SUPERSONIC SKULL SMASHER, X-TERMINATE (was X-TREME). They tell what happens to her: the first blood, she likes it, loses control, nothing human left, everything dies.
+  XXX is X-TERMINATE three times: an order stuck in her head.
 - **What others do:** hair or a body that changes with power is old (Devil May Cry's Devil Trigger, Dragon Ball), clothes that get bloody are Bloodborne's. That it's the meter itself, filling and drying, is ours as far as I know.

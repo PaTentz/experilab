@@ -240,7 +240,7 @@ func _draw_broken() -> void:
 
 
 ## The rank's word as it's written: [[its big letters, the rest]], a line for each letter of the rank when it has a word for each (SS: Skull Splitter). While
-## she malfunctions she repeats herself: X-TREME, three times.
+## she malfunctions she repeats herself: X-TERMINATE, three times.
 func _word_lines() -> Array:
 	var d := _meter.rank_def()
 	var letter: String = d.letter if d != null else String(_last.get("letter", ""))

@@ -370,7 +370,7 @@ func _style_book_checks(m) -> void:
 	for d in b.mods:
 		mods_ok = mods_ok and d.word != "" and d.mult >= 1.0
 	_check("style: the book: ranks D C B A S SS SSS X, each word starts with its letter (the pure violence words), each needs more points and drains faster; every move has an event, words and points; every modifier a word",
-		letters == ["D", "C", "B", "A", "S", "SS", "SSS", "X"] and words_ok and rising and moves_ok and mods_ok and b.ranks[0].words[0] == "DECENT",
+		letters == ["D", "C", "B", "A", "S", "SS", "SSS", "X"] and words_ok and rising and moves_ok and mods_ok and b.ranks[0].words[0] == "DRIP",
 		[letters, words_ok, rising, moves_ok, mods_ok])
 	_style_event_check(b)
 
@@ -469,7 +469,7 @@ func _style_unit_checks(player, m) -> void:
 	var on_rank := func(r: int, up: bool, by_hit: bool) -> void: ups.append([r, up, by_hit])
 	m.rank_changed.connect(on_rank)
 	m.add_points(m.book.ranks[0].points + 1.0)
-	var to_d: bool = m.letter() == "D" and m.rank_word == "DECENT" and ups.size() == 1 and ups[0] == [0, true, false]
+	var to_d: bool = m.letter() == "D" and m.rank_word == "DRIP" and ups.size() == 1 and ups[0] == [0, true, false]
 	m.points = m._points_at(2.5)   # (halfway through B)
 	m._update_rank(false)
 	var hp: float = player.health
@@ -482,7 +482,7 @@ func _style_unit_checks(player, m) -> void:
 	m._on_hurt(0.0)   # (a perfect dodge: nothing taken)
 	var dodge_keeps: bool = m.points == p_before
 	m.rank_changed.disconnect(on_rank)
-	_check("style: enough points make D (DECENT); a hit that takes a quarter of your health drops exactly one rank (B halfway -> C halfway); nothing taken drops nothing",
+	_check("style: enough points make D (DRIP); a hit that takes a quarter of your health drops exactly one rank (B halfway -> C halfway); nothing taken drops nothing",
 		to_d and one_down and dodge_keeps, [to_d, pos_after, hp_lost, one_down, dodge_keeps])
 	# Drain: each rank its own speed, faster when quiet, faster out of a fight.
 	m.points = m._points_at(4.5)   # (S)
@@ -539,7 +539,7 @@ func _style_ui_checks(player, m, main) -> void:
 	m.event("punch_parry")
 	await _frames(2)
 	var s: Dictionary = ui.showing()
-	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ATROCIOUS" and Array(s["feed"]).has("PARRY") and is_equal_approx(float(s["heals"]), 1.6)
+	var shows: bool = s["visible"] and s["letter"] == "A" and s["word"] == "ANIMAL" and Array(s["feed"]).has("PARRY") and is_equal_approx(float(s["heals"]), 1.6)
 	m.event("riposte")   # (the sword tells it when a riposte lands: weapons, the riposte check)
 	await _frames(1)
 	var riposte_line: bool = Array(ui.showing()["feed"]).has("RIPOSTE")
@@ -547,7 +547,7 @@ func _style_ui_checks(player, m, main) -> void:
 	await _frames(1)
 	var off_hidden: bool = not ui.showing()["visible"]
 	ui.shown = true
-	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS), what it does to heals (x1.6) and the feed (PARRY, RIPOSTE); its 'shown' knob (the setting's twin) hides it",
+	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ANIMAL), what it does to heals (x1.6) and the feed (PARRY, RIPOSTE); its 'shown' knob (the setting's twin) hides it",
 		empty_hidden and shows and riposte_line and off_hidden, [empty_hidden, s, riposte_line, off_hidden])
 	# The letter fills with blood, as far as you are to the next rank.
 	var fill := func(pos: float) -> float:
@@ -589,7 +589,7 @@ func _style_ui_checks(player, m, main) -> void:
 	var other: Array = ui.showing()["lines"]
 	m.rank_word = word
 	_check("style UI: the letter is the first of its own word (SLAUGHTER); SS and SSS are a line for each of their words; the big letters are always the rank",
-		written.get("S") == ["SLAUGHTER"] and written.get("D") == ["DECENT"] and written.get("SS") == ["SKULL", "SPLITTER"] and written.get("SSS") == ["SUPERSONIC", "SKULL", "SMASHER"] and written.get("X") == ["X-TREME"] and other == ["X BONES"],
+		written.get("S") == ["SLAUGHTER"] and written.get("D") == ["DRIP"] and written.get("SS") == ["SKULL", "SPLITTER"] and written.get("SSS") == ["SUPERSONIC", "SKULL", "SMASHER"] and written.get("X") == ["X-TERMINATE"] and other == ["X BONES"],
 		[written, other])
 	m.reset()
 
