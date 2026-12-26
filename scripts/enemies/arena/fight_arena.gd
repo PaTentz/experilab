@@ -101,6 +101,8 @@ func _ready() -> void:
 		if places[i] != null:
 			_held[i + 2] = [places[i].instantiate()] as Array[Node]
 	_bring_wave()
+	for later in fighters.slice(_came):
+		ComicLook.expect(later)
 	for f in find_children("*", "Fighter", true, false):
 		_hook(f)
 	pair = get_node_or_null("Pair") as Pair

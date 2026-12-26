@@ -49,6 +49,10 @@ func _reader_checks() -> void:
 		await process_frame
 		if BackgroundReader._on == path:
 			break
+	var held: Resource = load("res://assets/materials/comic/hud.tres")
+	var other := BackgroundReader.now(held.resource_path)
+	_check("reader: a file that's in memory is there at once, without waiting for the one being read", other == held and BackgroundReader._on == path and BackgroundReader._got == null, [other, BackgroundReader._on])
+	BackgroundReader.forget(held.resource_path)
 	(func() -> void: got.theirs = BackgroundReader.now(path)).call_deferred()
 	got.reading = BackgroundReader._on == path and BackgroundReader._got == null and BackgroundReader._thread.is_alive()
 	got.mine = BackgroundReader.now(path)

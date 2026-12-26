@@ -97,7 +97,7 @@ static func is_ours(n: Node) -> bool:
 ## This place is up, new or once more (`another`: it wasn't here before): what was in the last one is forgotten, and who came before it (you, the sun) is dressed for this one.
 func new_place(another: bool) -> void:
 	_forget_the_gone()
-	pieces.new_place()
+	pieces.new_place(another)
 	effects.new_place()
 	if not another:
 		return

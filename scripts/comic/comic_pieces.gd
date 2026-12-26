@@ -23,6 +23,10 @@ var drawn_arena := true
 var _looks := {}      # "WHO/PIECE" -> [its material, its shape] (null: it isn't drawn)
 var _own_of := {}     # a drawn material -> what the game has there (null: the shape's own)
 var _told := {}       # the drawn materials that know how theirs moves
+var _asked := {}      # a folder of drawings that was read ahead -> [in which place, its keys]
+var _place := 0       # (how many there were)
+static var _drawn_in := {}   # an enemy's scene -> the folders its drawings are in
+static var _redrawn := {}    # a shape of the game -> has the comic another one for it?
 var _walls: Array[WeakRef] = []
 
 
@@ -192,10 +196,21 @@ func yours() -> Dictionary:
 	return out
 
 
-func new_place() -> void:
+## A place is up. Once more the same one (`another` off): the same enemies are drawn there. Another: what nobody asked for since the last one goes, but what's in your hands
+## and what places are made of. (Its own were asked for before it was up.)
+func new_place(another: bool) -> void:
 	_walls = _walls.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
-	for key: String in _looks.keys():   # (the next fight has others; what's in your hands is there in every one)
-		if not key.get_slice("/", 0) in YOURS and not key.begins_with("places/"):
+	if not another:
+		return
+	_place += 1
+	for who: String in _asked.keys():
+		if _asked[who][0] < _place - 1 and not who in YOURS:
+			for key: String in _asked[who][1]:
+				BackgroundReader.forget(LOOKS + key + ".tres")   # (one that never came)
+				BackgroundReader.forget(OUR_MODELS + key + ".res")
+			_asked.erase(who)
+	for key: String in _looks.keys():
+		if not key.get_slice("/", 0) in YOURS and not key.begins_with("places/") and not _asked.has(key.get_base_dir()):
 			_looks.erase(key)
 
 
@@ -222,10 +237,50 @@ func warm(info: ModeInfo) -> void:
 		_ask("blade/under")
 
 
+## One of these comes into the fight later: what it's drawn with is read ahead. (Read as it comes in, it stopped the game for 60 to 100 ms.)
+func expect(who: PackedScene) -> void:
+	var path := who.resource_path
+	if not _drawn_in.has(path):
+		var all := {}
+		_folders_in(who.get_state(), all)
+		if all.has("blade"):
+			all["blade/under"] = true
+		_drawn_in[path] = all.keys().filter(func(folder: String) -> bool: return not ResourceLoader.list_directory(LOOKS + folder).is_empty())
+	for folder: String in _drawn_in[path]:
+		_ask(folder)
+
+
+# The folders that the shapes in this scene are from (by those, as _key does).
+static func _folders_in(scene: SceneState, all: Dictionary) -> void:
+	for i in scene.get_node_count():
+		var inside := scene.get_node_instance(i)
+		if inside != null:
+			_folders_in(inside.get_state(), all)
+		for p in scene.get_node_property_count(i):
+			var what: Variant = scene.get_node_property_value(i, p)
+			if what is Mesh and (what as Mesh).resource_path.begins_with(MODELS):
+				all[(what as Mesh).resource_path.trim_prefix(MODELS).get_base_dir()] = true
+
+
+## Has this shape of the game another one in the comic? (Then the game's own is never seen, or cut.)
+static func redraws(mesh: Mesh) -> bool:
+	var path := mesh.resource_path
+	if not _redrawn.has(path):   # (asked for every piece of everyone who comes in: the disk only once)
+		_redrawn[path] = path.begins_with(MODELS) and not path.begins_with(OUR_MODELS) and ResourceLoader.exists(OUR_MODELS + path.trim_prefix(MODELS))
+	return _redrawn[path]
+
+
 func _ask(who: String) -> void:
+	if _asked.has(who):
+		_asked[who][0] = _place
+		return
+	var keys := PackedStringArray()
 	for f in ResourceLoader.list_directory(LOOKS + who):
+		if not f.ends_with(".tres"):
+			continue
 		var key := who + "/" + f.get_basename()
-		if f.ends_with(".tres") and not _looks.has(key):
+		keys.append(key)
+		if not _looks.has(key):
 			BackgroundReader.ask(LOOKS + key + ".tres")
-			if ResourceLoader.exists(OUR_MODELS + key + ".res"):
-				BackgroundReader.ask(OUR_MODELS + key + ".res")
+			BackgroundReader.ask(OUR_MODELS + key + ".res")   # (none: nothing is read)
+	_asked[who] = [_place, keys]

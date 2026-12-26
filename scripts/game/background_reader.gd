@@ -60,7 +60,8 @@ static func now(path: String) -> Resource:
 	_last_here = Engine.get_process_frames()   # (what is in it reads more as it comes in)
 	if _kept.has(path):
 		return _kept[path]
-	settle()   # (it may be the one that is on)
+	if path == _on or not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: it doesn't wait for the one that is on)
+		settle()
 	_waiting.erase(path)
 	if not _kept.has(path) and ResourceLoader.exists(path):
 		_kept[path] = here(path)

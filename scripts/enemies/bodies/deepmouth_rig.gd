@@ -40,6 +40,7 @@ extends Node3D
 @export var splash: BurstLook
 
 const CHUNKS := 5     ## (the pieces it comes apart in: tools/bodies/deepmouth.js)
+const CHUNK := "res://assets/models/deepmouth/chunk_%d.res"
 const FOOT := 1.0   ## (the ring stands this high on its eels)
 
 var _f: Fighter
@@ -62,6 +63,8 @@ func _ready() -> void:
 	water.set_instance_shader_parameter(&"shift", randf() * 20.0)
 	if _f != null:
 		_f.died.connect(fall)
+	for i in CHUNKS if falls_apart and not Engine.is_editor_hint() else 0:   # (read as it dies, they'd stop the game)
+		BackgroundReader.ask(CHUNK % (i + 1))
 
 
 func _process(delta: float) -> void:
@@ -105,7 +108,7 @@ func fall() -> void:
 			var mid := Vector3(cos(a) * 0.78, 0.66, sin(a) * 0.78)
 			var rb := LoosePiece.make(Transform3D(at.basis, ring.global_transform * mid), 30.0, lies_for, k, 0.1)
 			var m := MeshInstance3D.new()
-			m.mesh = BackgroundReader.here("res://assets/models/deepmouth/chunk_%d.res" % (i + 1))
+			m.mesh = BackgroundReader.now(CHUNK % (i + 1))
 			m.scale = Vector3.ONE * k
 			rb.add_child(m)
 			for s: float in [-0.36, 0.0, 0.36]:

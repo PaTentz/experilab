@@ -26,7 +26,7 @@ var of_fight := false   ## an enemy's or its arena's (LabEnemyTabs): it comes an
 var shown_as := ""   ## the name it goes by inside its category ("" = made from its title: LabLayout.short_name)
 var clashes := PackedStringArray()   ## settings two of its scripts both make, in words
 
-static var _read_before := {}   # what a kind of resource has, read once: [script, what's left out, ...] -> what _read_one says
+static var _read_before := {}   # what a kind of thing has, read once: [script, what's left out, ...] -> what _read_one says
 
 var _needs := {}   # what lab_needs() of its things says, once asked
 var _leave_out: Array   # settings that mean nothing here
@@ -212,17 +212,23 @@ func _read_settings() -> void:
 	settings = _by_name(props).values()
 
 
-# [props, {setting: info}] of a section with only this script in it. The same for every resource with the same script (20
-# enemies bring several sections each, all of the same few kinds): read once.
+# [props, {setting: info}] of a section with only this script in it. The same for everything with the same script (20 enemies bring
+# several sections each, all of the same few kinds): read once. (Not of a node that shows other ones by how it's
+# set, a hazard: _validate_property. A body part has that for the editor only.)
 func _read_one(o: Object) -> Array:
-	var key := [o.get_script(), _leave_out, title if LabLayout.has_own_order(title) else ""]
-	if o is Resource and _read_before.has(key):
+	var key := [o.get_script(), _leave_out, title if LabLayout.has_own_order(title) else "", _its_own_out(o)]
+	if _read_before.has(key):
 		return _read_before[key]
 	var grouped := LabLayout.regroup(title, _settings_on(o))
 	var read := [grouped, _by_name(grouped)]
-	if o is Resource:
+	if o is Resource or o is BodyPart or not o.has_method("_validate_property"):
 		_read_before[key] = read
 	return read
+
+
+# What a node leaves out itself. (A resource's: who brings its section asks it.)
+static func _its_own_out(o: Object) -> Array:
+	return o.call("lab_leaves_out") if o is Node and o.has_method("lab_leaves_out") else []
 
 
 # {setting: info}, in their order, without the headings.
@@ -237,7 +243,7 @@ static func _by_name(infos: Array) -> Dictionary:
 # What of this thing can be a setting, under its group headings. Godot lists a script's own before what the script it builds on
 # has: turned round, so what every enemy or every weapon has comes first.
 func _settings_on(o: Object) -> Array[Dictionary]:
-	var its_own_out: Array = o.call("lab_leaves_out") if o is Node and o.has_method("lab_leaves_out") else []   # (a resource's: who brings its section asks it)
+	var its_own_out := _its_own_out(o)
 	var part: Array = []
 	var parts: Array = [part]
 	var script_parts: Array = []
