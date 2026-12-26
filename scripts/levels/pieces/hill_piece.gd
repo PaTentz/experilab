@@ -57,6 +57,8 @@ const EVENED := 40     ## how often that part is evened out: less leaves steps w
 		way_surface = v
 		_changed()
 
+static var _known := {}    # (in the game) its numbers -> [its ground, its shapes]: when you come back to a place, they are there already
+
 var _land: Land
 var _listens: Path3D       # (editor)
 var _way_at: Transform3D   # (editor: where that stood)
@@ -74,6 +76,13 @@ class Land:
 	var half := 0.0                 ## half as wide as that is
 	var off: PackedFloat32Array     ## how far each point is from the middle of its path (FAR: not near it)
 	var foot: Rect2                 ## what the hill itself covers
+
+	## The same ground, for a hill that may lie somewhere else.
+	func again() -> Land:
+		var l := Land.new()
+		for what: StringName in [&"from", &"many", &"high", &"way", &"half", &"off", &"foot"]:
+			l.set(what, get(what))
+		return l
 
 	## How high it is there (world), -INF where there's only the flat ground.
 	func top_at(x: float, z: float) -> float:
@@ -113,11 +122,28 @@ class Land:
 ## Its ground (made once; again when one of its numbers changes).
 func land() -> Land:
 	if _land == null:
-		_land = _make_land()
+		var numbers := _numbers()
+		if _known.has(numbers):
+			_land = (_known[numbers][0] as Land).again()
+		else:
+			_land = _make_land()
+			if not Engine.is_editor_hint():
+				_known[numbers] = [_land.again(), []]
 	if is_inside_tree():
 		_land.out = global_transform
 		_land.inv = global_transform.affine_inverse()
 	return _land
+
+
+# All that says how it looks.
+func _numbers() -> Array:
+	var out: Array = [size, height, top, flat_top, uneven, variety, way_width, way_surface]
+	var p := _path()
+	if p != null and p.curve != null:
+		out.append_array([p.transform, p.curve.closed])
+		for i in p.curve.point_count:
+			out.append_array([p.curve.get_point_position(i), p.curve.get_point_in(i), p.curve.get_point_out(i)])
+	return out
 
 
 func _changed() -> void:
@@ -250,23 +276,30 @@ func _level_the_way(l: Land) -> void:
 	more.resize(l.high.size())
 	l.off.resize(l.high.size())
 	l.off.fill(FAR)
+	var wide := l.many.x   # (these sums are done tens of thousands of times: nothing is looked up twice in them)
+	var from := l.from
+	var high := l.high
+	var off := l.off
 	for k in l.way.size() - 1:
 		var a := l.way[k]
 		var ab := l.way[k + 1] - a
 		if ab.is_zero_approx():   # (two of its points in one place)
 			continue
+		var long := ab.length_squared()
 		var box := Rect2(a, Vector2.ZERO).expand(a + ab).grow(reach)
 		var lo := Vector2i(((box.position - l.from) / STEP).ceil()).maxi(0)
 		var hi := Vector2i(((box.end - l.from) / STEP).floor()).min(l.many - Vector2i.ONE)
 		for j in range(lo.y, hi.y + 1):
+			var n := j * wide + lo.x - 1
 			for i in range(lo.x, hi.x + 1):
-				var n := j * l.many.x + i
-				var q := l.from + Vector2(i, j) * STEP
-				var t := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+				n += 1
+				var q := from + Vector2(i, j) * STEP
+				var t := clampf((q - a).dot(ab) / long, 0.0, 1.0)
 				var d := q.distance_to(a + ab * t)
-				if d < l.off[n]:
-					l.off[n] = d
-					more[n] = (lerpf(rises[k], rises[k + 1], t) - l.high[n]) * (1.0 - smoothstep(flat, reach, d))
+				if d < off[n]:
+					off[n] = d
+					more[n] = (lerpf(rises[k], rises[k + 1], t) - high[n]) * (1.0 - smoothstep(flat, reach, d))
+	l.off = off
 	# Beside it that runs out evenly, whatever way the path bends: each point there between the four round it.
 	var beside := PackedInt32Array()
 	for j in range(1, l.many.y - 1):
@@ -276,37 +309,55 @@ func _level_the_way(l: Land) -> void:
 				beside.append(j * l.many.x + i)
 	for again in EVENED:
 		for n in beside:
-			more[n] = (more[n - 1] + more[n + 1] + more[n - l.many.x] + more[n + l.many.x]) * 0.25
+			more[n] = (more[n - 1] + more[n + 1] + more[n - wide] + more[n + wide]) * 0.25
 	for n in more.size():
-		l.high[n] += more[n]
+		high[n] += more[n]
+	l.high = high
 
 
 # ---------------------------------------------------------------- its shape
 
 func shapes() -> Array:
 	var l := land()
+	var kept: Array = _known[_numbers()][1] if not Engine.is_editor_hint() else []
+	if kept.is_empty():
+		kept.append_array(_shapes_of(l))
+	return kept
+
+
+func _shapes_of(l: Land) -> Array:
 	var points := PackedVector3Array()
 	var leans := PackedVector3Array()
 	var uvs := PackedVector2Array()
-	for j in l.many.y:
-		for i in l.many.x:
-			var p := l.from + Vector2(i, j) * STEP
-			points.append(Vector3(p.x, l.high[j * l.many.x + i], p.y))
+	var wide := l.many.x
+	var high := l.high
+	for n in high.size():
+		@warning_ignore("integer_division")
+		var i := Vector2i(n % wide, n / wide)
+		var p := l.from + Vector2(i) * STEP
+		points.append(Vector3(p.x, high[n], p.y))
+		uvs.append(p)
+		if i.x < 2 or i.y < 2 or i.x > wide - 3 or i.y > l.many.y - 3:
 			leans.append(_lean(l, p))
-			uvs.append(p)
+		else:   # (the same, but it's known which points lie round it)
+			var way_up := Vector3(high[n - 1] - high[n + 1], 2.0 * STEP, high[n - wide] - high[n + wide]).normalized()
+			leans.append(Vector3.UP.lerp(way_up, smoothstep(0.0, 0.5, high[n])).normalized())
 	var faces := PackedInt32Array()
 	for j in l.many.y - 1:
 		for i in l.many.x - 1:
-			var a := j * l.many.x + i
+			var a := j * wide + i
 			var b := a + 1
-			var c := a + l.many.x
+			var c := a + wide
 			var d := c + 1
-			for f: Array in [[a, b, c], [d, c, b]]:
-				if maxf(maxf(l.high[f[0]], l.high[f[1]]), l.high[f[2]]) > 0.0:   # (all of it under the ground: nobody sees it)
-					faces.append_array(f)
+			var shared := maxf(high[b], high[c])
+			if maxf(shared, high[a]) > 0.0:   # (all of it under the ground: nobody sees it)
+				faces.append_array([a, b, c])
+			if maxf(shared, high[d]) > 0.0:
+				faces.append_array([d, c, b])
 	var solid_faces := PackedVector3Array()
-	for f in faces:
-		solid_faces.append(points[f])
+	solid_faces.resize(faces.size())
+	for f in faces.size():
+		solid_faces[f] = points[faces[f]]
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(solid_faces)
 	var out: Array = [{"xf": Transform3D(), "mesh": _mesh(points, leans, uvs, faces), "shape": shape}]

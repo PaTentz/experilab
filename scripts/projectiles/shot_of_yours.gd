@@ -26,6 +26,7 @@ static func same(shot: Shot) -> int:
 static func _straight_on(shot: Shot, from: Vector3, to: Vector3, open: bool) -> bool:
 	if from.distance_to(to) <= 0.0001:
 		return false
+	PartBox.asked()
 	var q := PhysicsRayQueryParameters3D.create(from, to + (to - from).normalized() * (shot.radius if open else 0.0), Layers.SHOT_HITS)
 	var skip: Array[RID] = [shot.by_player.get_rid()]
 	var space := shot.get_world_3d().direct_space_state

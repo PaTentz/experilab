@@ -25,6 +25,8 @@ const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
 enum Whose { PLACE, YOURS, ENEMY, FLIES }   ## for the black line round it (assets/shaders/comic/kind.gdshaderinc)
 const SMOOTH := 0.0   ## how soft the sun's shadows are in VERTIGO: their soft edge is grain, pixel by pixel, and drawn flat that's a cloud of dots
 
+static var lights := {}   ## the ids of every light it came by (some of them may be gone: SeeThroughLights clears those out)
+
 var pieces: ComicPieces
 var effects: ComicEffects
 var city := false      ## it's VERTIGO
@@ -38,11 +40,12 @@ var _feels: Array[WeakRef] = []
 var _seen := {}        # the ids of the nodes that are done
 var _sheets := {}
 var _asks := {}        # Shader -> does it want to know whose the thing is (1), does it draw its own line (2)
-var _to_come := PackedStringArray()   # the game's shaders that have a comic text and don't wear it yet: some of them are read much later
+var _to_come := PackedStringArray()   # the game's shaders that have a comic text and don't wear it yet: some of them are read much later. And what stands in for plain materials in VERTIGO
 var _next := 0          # where in it to look on
 var behind := false     ## black, before the next place: some shaders it brings still wait for their text (Transition waits too)
 var _full := MANY       # so many changed properties, then it looks which of their things are gone
 static var _fresh := false
+static var _plain := {}   # what stands in for plain materials, by its file: kept (let go of, each was worked out anew whenever you came back to VERTIGO, 2 ms apiece)
 
 
 # ---------------------------------------------------------------- on and off
@@ -66,7 +69,8 @@ func take_off(root: Node) -> void:
 		if g != null:
 			_give(g, e[1], null)
 	_stood.clear()
-	_flat.clear()
+	for id: int in _flat.keys():
+		_no_stand_in(id)
 	_living.clear()
 	_soft.reverse()
 	for e: Array in _soft:
@@ -104,7 +108,8 @@ func new_place(another: bool) -> void:
 	var came_before := _seen.keys()
 	_living.clear()
 	_feels.clear()
-	_flat.clear()   # (the city's are others)
+	for id: int in _flat.keys():   # (the city's are others)
+		_no_stand_in(id)
 	_seen.clear()
 	for id: int in came_before:
 		var n := instance_from_id(id) as Node
@@ -135,7 +140,7 @@ func _forget_the_gone() -> void:
 	_stood = _stood.filter(there)
 	for id: int in _flat.keys():
 		if (_flat[id][0] as WeakRef).get_ref() == null:
-			_flat.erase(id)
+			_no_stand_in(id)
 	for id: int in _seen.keys():
 		if not is_instance_id_valid(id):
 			_seen.erase(id)
@@ -154,6 +159,8 @@ func fit(n: Node, again := false) -> void:
 	elif n is FighterFeel:
 		_feels.append(weakref(n))
 	elif n is Light3D:
+		(n as Light3D).layers |= Layers.SEEN_THROUGH   # (a camera has only the lights it sees itself: these fall on an enemy you see through too)
+		lights[n.get_instance_id()] = true
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
 		elif n is DirectionalLight3D:
@@ -262,6 +269,8 @@ func dress(s: Shader) -> void:
 
 # What the comic says instead of this shader of the game ("": nothing).
 func _text_for(s: Shader) -> String:
+	if s.resource_path.begins_with(WORLD):   # (it's the comic's own)
+		return s.code
 	if not _own.has(s):
 		var path := WORLD + s.resource_path.trim_prefix(SHADERS)
 		_own[s] = [s.code, FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""]
@@ -334,6 +343,13 @@ static func _give(g: GeometryInstance3D, surface: int, m: Material) -> void:
 		RenderingServer.instance_set_surface_override_material(g.get_instance(), surface, m.get_rid() if m != null else RID())
 
 
+# What stood in for this material isn't needed any more. (Only the renderer knew them: they were on no node.)
+func _no_stand_in(id: int) -> void:
+	for m: Variant in (_flat[id] as Array).slice(1):
+		LetGo.later(m as Resource)
+	_flat.erase(id)
+
+
 # What stands in for a plain material here (null: it's light, or see-through: it stays as it is).
 func _in_flat_paint(m: StandardMaterial3D, whose: Whose, in_hands: bool) -> ShaderMaterial:
 	var id := m.get_instance_id()
@@ -353,11 +369,17 @@ func _in_flat_paint(m: StandardMaterial3D, whose: Whose, in_hands: bool) -> Shad
 	return _flat[id][k]
 
 
+func _plain_one(path: String) -> Shader:
+	if not _plain.has(path):
+		_plain[path] = BackgroundReader.here(path)
+		_give_sheets(_plain[path])
+	return _plain[path]
+
+
 func _made_like(m: StandardMaterial3D, name: String, whose: Whose, in_hands: bool) -> ShaderMaterial:
 	var cull: String = ["cull_back", "cull_front", "cull_disabled"][m.cull_mode]
 	var to := ShaderMaterial.new()
-	to.shader = BackgroundReader.here(WORLD + ("shines_plain/%s.gdshader" % cull if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else "yours_plain/%s.gdshader" % cull if in_hands else "city_plain/%s_%s.gdshader" % [STROKES.get(name, "bare"), cull] if city else "plain/%s.gdshader" % cull)) as Shader
-	_give_sheets(to.shader)
+	to.shader = _plain_one(WORLD + ("shines_plain/%s.gdshader" % cull if m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED else "yours_plain/%s.gdshader" % cull if in_hands else "city_plain/%s_%s.gdshader" % [STROKES.get(name, "bare"), cull] if city else "plain/%s.gdshader" % cull))
 	to.set_shader_parameter(&"picture", m.albedo_texture)
 	to.set_shader_parameter(&"uv_scale", m.uv1_scale)
 	to.set_shader_parameter(&"uv_from", m.uv1_offset)
@@ -421,12 +443,26 @@ func _dress_ahead() -> void:
 		_next -= 1
 		if _worn.has(s):
 			continue
-		dress(s)
+		if path.begins_with(WORLD):
+			_plain_one(path).get_rid()   # (only now it's worked out)
+			BackgroundReader.forget(path)
+		else:
+			dress(s)
 		if Time.get_ticks_usec() >= until:
 			if not black:
 				return
 			behind = true   # (if there's another one)
 	behind = false
+
+
+## VERTIGO comes next: what stands in for plain materials there is read, and made before it's needed (in the frame it comes in they took 40 ms).
+func expect_city() -> void:
+	for folder: String in ["plain/", "yours_plain/", "shines_plain/", "city_plain/"]:
+		for f in ResourceLoader.list_directory(WORLD + folder):
+			var path := WORLD + folder + f
+			if f.ends_with("cull_back.gdshader") and not _plain.has(path) and not path in _to_come:   # (hardly anything there is seen from inside)
+				_to_come.append(path)
+				BackgroundReader.ask(path)
 
 
 # Every shader of the game with a comic text in there.

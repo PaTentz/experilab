@@ -912,11 +912,62 @@ func _part_settings_checks() -> void:
 			if spec.size() < 3 or not (sfx._making.has(spec) or sfx._built.has(spec)):
 				missing.append(from)
 	_check("enemy sounds: made ready before the first of a kind comes, its parts' sounds are begun too (a gaze's, a digger's, how it dies)", looked == 4 and missing.is_empty(), missing)
+	# And every other sound of every enemy, however deep in its files (its moves' shots, what those leave). Shorter than a quarter of a second in all
+	# its layers it takes about 1 ms: that may be made as it plays.
+	var on_the_spot := []
+	var in_all := 0
+	var in_shots := 0
+	for called: String in load("res://scripts/lab/fight_commands.gd").fighter_names():
+		var scene: PackedScene = load("res://scenes/enemies/%s.tscn" % called)
+		var like_it = scene.instantiate()
+		var its := {}
+		var seen := {}
+		_sounds_in(like_it.def, called, its, seen)
+		for n: Node in [like_it] + like_it.find_children("*", "", true, false):
+			_sounds_in(n, called, its, seen)
+		for spec: Array in its:
+			sfx._built.erase(spec)
+		warmup._made.erase(like_it.def)
+		like_it.free()
+		warmup.get_ready(scene)
+		for spec: Array in its:
+			in_all += 1
+			in_shots += int((its[spec] as String).contains(".shot"))
+			if not (sfx._making.has(spec) or sfx._built.has(spec)):
+				on_the_spot.append(its[spec])
+	_check("enemy sounds: made ready before the first of a kind comes, every one of every enemy, its shots' too", in_all > 100 and in_shots >= 10 and on_the_spot.is_empty(), [in_all, in_shots, on_the_spot])
 	await _mode_back(10)
 
 
+# Every sound made from layers that `o` holds, in its files and the files in those: its recipe -> where it is.
+func _sounds_in(o: Object, at: String, out: Dictionary, seen: Dictionary) -> void:
+	if o == null or seen.has(o):
+		return
+	seen[o] = true
+	if o is SoundDef:
+		var secs := 0.0
+		for l: SoundLayer in o.layers:
+			secs += l.duration
+		if o.file == null and secs >= 0.25:
+			out[root.get_node("Sfx")._spec_of(o)] = at
+		return
+	for info: Dictionary in o.get_property_list():
+		if info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var v: Variant = o.get(info["name"])
+			for x: Variant in (v if v is Array else [v]):
+				if x is Resource and x.get_script() != null:
+					_sounds_in(x, "%s.%s" % [at, info["name"]], out, seen)
+
+
 func _pit_checks() -> void:
+	var sfx = root.get_node("Sfx")
+	var tears: Array = sfx._spec_of(load("res://resources/sounds/torn_skin_sound.tres"))
+	if sfx._making.has(tears):
+		sfx._built_from(tears)
+	sfx._built.erase(tears)   # (as if there had been no such ceiling yet)
+	var made_before: bool = sfx._making.has(tears)
 	await _switch_mode(17, 20)
+	_check("the pit's ceiling: its tearing sound is made as the Pit loads, not as it tears", not made_before and tears.size() > 5 and sfx._making.has(tears), [made_before, tears.size()])
 	var player = get_first_node_in_group("player")
 	player.invulnerable = true
 	var a = get_first_node_in_group("run").fight

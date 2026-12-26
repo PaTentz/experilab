@@ -120,6 +120,8 @@ const PAINT := {
 }
 const EYES := """
 varying float st_strokes;
+instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);   // (your hit's white, the red of "only dodge": FighterFeel)
+const bool OWN_BURN = true;   // (its `burn` is how brightly it looks: its rig's to say, not FighterFeel's)
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
 void fragment() {
 	vec3 d = normalize(ball_way), up_way = cross(out_way, long_way), side = d - gaze * dot(d, gaze);
@@ -145,11 +147,13 @@ void fragment() {
 	c = mix(mix(c, vec3(1.0), spot), lid_c, shut);
 	ink = mix(ink * (1.0 - spot), max(fold, 1.0 - st_past(from, 0.055)), shut);
 	st_strokes = 0.5;
+	float laid = over.a * 0.55;   // (half: you still see where it looks)
+	c = mix(c, over.rgb, laid);
 	ALBEDO = c;
 	ROUGHNESS = ink > 0.5 ? 0.54 : 0.54 + 0.22 * clamp(sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)), 0.10, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	EMISSION = (c * 0.02 + col * bright * (1.0 - shut)) * (1.0 - ink);
+	EMISSION = (c * max(0.02, laid) + col * bright * (1.0 - shut) * (1.0 - laid)) * (1.0 - ink);
 	st_true = normalize(NORMAL);
 	NORMAL = kind_said(KIND_ENEMY, st_true);
 }
@@ -203,7 +207,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float a = max(max(mix(0.42, 0.66, pale), shine_ * 0.92), max(ink, max(up_ * 0.8, max(burn * 0.94, over.a * 0.8))));
-	ALPHA = FRONT_FACING ? a : a * 0.45;
+	ALPHA *= FRONT_FACING ? a : a * 0.45;   // (it starts at 1, less when it's between you and the camera behind you: ThirdPersonSeeThrough)
 }
 """
 ## Wet hair: black, every few strands with a band of light across.

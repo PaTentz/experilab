@@ -64,8 +64,7 @@ func _film(together: bool) -> Array:
 	var film := []
 	var most := 0
 	for f in FRAMES:
-		await process_frame
-		await RenderingServer.frame_post_draw
+		await process_frame   # (the picture of the frame before is done: that's the one get_image() waits for)
 		film.append(root.get_texture().get_image().get_data())
 		most = maxi(most, (_field.call("list") as Array).size())
 	print("GLIDE %s: %d in the lists at most" % ["together" if together else "a node each", most])

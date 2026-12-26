@@ -43,6 +43,7 @@ static func wall(radius: float, height: float, look: Surface, noise: FastNoiseLi
 static func top(radius: float, height: float, look: Surface) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = "Top"
+	body.set_meta(Layers.NO_SHADOW, true)   # (the light from above stands over it)
 	var block := BoxShape3D.new()
 	block.size = Vector3((radius + WIDER) * 2.0, 4.0, (radius + WIDER) * 2.0)
 	var cs := CollisionShape3D.new()

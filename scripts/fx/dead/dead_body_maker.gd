@@ -124,7 +124,7 @@ func _put_on(m: MeshInstance3D, p: DeadPiece) -> void:
 	PixelLook.part_of(c, m)
 	p.add_child(c)
 	c.global_transform = m.global_transform
-	c.set_instance_shader_parameter(&"shift", m.get_instance_shader_parameter(&"shift"))
+	PaintTold.copy(m, c, [&"shift"])
 	p.skins.append(c)
 	_made[m] = p
 

@@ -39,7 +39,9 @@ func _initialize() -> void:
 	RenderingServer.frame_pre_draw.connect(func() -> void:
 		_drew = Time.get_ticks_usec()
 		_scripts += _drew - _began)
-	RenderingServer.frame_post_draw.connect(func() -> void: _drawing += Time.get_ticks_usec() - _drew)
+	# (Drawn on a core of its own, the scripts' part holds the wait for the picture before too: --render-thread safe to see them alone.)
+	if not Swarm.apart:
+		RenderingServer.frame_post_draw.connect(func() -> void: _drawing += Time.get_ticks_usec() - _drew)
 	for run: String in String(_perf.arg("runs", "0,30,30-smoke,30-fire,30-sparks,30-ring,30-light,p300")).split(","):
 		await _time(run)
 	quit()
@@ -85,7 +87,10 @@ func _time(run: String) -> void:
 		var now := Time.get_ticks_usec()
 		times.append((now - last) / 1000.0)
 		last = now
-		card += _perf.render_ms(self).y
+		var drawn: Vector2 = _perf.render_ms(self)
+		card += drawn.y
+		if Swarm.apart:
+			_drawing += roundi(drawn.x * 1000.0)
 	print("BOOM %-14s %3d fps, a frame %5.2f ms (slowest 1%%: %5.1f), scripts and tweens %5.2f, drawing %5.2f, the graphics card %5.2f, %d nodes" % [run, times.size() / ((last - from) / 1000000.0), (last - from) / 1000.0 / times.size(),
 		_perf.stats(times)["p99"], _scripts / 1000.0 / times.size(), _drawing / 1000.0 / times.size(), card / times.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 	_booms = 0.0

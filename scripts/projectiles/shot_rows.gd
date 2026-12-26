@@ -49,7 +49,7 @@ var light: Array = []                ## its own light, or null
 
 var _field: ShotField
 var _free := PackedInt32Array()
-var _batch := MultiMesh.new()
+var _batch := Swarm.new()
 var _shown: MultiMeshInstance3D
 
 
@@ -58,10 +58,9 @@ func _init(field: ShotField, d: ShotDef, c: Color) -> void:
 	def = d
 	color = c
 	body = d.body_now()
-	_batch.transform_format = MultiMesh.TRANSFORM_3D
 	_batch.mesh = _mesh_of(body)
 	_shown = MultiMeshInstance3D.new()
-	_shown.multimesh = _batch
+	_batch.drawn_by(_shown)
 	if body.material != null:
 		_shown.material_override = body.material
 		_shown.set_instance_shader_parameter(&"colour", c)
@@ -137,8 +136,7 @@ func add(k: int, from: Vector3, way: Vector3, by: Node3D, who: Node3D, deep: int
 		velocity[i] = ShotCrawl.launch(way)
 	_shown.visible = true
 	_batch.visible_instance_count = top
-	_batch.set_instance_transform(i, _lies(i))
-	_batch.reset_instance_physics_interpolation(i)
+	_batch.put_at_once(i, _lies(i))
 
 
 ## It's over, and its slot is free again. Its place under Max Enemy Shots and its light are given back when the tick is over, as a node's are
@@ -156,8 +154,7 @@ func end(i: int, at_once := false) -> void:
 	held_by[i] = null
 	unlight(i, at_once)
 	_free.append(i)
-	_batch.set_instance_transform(i, GONE)
-	_batch.reset_instance_physics_interpolation(i)
+	_batch.put_at_once(i, GONE)
 	if count == 0:
 		_free.clear()
 		top = 0
@@ -196,15 +193,15 @@ func _own_light(from: Vector3) -> OmniLight3D:
 func _grow(to: int) -> void:
 	for list: Variant in [key, born, at, was, path, velocity, age, life, radius, damage, speed_k, depth, bounced, aside, waits, going, way_kept, does, clock, side, held_by, held_at, shooter, target, passed, light]:
 		list.resize(to)
-	_batch.instance_count = to   # (this empties it)
+	_batch.make_room(to)   # (this empties it)
 	var flew := _field.flew()
 	for i in to:   # (each is drawn on its way from where it was a tick ago, as it was)
-		_batch.set_instance_transform(i, Transform3D(_lies(i).basis, was[i] if flew else at[i]) if i < top and key[i] != 0 else GONE)
-	_batch.reset_instances_physics_interpolation()
+		_batch.put(i, Transform3D(_lies(i).basis, was[i] if flew else at[i]) if i < top and key[i] != 0 else GONE)
+	_batch.jump_all()
 	if flew:
 		for i in top:
 			if key[i] != 0:
-				_batch.set_instance_transform(i, _lies(i))
+				_batch.put(i, _lies(i))
 	_batch.visible_instance_count = top
 
 
@@ -275,9 +272,9 @@ func fly(delta: float, tick: int, space: PhysicsDirectSpaceState3D, ray: Physics
 			continue
 		at[i] = to
 		if points:
-			_batch.set_instance_transform(i, _lies(i))
+			_batch.put(i, _lies(i))
 		else:
-			_batch.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (radius[i] * 2.0)), to))
+			_batch.put(i, Transform3D(Basis.from_scale(Vector3.ONE * (radius[i] * 2.0)), to))
 		if light[i] != null:
 			(light[i] as Node3D).global_position = to
 
@@ -386,7 +383,7 @@ func _gets_to(i: int, from: Vector3, to: Vector3, you: PackedVector3Array, all_c
 
 ## It's drawn where it is now (`turns`: along its flight; else as it lay).
 func show(i: int, turns: bool) -> void:
-	_batch.set_instance_transform(i, _lies(i, turns))
+	_batch.put(i, _lies(i, turns))
 	if light[i] != null:
 		(light[i] as Node3D).global_position = at[i]
 

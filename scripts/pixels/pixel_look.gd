@@ -99,6 +99,12 @@ func _left(id: int) -> void:
 		_sync.call_deferred()
 
 
+## What it paints here is in memory from now on.
+func read_ahead() -> void:
+	if _set != null and pixel_look:
+		_kept = [_set, BackgroundReader.here(HANDS) as PaintedSet]
+
+
 func _sync() -> void:
 	var want: PaintedSet = _set if pixel_look and not stands_back else null
 	if want == _shown or not is_inside_tree():

@@ -102,7 +102,8 @@ func _hangs_by_you(player) -> void:
 		rig._step(1.0 / 60.0)
 		costs.append((Time.get_ticks_usec() - from) / 1000.0)
 	costs.sort()
-	_check("show of hands: its hundreds of hands cost under 0.6 ms a step", rig._n > 200 and costs[30] < 0.6, [rig._n, snappedf(costs[30], 0.001)])
+	_check("show of hands: its hundreds of hands cost under 0.6 ms a step (0.9 while the picture is drawn on a core of its own: a Swarm notes from where to where, and that core is spared more)",
+		rig._n > 200 and costs[30] < (0.9 if Swarm.apart else 0.6), [rig._n, snappedf(costs[30], 0.001)])
 	f.queue_free()
 	player.invulnerable = false
 	await _over(player)

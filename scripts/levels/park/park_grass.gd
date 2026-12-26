@@ -40,6 +40,9 @@ var walkers: Array[RID] = []       ## who only happens to stand there (no bald s
 var plants := 0                    ## how many it has sown
 var done := false
 
+static var _plants: Array = []     # the shapes of what grows, made once: they're the same every time you come back
+static var _blooms: Array = []
+
 var _rng := RandomNumberGenerator.new()
 var _wild := FastNoiseLite.new()
 var _near: Array[Patch] = []       # what lies in or by the square it's at
@@ -63,11 +66,13 @@ func sow() -> void:
 	PAINT.set_shader_parameter(&"lawn", LAWN.albedo_texture)
 	var beds := _flowers()
 	var spots := _spots()
-	var tufts := [_tuft(1, 48), _tuft(2, 48), _tuft(3, 48)]   # near
-	var few := [_tuft(4, 26), _tuft(5, 26)]                   # these are seen from farther
-	var close := [_tuft(6, 60, 4), _tuft(7, 60, 4)]           # these only right by you
-	var clover := _clover()
-	var fern := _fern()
+	if _plants.is_empty():
+		_plants = [_tuft(1, 48), _tuft(2, 48), _tuft(3, 48), _tuft(4, 26), _tuft(5, 26), _tuft(6, 60, 4), _tuft(7, 60, 4), _clover(), _fern()]
+	var tufts := _plants.slice(0, 3)   # near
+	var few := _plants.slice(3, 5)     # these are seen from farther
+	var close := _plants.slice(5, 7)   # these only right by you
+	var clover: Mesh = _plants[7]
+	var fern: Mesh = _plants[8]
 	await get_tree().physics_frame   # (what's solid has to be there: rays look for it)
 	await get_tree().physics_frame
 	for sq: Vector2i in _squares():
@@ -145,7 +150,9 @@ static func _square(p: Vector3, size := SQUARE) -> Vector2i:
 
 # Where the flowers of the park's beds go, by square: [where, which mesh, how big, which kind].
 func _flowers() -> Dictionary:
-	var kinds: Array = ParkFlowers.new().all()
+	if _blooms.is_empty():
+		_blooms = ParkFlowers.new().all()
+	var kinds := _blooms
 	var out := {}
 	for e: Array in flowers:
 		var kind: int = e[1][3] % kinds.size()
@@ -301,6 +308,12 @@ func _strip(t: SurfaceTool, root: Vector3, way: Vector3, side: Vector3, wide: fl
 		last = now
 
 
+## Done: corners that are the same are there once. (There are tens of millions of them in the park, and the card works each one out as often as it is there: 0.85 ms a frame.)
+static func shared(t: SurfaceTool) -> Mesh:
+	t.index()
+	return t.commit()
+
+
 func _tuft(seed_: int, many: int, steps := 2) -> Mesh:
 	var t := SurfaceTool.new()
 	t.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -310,7 +323,7 @@ func _tuft(seed_: int, many: int, steps := 2) -> Mesh:
 		var a := i * 2.39996 + r.randf() * 0.7
 		var out := Vector3(sin(a), 0, cos(a))
 		_strip(t, out * 0.25 * sqrt((i + 0.5) / many), out.rotated(Vector3.UP, r.randf_range(-0.9, 0.9)), out.rotated(Vector3.UP, r.randf() * TAU), r.randf_range(0.009, 0.015), r.randf_range(0.5, 1.0) * (1.0 - 0.2 * i / many), r.randf_range(0.01, 0.10), r.randf(), steps)
-	return t.commit()
+	return shared(t)
 
 
 func _clover() -> Mesh:
@@ -335,7 +348,7 @@ func _clover() -> Mesh:
 					t.set_uv(Vector2(0.02, 0.35 if v == heart[0] else 0.95))
 					t.set_normal(Vector3.ZERO)
 					t.add_vertex(v)
-	return t.commit()
+	return shared(t)
 
 
 func _fern() -> Mesh:
@@ -368,4 +381,4 @@ func _fern() -> Mesh:
 					t.set_uv(Vector2(0.02, c[1] * (0.55 + 0.45 * f)))
 					t.set_normal(Vector3.ZERO)
 					t.add_vertex(c[0])
-	return t.commit()
+	return shared(t)

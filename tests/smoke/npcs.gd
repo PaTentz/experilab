@@ -71,6 +71,12 @@ func _new_park_checks() -> void:
 	_check("new park: tens of thousands of blades and flowers within 10 s, none in the pond, on a path (the hill's too) or in something that stands there; the hill is as green as the lawn", grass.done and took < 10.0 and stones.size() >= 7 and grass.plants > 40000 and n > 2500 and n < 4600 and uphill > 100 and astray.is_empty(),
 		[grass.done, took, grass.plants, n, uphill, stones.size(), astray.slice(0, 5)])
 	as_made.free()
+	var corners := []   # (the same corner is there once: without that the card works out 50 million of them a frame)
+	for b: MultiMeshInstance3D in grass.get_children():
+		var shape := b.multimesh.mesh.surface_get_arrays(0)
+		if shape[Mesh.ARRAY_INDEX] == null or shape[Mesh.ARRAY_VERTEX].size() > shape[Mesh.ARRAY_INDEX].size() * 0.7:
+			corners.append(b.multimesh.mesh)
+	_check("new park: no blade, leaf or petal has the same corner twice", grass.get_child_count() > 500 and corners.is_empty(), [grass.get_child_count(), corners.slice(0, 3)])
 	# The wind: a breeze; hard in lightning; none with the Lab's Park Wind at 0. All that grows gets the same.
 	var skies = root.get_node("Skies")
 	var wind = new.wind
@@ -97,6 +103,27 @@ func _new_park_checks() -> void:
 	var folk: Array = park.leps.filter(func(l: Node) -> bool: return l.look is WildMan and l.get_node("Look") == l.look)
 	_check("new park: 18 wild men, those on the swings hold on, and the Consultant in his booth, nobody with a part missing", folk.size() == 18 and bare.is_empty() \
 		and folk.any(func(l: Node) -> bool: return l.look.on_swing) and folk.all(func(l: Node) -> bool: return l.look.on_swing == (l.home["act"] == "swing")) and c.find_children("*", "ConsultantBody", true, false).size() == 1 and c.get_node_or_null("Visual/Desk") == null, [folk.size(), bare])
+	# Far off, or behind you, one moves in every fourth frame only: nobody can tell. By you, and wherever you look, in every one.
+	var cam := root.get_camera_3d()
+	var moves := {}
+	var edge := cam.to_local(cam.project_position(Vector2(root.get_visible_rect().size.x, root.get_visible_rect().size.y * 0.5), 15.0))   # (15 m off, right at the edge of the picture)
+	for spot: Array in [["before you", Vector3(0, 0, -5)], ["farther before you", Vector3(0, 0, -20)], ["half out of the picture", edge + Vector3(1, 0, 0)], ["well out of it", edge * 0.6 + Vector3(9, 0, 0)], ["right behind you", Vector3(0, 0, 3)], ["behind you", Vector3(0, 0, 15)], ["far off", Vector3(0, 0, -50)]]:
+		var man := WildMan.new()
+		man.models = folk[0].look.models
+		current_scene.add_child(man)
+		man.build("Finn")
+		man.set_process(false)
+		man.global_position = cam.global_transform * (spot[1] as Vector3) - Vector3.UP * 0.5
+		var moved := 0
+		for i in 16:
+			await process_frame
+			var was: float = man._t
+			man._process(0.01)
+			moved += 1 if man._t > was else 0
+		moves[spot[0]] = [moved, snappedf(man._t + man._waited, 0.001)]
+		man.queue_free()
+	_check("new park: a wild man moves in every frame where you see him, in every fourth behind you and far off, and loses no time by it",
+		moves.values().map(func(m: Array) -> int: return m[0]) == [16, 16, 16, 4, 16, 4, 4] and moves.values().all(func(m: Array) -> bool: return is_equal_approx(m[1], 0.16)), moves)
 	# Off: as it was, the next time you come in.
 	root.get_node("Lab").set_value("Look", "new_park", false)
 	await _switch_mode(12, 5)

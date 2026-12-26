@@ -253,6 +253,8 @@ Every enemy and boss gets this by itself. If a boss has something special to say
 
 **Where your hits land.** Normally on its standing shape (`Shape`), so give limbs that stick out of it a `BodyPart`: a part can be shot by itself. With
 `FighterDef.hits_on_parts` on, only its body parts count, wherever they are as it moves (the bosses have this).
+What your shots hit on a body part (`PartBox`) moves along only while somebody looks for it: code that sends its own ray on `Layers.PARTS` calls
+`PartBox.asked()` right before it, or it finds nothing with the sword in hand.
 
 **Body parts** (`BodyPart`, a node on the body): `kind` says plain, weak or armour. `damage_mult` and `tag_mults` change what a hit does there. A part can
 break (`breakable`), take moves away with it (`removes_moves`), drop the enemy (`drops_it`) and grow back (`grows_back`).
@@ -393,7 +395,7 @@ are the arena's: `FightArena.retry`, `FightRecords`.
   a part of it comes off first (`loses`: the head), or it does an animation where it is. After which death: your blade, a shot, its own shot sent back. It counts as dead from your hit on and hurts nobody;
   any hit of yours on it ends it. Its rig and its AnimationPlayer go on working meanwhile (its rig mustn't stop at `died`), the dead body's pieces follow them.
   `AfterDeath.of(fighter).left()` tells the rig how many seconds it still goes on: for knees that go soft, kicks that get slower.
-- Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead, so they don't stutter.
+- Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead (`Sfx.warm`), its shots' and its parts' too, so they don't stutter. Anything else with a `SoundDef` of its own (a level piece) calls `Sfx.warm(sound)` in its `_ready`.
 - Music: `music` on its `FighterDef`, or on a phase.
 
 ## Tuning and trying it

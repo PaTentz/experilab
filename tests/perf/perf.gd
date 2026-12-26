@@ -68,8 +68,14 @@ static func look(player: Node, at: Vector3) -> void:
 	(player.get("head") as Node3D).rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 
 
-## Render time of the last frame, CPU and GPU (ms).
+static var _drawn := Vector2.ZERO
+
+
+## Render time of the last frame, CPU and GPU (ms). (While it's drawn on a core of its own, of one a frame or two before: asking and waiting for the answer
+## every frame would slow down what is being measured.)
 static func render_ms(tree: SceneTree) -> Vector2:
 	var vp := tree.root.get_viewport_rid()
-	return Vector2(RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp))
+	RenderingServer.call_on_render_thread(func() -> void:
+		_drawn = Vector2(RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp)))
+	return _drawn
 

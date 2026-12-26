@@ -86,7 +86,7 @@ func _cups(seed_: int, size: float) -> Mesh:
 				_v(mid, s[2], 0.84)
 				_v(q[0], s[2], q[1])
 		_heart(s[0] + up * big * 0.12, up, x, z, big * 0.26, s[2])
-	return t.commit()
+	return ParkGrass.shared(t)
 
 
 # Daisies: long petals round a high yellow heart.
@@ -108,7 +108,7 @@ func _daisies(seed_: int, petals: int, size: float) -> Mesh:
 			for q: Array in [[0, 0.72], [1, 0.92], [2, 0.92], [1, 0.92], [3, 1.0], [2, 0.92], [3, 1.0], [4, 1.0], [2, 0.92]]:
 				_v(at[q[0]], s[2], q[1])
 		_heart(s[0] + up * big * 0.03, up, x, z, big * 0.30, s[2])
-	return t.commit()
+	return ParkGrass.shared(t)
 
 
 # Foxgloves: spikes of small bells, biggest at the bottom.
@@ -134,7 +134,7 @@ func _spikes(seed_: int) -> Mesh:
 				_v(at, s[2], 0.72)
 				_v(rim[j], s[2], 1.0)
 				_v(rim[(j + 1) % 5], s[2], 0.90)
-	return t.commit()
+	return ParkGrass.shared(t)
 
 
 func _heart(at: Vector3, up: Vector3, x: Vector3, z: Vector3, size: float, own: float) -> void:

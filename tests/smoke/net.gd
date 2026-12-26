@@ -954,6 +954,14 @@ func _same_looks_checks() -> void:
 	await _rope_feed(net, pal, 40)
 	var had_ghosts: int = r._left_behind._ghosts.size()
 	var one_ghost = r._left_behind._ghosts[0].node if had_ghosts > 0 else null
+	var coats := [0, 0]   # the paint on the coats in those shapes: all, and in their colour
+	for g in r._left_behind._ghosts:
+		var coat: Array = r._left_behind._coat_of(r.body)
+		for i in coat.size():
+			for s in coat[i].get_surface_override_material_count():
+				coats[0] += int(coat[i].get_surface_override_material(s) != null)
+				coats[1] += int(coat[i].get_surface_override_material(s) != null and g.parts[g.parts.size() - 1 - coat.size() + i].get_surface_override_material(s) == coat[i].get_surface_override_material(s))
+	_check("same looks: the coats in the shapes a friend's dash leaves are in their colour too (seen with the comic look off)", coats[0] >= 4 and coats[1] == coats[0], coats)
 	r.colour = Color.PINK
 	r._paint()
 	await _frames(2)

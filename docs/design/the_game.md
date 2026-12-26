@@ -51,9 +51,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Where it stands (2026-12-26; loosely agreed: "something like that for now and we 'll see"; nothing built, and nothing gets built until they say so):**
 - She is Keres, an android that lives by killing, alone against hordes. The system in her has the same name.
 - She feeds by herself when she kills: no button. She absorbs what a dead one leaves within 10 m (a starting number).
-- It makes her faster, running and cutting, about 40% at X and 50% at XXX, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
-- How fed she is = the style rank, D to XXX (today it ends at X; XX and XXX are new). Any kill lifts it, however far away.
+- It makes her faster, running and cutting, up to about 40% at X, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
+- How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
+- Not thought through yet (theirs): MALFUNCTION. A hidden count goes on at X, and at XXX she loses logic and is a pure killing machine for some time (at the end of the talk).
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -216,3 +217,52 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 **User (is this Keres, or is something missing?):** "yes for the time being we are kinda fine. we should also do it up to xxx."
 **So: the plan stands for the time being,** and the style ranks go on past X: **X, XX, XXX** (that's how Claude reads "up to xxx").
 **What Claude makes of it (first guesses):** each rank adds as much as before, so X stays at 40% and XXX is about 50% faster: 12 m/s with a base of 8. The base of 8 still fits. X needn't cost more points then: with two above it, it may stay as easy to reach as it is, and XXX is the rare one.
+
+**User (after asking which ranks there are now):** "ok it think up to x is more sensible, but we could have some hidden "functionality maybe, where the game still "counts" points. or time or soemthing, and you can reach the XXX level, where you "malfunction", lose logic, and act as a pure killing machine for some time. or something like that. i havent thought it through completely and maybe i am missing stuff"
+- **The ranks stay as they are, D to X.** No XX and XXX on the meter.
+- **Theirs, not thought through yet: MALFUNCTION.** At X the game goes on counting where you can't see it (points, time or something); at XXX she malfunctions, loses logic and is a pure killing machine for some time.
+**Looked up (40 newest recordings, 159 fights):** they got to X 255 times, half of those for less than 4 s. 15 s or more in one go: 19 times, about once in 8 fights. 20 s or more: 7 times.
+**Claude's proposal (nothing agreed):**
+- **When:** 15 s at X in one go. Never shown; you only learn it by doing it.
+- **What you see:** KERES breaks down. Everything turns to bare ink, black and white, and only what's alive is red. Health, ring and meter fall to pieces.
+- **What you do:** you still steer her, but she can only kill. Each click throws her at the nearest one, from far away, without aiming (the sword does that already up to 6 m). No guard any more, that button cuts too.
+- **The price:** nothing can kill her meanwhile, but after about 10 s she shuts down: rank gone, back to her slowest.
+- **Why that way:** it's the text turned round. KERES does her "threat assessment"; without it she sees no danger, only prey.
+- **Worst:** the bosses. Against the Blade it would have happened 17 times in these recordings, and 10 s in which she can't die are a gift in a fight that has to be learnt.
+- **Near (memory):** rage modes (God of War, Devil May Cry, DOOM's berserk), but those you switch on; Evangelion, where the machine goes berserk by itself. MadWorld is black and white with red blood.
+**Asked by Claude:** do you still steer her while she malfunctions? Claude's pick: yes.
+
+**User (do you still steer her while she malfunctions?):** "i kinda like that concept. but i m still not sure about stuff, like what happens when the effect ends. or, the player should feel like they are able to "control?" when they want to "activate" XXX. i may not be describing it correctly. what i basically mean, is that XXX should NOT feel like it's getting in the way. if you know what i am saying"
+- **Kinda liked: the concept.** Not sure yet: what happens when it ends.
+- **Theirs: the player has a say in when XXX starts, and it must NOT feel like it's getting in the way.**
+**Out (Claude's, they get in the way):** it starts by itself; she shuts down and is at her slowest after it; no guard; the screen falls to pieces.
+**Claude's new version (nothing agreed):**
+- **Ready:** after 15 s at X in one go, still hidden. You only see it on her: her arms twitch, the red light in them flickers. No bar, no text.
+- **You let it out** with a button, or you don't. Fall out of X and it's gone.
+- **While it lasts,** about 10 s: every button does what it always does, only each attack throws her at the nearest one. Press again and it stops at once.
+- **When it ends:** nothing is taken from her, she's still at X. To have it again: another 15 s at X.
+- She can still be hurt and die, and the warnings stay as they are (the ring, red, white), so it's no free pass against a boss. The bare ink look stays an idea: red has to go on meaning a blow.
+- **Worst:** a mode you switch on is what Devil May Cry has (memory). What's left of its own: nobody tells you it's there, and you have to hold X for it.
+- **Open:** which button, and how you find out about it if it's hidden.
+**Asked by Claude:** she shows it's ready, and you decide when: like that?
+
+**User (she shows it's ready, and you decide when to let it out: like that?):** "look basically want the style to work one way or another like dmc and ultrakill. ! so suggest your optimal suggestions.."
+**Wanted (theirs): the style works like in DMC and ULTRAKILL.**
+**Looked up (the web, our code, the 40 newest recordings: 150 fights with the Blade, only 7 of Endless):**
+- DMC: different moves lift the letter, the same move stops counting. In DMC5 Dante's top rank makes his big form ready at once: press to go in, press again soon and nothing is spent. ULTRAKILL: points times moving (up to x3) times how fresh the weapon is; the rank only helps healing. A super mode you save up was cut there, people hoarded it.
+- Ours has a rule against repeating (freshness), but it never bites: all 1,405 perfect guards against the Blade paid the full price, because the blow sent back counts as another thing and rests the guard. 94% of the named points against the Blade are guard, blow sent back and the cut after.
+- In a crowd it does bite, wrongly: one slam wears out on the many it hits, and a kill with a worn weapon pays nothing. Endless took 51 to 126 s to reach X (4 fights), the Blade 19 s (middle).
+- Correction: "15 s or more at X, 19 times" (above) is 8 when the freezes and short dips are left out.
+
+**Claude's pick (nothing agreed; tried on paper with those recordings, not played):**
+- **One rule.** The last six things that landed: how many of them are different? 1 = x1, 2 = x1.5, 3 = x2, 4 = x2.5, 5 = x3. That number stands beside the letter and multiplies all points. Doing the same thing over and over isn't punished, it pushes the others out and the number sinks by itself. Freshness goes out.
+- **A thing** is what looks like its own move: cut, shot, charged shot, guard, perfect dodge, slam, punch, hook punch, the cut bullet. Only when it lands; one swing is one thing, however many it hits. So a weapon change counts when the new weapon hits. Guard and blow sent back are one thing, and a guard never pushes others out.
+- **Kills** never pay nothing: 150 for a normal one, 50 for a small one (60 today, times freshness).
+- **Moving** (air, wall, rope, slide) pays for plain hits too.
+- **After 3 s of nothing** the number is gone and the meter runs out twice as fast as today, X to nothing in about 20 s. Her speed follows the meter smoothly, not in jumps.
+- **XXX:** at X the meter goes on filling, hidden. Full: the X stutters and her arms twitch. G lets it out (does nothing today; shown once, the very first time). Ready only while she's at X, it can't be saved. 8 s: hold the attack of a blade or fist and she throws herself from one to the next, nearest to the crosshair, up to 15 m (6 today); let go and she stops, everything else works as always. She can be hurt, but it costs no rank. It runs out, she's at X, nothing is taken.
+- **On paper:** X 20% of the time against the Blade (22% today), 25% in Endless (18%). XXX ready in 15 of 150 Blade fights and 3 of 7 of Endless. Guard and cut hold x1.5, what guards pay today.
+- **Worst:** with only the sword the number hardly moves (x1 for 80% of Endless). It comes alive with two weapons at once, or if the sword's own cuts out of a dash, slide, dive or off the hook (off in their MAIN) come back. With two weapons the ranks must be set again.
+- **Its own, honestly:** variety is DMC and ULTRAKILL, the number is near Tony Hawk (memory), the button at the top rank is DMC5. Its own is that the rank is her body: she runs by it, and XXX is her being overfed.
+- **For building:** speed damage and AT SPEED both measure from Run Speed; AT SPEED has to measure from her fed speed. Points for damage aren't capped to the health he had left (`fighter.gd`). MULTI KILL once per hit.
+**Asked by Claude:** does the style meter work like this?

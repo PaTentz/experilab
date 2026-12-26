@@ -83,6 +83,13 @@ func area(level: Node3D) -> AABB:
 
 ## The faces of one box as a mesh (see the top: what its UVs and colour say).
 static func add_box(arrays: Dictionary, xf: Transform3D, box: Vector3, chance: float, squares := 0.0) -> void:
+	var at: PackedVector3Array = arrays.at   # (asked for once: VERTIGO has over 500 of these boxes)
+	var normals: PackedVector3Array = arrays.normal
+	var tangents: PackedFloat32Array = arrays.tangent
+	var uvs: PackedVector2Array = arrays.uv
+	var uvs2: PackedVector2Array = arrays.uv2
+	var colours: PackedColorArray = arrays.colour
+	var faces: PackedInt32Array = arrays.index
 	for i in SIDES.size():
 		var n := SIDES[i]
 		var u := Vector3.UP.cross(n) if i < 4 else Vector3.RIGHT
@@ -92,23 +99,31 @@ static func add_box(arrays: Dictionary, xf: Transform3D, box: Vector3, chance: f
 		var mid := n * absf(n.dot(box)) * 0.5
 		var nx := maxi(1, roundi(w / squares)) if squares > 0.0 else 1
 		var ny := maxi(1, roundi(h / squares)) if squares > 0.0 else 1
-		var first: int = arrays.at.size()
+		var first := at.size()
 		var normal := (xf.basis * n).normalized()
 		var along := (xf.basis * u).normalized()
+		var along_4 := PackedFloat32Array([along.x, along.y, along.z, 1.0])
+		var size_here := Vector2(w, h)
+		var colour := Color(chance, i / 10.0, 0.0, 1.0)
 		for y in ny + 1:
 			for x in nx + 1:
 				var a := (float(x) / nx - 0.5) * w
 				var b := (float(y) / ny - 0.5) * h
-				arrays.at.append(xf * (mid + u * a + v * b))
-				arrays.normal.append(normal)
-				arrays.tangent.append_array([along.x, along.y, along.z, 1.0])
-				arrays.uv.append(Vector2(a, b + h * 0.5) if i < 4 else Vector2(a, b))
-				arrays.uv2.append(Vector2(w, h))
-				arrays.colour.append(Color(chance, i / 10.0, 0.0, 1.0))
+				at.append(xf * (mid + u * a + v * b))
+				normals.append(normal)
+				tangents.append_array(along_4)
+				uvs.append(Vector2(a, b + h * 0.5) if i < 4 else Vector2(a, b))
+				uvs2.append(size_here)
+				colours.append(colour)
 		for y in ny:
 			for x in nx:
 				var c := first + y * (nx + 1) + x
-				arrays.index.append_array([c, c + nx + 2, c + 1, c, c + nx + 1, c + nx + 2])
+				faces.append(c)
+				faces.append(c + nx + 2)
+				faces.append(c + 1)
+				faces.append(c)
+				faces.append(c + nx + 1)
+				faces.append(c + nx + 2)
 
 
 static func empty() -> Dictionary:

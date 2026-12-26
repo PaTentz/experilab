@@ -132,6 +132,7 @@ How the code of this hangs together: [scripts/README.md](scripts/README.md).
 bash tests/run_smoke.sh                      everything, about 3 minutes
 bash tests/run_smoke.sh --only=sword,kit     only these sections (all of them, what each checks: --list)
 bash tests/run_perf.sh                       how fast it runs, in a window
+bash tests/see_through.sh                    third person: are enemies you see through still drawn as always (a window)
 node tools/check_docs.js                     do the guides still say what is there
 ```
 

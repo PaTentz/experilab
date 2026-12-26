@@ -107,7 +107,7 @@ func _ready() -> void:
 	for g: GeometryInstance3D in [tails, flaps[0], flaps[1], strips]:
 		g.extra_cull_margin = 1.5   # (the shader moves them)
 	for n: Node in launcher.find_children("*", "GPUParticles3D", true, false):
-		(n as GPUParticles3D).emitting = false
+		n.free()   # (its smoke is for your own view; and showing one that's never used waits for the picture, 3 to 5 ms at every throw)
 	(launcher.get_node("Fist") as Node3D).visible = false   # (its own grey glove: his hand holds it)
 	paint(colour)
 

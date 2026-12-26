@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/riding_up.gdshader: don't change it here. (made from: dde3f2495c4435d841a130b815e2eae4)
+// Written by tools/comic/writer from res://assets/shaders/city/riding_up.gdshader: don't change it here. (made from: 3ce87b5050e401e3839ba8dcd7fa147d)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

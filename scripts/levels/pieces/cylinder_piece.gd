@@ -46,5 +46,21 @@ func shapes() -> Array:
 		cs.height = height
 		shape = cs
 	else:
-		shape = cm.create_convex_shape(true, false)
+		shape = _faceted()
 	return [{"xf": Transform3D(Basis(), Vector3(0, height * 0.5, 0)), "mesh": cm, "shape": shape}]
+
+
+# Its corners, as CylinderMesh has them. (create_convex_shape() reads them back from the graphics card and waits for it: VERTIGO has 60 of these.)
+func _faceted() -> ConvexPolygonShape3D:
+	var corners := PackedVector3Array()
+	var round_it := maxi(sides, 4)   # (Godot draws no pillar with fewer)
+	for e: Vector2 in [Vector2(top_radius, height * 0.5), Vector2(radius, -height * 0.5)]:
+		if e.x <= 0.0:
+			corners.append(Vector3(0, e.y, 0))   # (a point)
+			continue
+		for i in round_it:
+			var a := TAU * i / round_it
+			corners.append(Vector3(sin(a) * e.x, e.y, cos(a) * e.x))
+	var out := ConvexPolygonShape3D.new()
+	out.points = corners
+	return out

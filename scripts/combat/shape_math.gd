@@ -57,12 +57,26 @@ static func capsule_of(cs: CollisionShape3D, grow := 0.0) -> Array:
 	var h := half(s)
 	if h == Vector3.ZERO:
 		return [c, c, 0.3 + grow]
-	var axes := [xf.basis.x * h.x, xf.basis.y * h.y, xf.basis.z * h.z]
-	var lengths: Array = axes.map(func(v: Vector3) -> float: return v.length())
-	var k: int = lengths.find(lengths.max())
-	var r := 0.0
-	for i in 3:
-		if i != k:
-			r = maxf(r, lengths[i])
-	var along: Vector3 = (axes[k] as Vector3).normalized() * maxf(float(lengths[k]) - r, 0.0)
+	# (No lists made on the way: every part of every enemy is asked for this, tick after tick.)
+	var side := xf.basis.x * h.x
+	var up := xf.basis.y * h.y
+	var deep := xf.basis.z * h.z
+	var wide := side.length()
+	var high := up.length()
+	var far := deep.length()
+	var r := maxf(high, far)
+	var along := side
+	var long := wide
+	if wide < high or wide < far:   # (two as long: the first of them)
+		along = up if high >= far else deep
+		long = high if high >= far else far
+		r = maxf(wide, far if high >= far else high)
+	along = along.normalized() * maxf(long - r, 0.0)
 	return [c - along, c + along, r + grow]
+
+
+## For what nothing in the physics world looks for or meets (a body part, the place a move hits: only its shapes are read, by scripts): it stays
+## where it came in there, instead of being moved along every tick for nobody. Call it each time it comes into the tree.
+## (Godot's own view of the collision shapes draws them where they are in that world: with it on they do go along.)
+static func only_asked(body: CollisionObject3D) -> void:
+	body.set_notify_transform(body.get_tree().debug_collisions_hint)

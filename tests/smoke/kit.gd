@@ -11,6 +11,7 @@ func sections() -> Array:
 		section("ttk_b", "The second third of the weapons", func() -> void: await _kit_weapon_ttk(_p(), 1, 3)),
 		section("ttk_c", "The last third of the weapons", func() -> void: await _kit_weapon_ttk(_p(), 2, 3)),
 		section("kit", "What every enemy is made of: hits, dodging and guarding them, moves, phases, arenas, its shots", func() -> void: await _kit_checks(_p())),
+		section("restingparts", "What your shots hit on an enemy moves along only while somebody looks for it, and the first shot finds it; the kept lists are the ones worked out anew", func() -> void: await _kit_resting_checks(_p())),
 		section("hits", "One description of a hit for everyone: push, lift, pull, how heavy", func() -> void: await _hit_move_checks(_p())),
 		section("kitmode", "A fight from its mode file: its arena, the 3-2-1, dying, winning", func() -> void: await _kit_mode_checks()).on_main(),
 	]
@@ -632,6 +633,7 @@ func _kit_body_checks(player) -> void:
 	var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
 	var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0))
 	q.collision_mask = Layers.SOLID | Layers.PARTS
+	PartBox.asked()
 	var ray: Dictionary = f.get_world_3d().direct_space_state.intersect_ray(q)
 	var shot_finds: bool = not ray.is_empty() and ray["collider"].get("fighter") == f
 	_check("kit body: a head hit crits (only on the head), the weak back takes double and shows as a critical, the armoured arm a third (armour marker), and shots find the arm outside the body",
@@ -2625,3 +2627,93 @@ func _hit_move_checks(player) -> void:
 		weight_ok, [r2.moved, r3.too_heavy, r4.moved, r5.moved])
 	_check("hits that move: a shove into a wall stops there, and the enemy doesn't walk back from it; your projectile pushes along its flight",
 		wall_ok and shot_push > 1.0, [x1, wall_ok, shot_push])
+
+
+# With the sword nobody looks for the parts your shots hit (PartBox): they stay where they are while the enemy moves. The first shot has them where
+# its parts are now, and from then on they go along.
+func _kit_resting_checks(player) -> void:
+	var at := Vector3(300, 0, 360)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(60, 1, 60))
+	var inv: bool = player.invulnerable
+	player.invulnerable = true
+	_put(player, at + Vector3(0, 1, 20))
+	await _hold_weapon(player, Weapons.slot_of(&"sword"))
+	PartBox._until = 0
+	await _frames(3)
+	var rests: bool = not PartBox._go_along
+	var f = _spawn_fighter(at, {"hits_on_parts": true})
+	f.health.max_health = 4000.0
+	f.health.health = 4000.0
+	await _frames(20)
+	f.global_position += Vector3(8, 0, 0)
+	await _frames(5)
+	var finds := func(mask: int) -> bool:
+		var tip: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
+		var q := PhysicsRayQueryParameters3D.create(tip + Vector3(3, 0, 0), tip - Vector3(3, 0, 0), mask)
+		return not f.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	var body_in_the_way: bool = finds.call(Layers.SOLID)
+	var before: bool = finds.call(Layers.PARTS)
+	var had: float = f.health.health
+	var tip_now: Vector3 = f.get_node("Body/ArmPivot/ArmGuard").to_global(Vector3(0, 0, -0.7))
+	_fire_bullet(player, tip_now + Vector3(3, 0, 0), Vector3.LEFT, 20.0)
+	var hurt: float = had - f.health.health
+	_check("resting parts: with the sword in hand an enemy's parts for your shots don't move along; the first bullet finds the arm where it is now",
+		rests and not body_in_the_way and not before and hurt > 0.0, [rests, body_in_the_way, before, hurt])
+	f.global_position += Vector3(-5, 0, 3)
+	await _frames(3)
+	var goes_along: bool = PartBox._go_along and finds.call(Layers.PARTS)
+	PartBox._until = Engine.get_physics_frames()
+	await _frames(3)
+	var rests_again: bool = not PartBox._go_along
+	f.global_position += Vector3(0, 0, -6)
+	await _frames(3)
+	var left_behind: bool = not finds.call(Layers.PARTS)
+	await _hold_weapon(player, Weapons.slot_of(&"pistol"))
+	await _frames(2)
+	_check("resting parts: once somebody shoots they go along, a while after the last shot they rest again, and a gun in your hands is enough to have them along",
+		goes_along and rests_again and left_behind and PartBox._go_along and finds.call(Layers.PARTS),
+		[goes_along, rests_again, left_behind, PartBox._go_along])
+	# The kept lists.
+	var anew := []
+	for p in f.parts:
+		for c in p.get_children():
+			if c is CollisionShape3D and c.shape != null and not c.disabled and not p.is_broken:
+				anew.append(ShapeMath.capsule_of(c, f.def.part_reach))
+	f.body._capsules_at = Vector2i(-1, -1)   # (someone may have asked earlier this tick, before it moved)
+	var kept: Array = f.get_hit_capsules()
+	var part = f.parts[0]
+	var had_shapes: int = part.shapes().size()
+	var more := CollisionShape3D.new()
+	more.shape = SphereShape3D.new()
+	part.add_child(more)
+	var one_more: int = part.shapes().size()
+	await _frames(2)
+	var with_it: int = f.get_hit_capsules().size()
+	part.remove_child(more)
+	more.free()
+	var gone_again: int = part.shapes().size()
+	await _frames(2)
+	_check("kept lists: where your hits land is what its parts' shapes say, and a shape that comes or goes counts at once",
+		anew.size() > 1 and kept == anew and one_more == had_shapes + 1 and with_it == anew.size() + 1 and gone_again == had_shapes,
+		[anew.size(), kept.size(), had_shapes, one_more, with_it, gone_again])
+	# A string of pieces: each hangs from its point, as long as the bit it covers.
+	var rig := FleshRig.new()
+	var pieces: Array[Node3D] = [Node3D.new(), Node3D.new(), Node3D.new()]
+	var line := PackedVector3Array([Vector3(0, 2, 0), Vector3(0.3, 1.2, 0.1), Vector3(0.2, 0.5, 0.6), Vector3(0.9, 0.1, 0.4)])
+	rig.string_along(pieces, line, 0.5, Vector3.RIGHT)
+	var hangs := true
+	for i in 3:
+		var one := Node3D.new()
+		rig._hang(one, line[i], line[i + 1], Vector3.RIGHT)
+		one.basis = one.basis * Basis.from_scale(Vector3(1.0, line[i].distance_to(line[i + 1]) / 0.5, 1.0))
+		hangs = hangs and one.transform.is_equal_approx(pieces[i].transform)
+		one.free()
+		pieces[i].free()
+	rig.string_along([] as Array[Node3D], PackedVector3Array(), 1.0)
+	rig.free()
+	_check("a string of flesh: every piece hangs from its own point and is as long as the bit it covers", hangs)
+	f.queue_free()
+	floor_box.queue_free()
+	player.invulnerable = inv
+	_test_gun(player)
+	await _frames(3)

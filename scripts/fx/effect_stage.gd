@@ -43,6 +43,8 @@ func clear() -> void:
 		c.queue_free()
 	_up.clear()
 	for cache: Dictionary in [_unshaded, _see_through, _soft_lines, _glows]:
+		for m: Material in cache.values():
+			LetGo.later(m)
 		cache.clear()
 
 

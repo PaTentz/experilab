@@ -89,7 +89,7 @@ func _miniature() -> void:
 	const S := 1.0 / 40.0
 	var at := Transform3D(Basis().scaled(Vector3.ONE * S), Vector3(0, 0.9, 0))
 	var looks := {}
-	var tools := {}
+	var joins := {}
 	var shapes := {}
 	for p: Dictionary in parts:
 		var size: Vector3 = p["size"]
@@ -100,14 +100,10 @@ func _miniature() -> void:
 			var m := StandardMaterial3D.new()
 			m.albedo_color = mat.get_meta("mini_color", (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color(0.78, 0.8, 0.86))   # textured looks say what colour they are
 			looks[mat] = m
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			tools[mat] = st
+			joins[mat] = MeshJoin.new()
 		if not shapes.has(size):
-			var bm := BoxMesh.new()
-			bm.size = size
-			shapes[size] = bm
-		(tools[mat] as SurfaceTool).append_from(shapes[size], 0, at * (p["xf"] as Transform3D))
+			shapes[size] = Piece.box_mesh(size)
+		(joins[mat] as MeshJoin).add(shapes[size], at * (p["xf"] as Transform3D))
 	# The liquids (lava, the pond), as thin slabs in their colour (they aren't part of the boxes).
 	var inv := global_transform.affine_inverse()
 	for pool: Liquid in liquids:
@@ -118,22 +114,20 @@ func _miniature() -> void:
 			look_of.emission = Color(1.0, 0.35, 0.05)
 		else:
 			look_of.albedo_color = Color(pool.kind.under_color, 1.0).lightened(0.25)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var slabs := MeshJoin.new()
 		var rel := inv * pool.global_transform
 		for r in pool.rects:
-			var bm := BoxMesh.new()
-			bm.size = Vector3(r.size.x, 0.4, r.size.y)
-			st.append_from(bm, 0, at * rel * Transform3D(Basis(), Vector3(r.get_center().x, pool.top + 0.2, r.get_center().y)))
+			slabs.add(Piece.box_mesh(Vector3(r.size.x, 0.4, r.size.y)), at * rel * Transform3D(Basis(), Vector3(r.get_center().x, pool.top + 0.2, r.get_center().y)))
 		looks[look_of] = look_of
-		tools[look_of] = st
+		joins[look_of] = slabs
 	var model := Node3D.new()
 	model.name = "ModelCity"
 	add_child(model)
-	for mat: Material in tools:
+	for mat: Material in joins:
 		var mi := MeshInstance3D.new()
-		mi.mesh = (tools[mat] as SurfaceTool).commit()
+		mi.mesh = (joins[mat] as MeshJoin).commit()
 		mi.material_override = looks[mat]
+		looks[mat].set_meta(ComicWorld.STAYS, true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(mi)
 	var spots := door_spots()

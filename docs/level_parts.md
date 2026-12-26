@@ -109,6 +109,8 @@ machine the others stand still and silent.
   in the game; the piece itself is merged into the level.
 - **Added in the game:** a piece added after its level started builds its own body (a level
   only takes the pieces it starts with).
+- **Many shapes as one:** a script that joins shapes while a level starts uses `MeshJoin` (scripts/levels/mesh_join.gd), not Godot's
+  SurfaceTool: that one reads each shape back from the graphics card, and VERTIGO stood still for 0.17 s.
 - **Editor look:** each part has an "EditorOnly" child, a rough stand-in shape in the part's
   colour. You see it in the editor and it's gone in the game (scripts/levels/editor_only.gd),
   where the part builds its real look.

@@ -62,6 +62,8 @@ func clean() -> void:
 	_rows.clear()
 	_of.clear()
 	_running.clear()
+	for m: ShaderMaterial in _paints:
+		LetGo.later(m)
 	_paints.clear()   # (the next place has others)
 	_sheet.fill(Color(0, 0, 0, 0))
 	_changed = true

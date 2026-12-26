@@ -96,7 +96,7 @@ var _aim_at := Vector3.INF       # (where its weapon points while aim is on, wor
 var _thrown_from := 0.0          # (how far off that was as it let go, metres)
 var _blow := Vector3.ZERO
 var _blow_v := Vector3.ZERO
-var _links: MultiMesh
+var _links: Swarm
 var _cloth: Array[MeshInstance3D] = []
 var _glows: Array[MeshInstance3D] = []   # (all of its cloth)
 var _hot: Array[MeshInstance3D] = []
@@ -119,10 +119,9 @@ func _ready() -> void:
 			_hot.append(m)
 	var c := get_node_or_null("Chain") as MultiMeshInstance3D
 	if c != null and c.multimesh != null:
-		_links = c.multimesh.duplicate() as MultiMesh   # (its own: the scene's is shared)
-		_links.instance_count = LINKS
+		_links = Swarm.like(c.multimesh, LINKS)   # (its own: the scene's is shared)
 		_links.visible_instance_count = 0
-		c.multimesh = _links
+		_links.drawn_by(c)
 
 
 func _build() -> void:
@@ -378,7 +377,7 @@ func _draw_chain() -> void:
 	for i in n:
 		var k := (i + 0.5) / n
 		var p := from + d * k + Vector3.DOWN * sag * sin(k * PI)
-		_links.set_instance_transform(i, Transform3D(Basis.looking_at(way, side.rotated(way, PI * 0.5 * (i % 2))), p))
+		_links.put(i, Transform3D(Basis.looking_at(way, side.rotated(way, PI * 0.5 * (i % 2))), p))
 	_links.visible_instance_count = n
 
 

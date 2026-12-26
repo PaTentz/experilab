@@ -81,6 +81,7 @@ func _flight() -> Dictionary:
 
 ## Steps the arc until it meets the level or a body; returns the ray hit ({} if nothing in reach).
 func _first_hit(from: Vector3, vel: Vector3, gravity: float) -> Dictionary:
+	PartBox.asked()
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.new()
 	q.collision_mask = Layers.SOLID | Layers.PARTS

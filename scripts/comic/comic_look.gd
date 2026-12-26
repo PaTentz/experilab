@@ -125,6 +125,7 @@ func _sync() -> void:
 	else:
 		get_tree().node_added.disconnect(_came)
 		RenderingServer.frame_pre_draw.disconnect(effects.before_picture)
+		Look.pixels.read_ahead()   # (before the shaders get their own words back: what's read right after that would clean them up on the wrong core)
 		world.take_off(get_tree().root)
 		for f in get_tree().get_nodes_in_group("fighters"):   # (they wear the game's own shapes again: ready to be cut)
 			BodyCutter.warm(f)
@@ -144,6 +145,11 @@ func _show_blood() -> void:
 ## Blood that stays is on now.
 static func bleeds() -> bool:
 	return on and _the_one.comic_blood
+
+
+## What the last pass over the picture is told now: how dark this place is, how thick the lines are (null: the comic is off).
+static func last_pass() -> ShaderMaterial:
+	return _the_one._screen.material_override as ShaderMaterial if _the_one != null and _the_one._screen != null else null
 
 
 # The last pass, over everything the camera sees.
@@ -251,6 +257,8 @@ static func own(m: Material) -> Material:
 static func warm(info: ModeInfo) -> void:
 	if _the_one != null and _the_one.comic_look:
 		_the_one.pieces.warm(info)
+		if info.comic_city:
+			_the_one.world.expect_city()
 		_the_one.effects.warm()
 
 

@@ -368,7 +368,9 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		target = Players.nearest_target(global_position)
 	for id: StringName in cooling:
-		cooling[id] = maxf(float(cooling[id]) - delta, 0.0)
+		var left: float = cooling[id]
+		if left > 0.0:
+			cooling[id] = maxf(left - delta, 0.0)
 	if not conditions.acting() and (situation == &"fight" or situation == &"move" or situation == &"flinch" or situation == &"home"):
 		condition_hold()   # (frozen while it was busy: it stops)
 	if reflexes != null:

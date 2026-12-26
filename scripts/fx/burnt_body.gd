@@ -205,6 +205,7 @@ func _make_flakes(strength: float) -> void:
 	_flakes.transparency = 1.0 - strength
 	_flakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flakes.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)   # (they're wherever it goes)
+	_flakes.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # (put there while a picture is made, not in a step)
 	get_parent().add_child(_flakes)
 
 

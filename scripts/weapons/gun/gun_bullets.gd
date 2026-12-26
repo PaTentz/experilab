@@ -10,6 +10,7 @@ const BURNING: ConditionDef = preload("res://resources/conditions/burning.tres")
 ## One bullet (or one pellet) of `s`: from your eyes along `dir`. It goes on through `s.pierce` enemies;
 ## walls stop it.
 static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
+	PartBox.asked()
 	var space := gun.get_world_3d().direct_space_state
 	var way := path(origin, dir, gun.stats)
 	var query := PhysicsRayQueryParameters3D.new()
@@ -148,6 +149,7 @@ static func shoot_mine(gun: Gun, origin: Vector3, dir: Vector3) -> void:
 	var mine := Shot.shootable_on(gun.get_tree(), origin, origin + dir * gun.stats.max_range)
 	if mine == null:
 		return
+	PartBox.asked()
 	var q := PhysicsRayQueryParameters3D.create(origin, mine.global_position, Layers.SOLID | Layers.PARTS, [gun.player.get_rid()])
 	if gun.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		mine.set_off()

@@ -275,12 +275,15 @@ func _reach(l: Limb, foot: Vector3, tip: float, with_trunk := 0.0) -> void:
 
 # A piece modelled hanging down from its joint, from `a` to `b`, its front toward `front`.
 func _hang(n: Node3D, a: Vector3, b: Vector3, front: Vector3) -> void:
-	if n == null:
-		return
+	if n != null:
+		n.transform = Transform3D(_hanging(a, b, front), a)
+
+
+static func _hanging(a: Vector3, b: Vector3, front: Vector3) -> Basis:
 	var y := (a - b).normalized()
 	var z := -front + y * front.dot(y)
 	z = z.normalized() if z.length() > 0.05 else (Vector3.BACK - y * y.z).normalized()
-	n.transform = Transform3D(Basis(y.cross(z), y, z), a)
+	return Basis(y.cross(z), y, z)
 
 
 ## A thin strand of flesh stretched from `a` to `b` (this rig's space): thinner the longer it's pulled.
@@ -298,11 +301,14 @@ func stretch(n: Node3D, a: Vector3, b: Vector3, length: float) -> void:
 ## it, and is made as long as the bit it covers. `front`: where their front faces.
 func string_along(pieces: Array[Node3D], along: PackedVector3Array, long: float, front := Vector3.FORWARD) -> void:
 	var last := along.size() - 1
-	for i in pieces.size():
-		var a := _on_line(along, float(i) / pieces.size() * last)
-		var b := _on_line(along, float(i + 1) / pieces.size() * last)
-		_hang(pieces[i], a, b, front)
-		pieces[i].basis = pieces[i].basis * Basis.from_scale(Vector3(1.0, maxf(a.distance_to(b), 0.01) / long, 1.0))
+	var many := pieces.size()
+	if many == 0:
+		return
+	var a := _on_line(along, 0.0)
+	for i in many:
+		var b := _on_line(along, float(i + 1) / many * last)
+		pieces[i].transform = Transform3D(_hanging(a, b, front) * Basis.from_scale(Vector3(1.0, maxf(a.distance_to(b), 0.01) / long, 1.0)), a)
+		a = b
 
 
 static func _on_line(along: PackedVector3Array, at: float) -> Vector3:

@@ -240,13 +240,22 @@ func _hook(f: Node) -> void:
 ## Its fighters (living or not), in scene order. (Found once, and again only when a fighter
 ## comes or goes: the arena asks every frame.)
 func all_fighters() -> Array[Fighter]:
-	if _fighters_dirty:
-		_fighters_dirty = false
-		_fighters.clear()
-		for n in find_children("*", "Fighter", true, false):
-			if (n as Fighter).mother == null:   # (what hatched in the fight isn't one to beat)
-				_fighters.append(n as Fighter)
-	return _fighters.filter(func(f: Fighter) -> bool: return is_instance_valid(f))
+	_find_fighters()
+	var out: Array[Fighter] = []
+	for i in _fighters.size():
+		if is_instance_valid(_fighters[i]):
+			out.append(_fighters[i])
+	return out
+
+
+func _find_fighters() -> void:
+	if not _fighters_dirty:
+		return
+	_fighters_dirty = false
+	_fighters.clear()
+	for n in find_children("*", "Fighter", true, false):
+		if (n as Fighter).mother == null:   # (what hatched in the fight isn't one to beat)
+			_fighters.append(n as Fighter)
 
 
 func _on_fighter_moved(f: Fighter) -> void:
@@ -256,14 +265,20 @@ func _on_fighter_moved(f: Fighter) -> void:
 
 ## The fighter its fight is about: the first boss (or mini-boss), else the first fighter.
 func main_fighter() -> Fighter:
-	var all := all_fighters()
-	for f in all:
+	_find_fighters()
+	var first: Fighter = null
+	var up: Fighter = null   # (in a pack: one that's still up)
+	for i in _fighters.size():
+		if not is_instance_valid(_fighters[i]):
+			continue
+		var f := _fighters[i]
 		if f.def.tier >= FighterDef.Tier.MINI_BOSS:
 			return f
-	for f in all:
-		if not f.health.is_dead:   # (in a pack: one that's still up)
-			return f
-	return all[0] if not all.is_empty() else null
+		if first == null:
+			first = f
+		if up == null and not f.health.is_dead:
+			up = f
+	return up if up != null else first
 
 
 ## Is its fight about a boss (or a mini-boss)? Plain enemies get no 3-2-1 and no clock.

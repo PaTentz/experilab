@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_cube.gdshader: don't change it here. (made from: a4e35604cbde76834730df5bee304d47)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_cube.gdshader: don't change it here. (made from: b6e14d3e87f13e3a3df847fe514a8724)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

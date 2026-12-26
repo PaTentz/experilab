@@ -54,7 +54,77 @@ func _level_kit_checks() -> void:
 	_lk_warning_checks()
 	_lk_real_level_checks()
 	_lk_list_checks()
+	_lk_join_checks()
 	await _lk_template_checks()
+
+
+# A level joins its pieces by itself: Godot's own way reads each one back from the graphics card (0.2 s of the frame VERTIGO is built in).
+func _lk_join_checks() -> void:
+	var tall := CylinderMesh.new()
+	tall.height = 3.0
+	var cone_look := CylinderMesh.new()
+	cone_look.top_radius = 0.0
+	cone_look.radial_segments = 6
+	cone_look.cap_bottom = false
+	var carved: Mesh = load("res://assets/models/park/rocks_stone.res")
+	var turned := Transform3D(Basis(Vector3(1, 2, 3).normalized(), 0.7), Vector3(4, 5, 6))
+	var many := {   # what's joined: [shape, where] each
+		"boxes": [[Piece.box_mesh(Vector3(1, 2, 3)), Transform3D()], [Piece.box_mesh(Vector3(9, 0.2, 0.5)), turned], [Piece.box_mesh(Vector3.ONE), Transform3D(Basis.from_scale(Vector3.ONE / 40.0), Vector3.UP)]],
+		"a box, a pillar, a cone": [[Piece.box_mesh(Vector3(1, 2, 3)), turned], [tall, turned], [cone_look, Transform3D(Basis.from_scale(Vector3.ONE * 0.5), Vector3.RIGHT)], [tall, Transform3D()]],
+		"a pillar, a carved stone": [[tall, Transform3D()], [carved, turned]],
+	}
+	var off := []
+	for k: String in many:
+		var t := SurfaceTool.new()
+		t.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ours := MeshJoin.new()
+		for e: Array in many[k]:
+			t.append_from(e[0], 0, e[1])
+			ours.add(e[0], e[1])
+		var a := t.commit().surface_get_arrays(0)
+		var b := ours.commit().surface_get_arrays(0)
+		for i in Mesh.ARRAY_MAX:
+			var same: bool = a[i] == b[i] if a[i] == null or b[i] == null or i == Mesh.ARRAY_INDEX else a[i].size() == b[i].size() and range(a[i].size()).all(func(n: int) -> bool: return is_equal_approx(a[i][n], b[i][n]) if a[i][n] is float else a[i][n].is_equal_approx(b[i][n]))
+			if not same:
+				off.append([k, i])
+	_check("level kit: what a level joins (boxes turned and stretched, a pillar, a carved stone) is the same mesh Godot's SurfaceTool makes of it", off.is_empty() and MeshJoin.new().commit().get_surface_count() == 0, off)
+	# What you stand on: a faceted cylinder's own corners.
+	var cone := CylinderPiece.new()
+	cone.sides = 8
+	cone.radius = 2.0
+	cone.height = 3.0
+	cone.top_radius = 0.0
+	var tip: PackedVector3Array = cone.shapes()[0]["shape"].points
+	cone.top_radius = 1.0
+	var both: PackedVector3Array = cone.shapes()[0]["shape"].points
+	var looks: PackedVector3Array = (cone.shapes()[0]["mesh"] as CylinderMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	cone.free()
+	_check("level kit: a pillar with few sides is as solid as it looks: its corners are the ones you see, a cone's tip is one point",
+		tip.size() == 9 and both.size() == 16 and Array(both).all(func(v: Vector3) -> bool: return Array(looks).any(func(w: Vector3) -> bool: return v.distance_to(w) < 0.001)), [tip.size(), both.size()])
+	# A hill you come back to: the same ground, not worked out again. Another one is another.
+	var hills: Array = []
+	for high: float in [5.0, 5.0, 7.0]:
+		var h := HillPiece.new()
+		h.size = Vector2(12, 10)
+		h.height = high
+		var way := Path3D.new()
+		way.curve = Curve3D.new()
+		way.curve.add_point(Vector3(-7, 0, 0))
+		way.curve.add_point(Vector3(0, 0, 0))
+		h.add_child(way)
+		hills.append(h)
+	var fresh: PackedFloat32Array = hills[0]._make_land().high
+	var kept: bool = hills[0].shapes()[0]["mesh"] == hills[1].shapes()[0]["mesh"] and hills[0].land() != hills[1].land() and hills[1].land().high == fresh
+	var other: bool = hills[2].shapes()[0]["mesh"] != hills[0].shapes()[0]["mesh"] and hills[2].land().high != fresh
+	hills[1].height = 7.0
+	var anew: bool = hills[1].land().high == hills[2].land().high
+	hills[1].get_child(0).curve.add_point(Vector3(3, 0, 3))
+	hills[1].land()
+	hills[1]._land = null
+	var moved: bool = hills[1].land().high != hills[2].land().high
+	for h: Node in hills:
+		h.free()
+	_check("level kit: a hill keeps what it worked out by its numbers: the same one again is there at once, another height or another path makes another", kept and other and anew and moved, [kept, other, anew, moved])
 
 
 func _lk_warning_checks() -> void:

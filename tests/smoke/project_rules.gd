@@ -293,7 +293,7 @@ func _compile_checks() -> void:
 ## tests call is left over: it goes.
 const FOR_TESTS := ["row_count", "since_on", "since_off", "shown_key", "search_for", "lit_open", "tickets_taken", "start_now", "has_id", "disarm",
 	"unknown_hit", "unknown_weapon", "entry_titles", "current_text", "tab_of", "outline_active", "toon_count", "default_of", "can_afford", "get_ability",
-	"is_ready", "_view_visible", "_muffled", "sweet_spot", "grows_at"]
+	"is_ready", "_view_visible", "_muffled", "sweet_spot", "grows_at", "seen_at", "heard_at"]
 
 
 # Every function and const in scripts/ is named somewhere besides its own line: in a script, a scene, a resource or a dialogue.

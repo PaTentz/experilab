@@ -9,6 +9,11 @@ extends Area3D
 static var _q: PhysicsShapeQueryParameters3D   # (one, used again and again: this runs every tick of a strike)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_WORLD:
+		ShapeMath.only_asked(self)
+
+
 func _ready() -> void:
 	monitoring = false
 	monitorable = false

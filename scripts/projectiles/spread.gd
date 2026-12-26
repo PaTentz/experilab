@@ -27,6 +27,7 @@ var _seen := {}              # every square it ever asked about: once each
 var _next: Array = []        # what it gets to next: [when, the square, from where]
 var _batch := MultiMesh.new()
 var _free := PackedInt32Array()
+var _lie: Array[Transform3D] = []   # where each of the batch is
 var _rng := RandomNumberGenerator.new()
 var _fills: Array[Vector2i] = []   # the squares that are filling now
 var _order: Array[Vector2i] = []   # all it got to, the oldest first: they dry in that order...
@@ -169,12 +170,10 @@ func _wets(square: Vector2i, floor_at: Dictionary, when: float) -> void:
 	_on[on] = floor_at["collider"]
 	var slot := _batch.instance_count
 	if _free.is_empty():
-		var shown: Array[Transform3D] = []
-		for i in slot:
-			shown.append(_batch.get_instance_transform(i))
 		_batch.instance_count = maxi(slot * 2, 32)   # (this empties it)
+		_lie.resize(_batch.instance_count)
 		for i in _batch.instance_count:
-			_batch.set_instance_transform(i, shown[i] if i < slot else GONE)
+			_lay(i, _lie[i] if i < slot else GONE)
 		for i in range(_batch.instance_count - 1, slot, -1):
 			_free.append(i)
 	else:
@@ -218,7 +217,7 @@ func _dry() -> void:
 
 
 func _goes(square: Vector2i) -> void:
-	_batch.set_instance_transform(wet[square][2], GONE)
+	_lay(wet[square][2], GONE)
 	_free.append(wet[square][2])
 	wet.erase(square)
 
@@ -229,4 +228,9 @@ func _draw_one(one: Array) -> void:
 	var full := minf(clampf(t / COMES, 0.05, 1.0), clampf((def.stays - t) / GOES, 0.0, 1.0))
 	var n: Vector3 = one[3]
 	var up := Basis(Quaternion(Vector3.UP, n)) if n.y < 0.9999 else Basis.IDENTITY
-	_batch.set_instance_transform(one[2], Transform3D(up * Basis.from_scale(Vector3(SQUARE * 1.5 * full, 1.0, SQUARE * 1.5 * full)), (one[0] as Vector3) + n * 0.02))
+	_lay(one[2], Transform3D(up * Basis.from_scale(Vector3(SQUARE * 1.5 * full, 1.0, SQUARE * 1.5 * full)), (one[0] as Vector3) + n * 0.02))
+
+
+func _lay(slot: int, where: Transform3D) -> void:
+	_lie[slot] = where
+	_batch.set_instance_transform(slot, where)

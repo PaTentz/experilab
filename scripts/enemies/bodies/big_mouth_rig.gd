@@ -353,7 +353,7 @@ func _chokes(delta: float) -> void:
 			(s[0] as MeshInstance3D).transform = (s[2] as MeshInstance3D).global_transform.orthonormalized().affine_inverse() * (s[1] as MeshInstance3D).global_transform
 			(s[0] as MeshInstance3D).set_instance_shader_parameter(&"over", blue if s[1] != lump_mesh else Color(0, 0, 0, 0))
 			if s[1] == upper or s[1] == lower:
-				(s[0] as MeshInstance3D).set_instance_shader_parameter(&"swell", (s[1] as MeshInstance3D).get_instance_shader_parameter(&"swell"))
+				PaintTold.copy(s[1], s[0], [&"swell"])
 
 
 # How hard it still kicks: less and less, then one last time, then its legs drop.

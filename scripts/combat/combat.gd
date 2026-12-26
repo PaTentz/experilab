@@ -31,6 +31,8 @@ static func hittables(tree: SceneTree) -> Array[Node]:
 
 ## [segment start, segment end, radius] in world space.
 static func hit_capsule(enemy: Node) -> Array:
+	if enemy is Fighter:
+		return (enemy as Fighter).get_hit_capsule()
 	if enemy.has_method("get_hit_capsule"):
 		return enemy.call("get_hit_capsule")
 	var base := (enemy as Node3D).global_position
@@ -40,6 +42,8 @@ static func hit_capsule(enemy: Node) -> Array:
 ## Every shape your hits can land on, each [segment start, segment end, radius]: its body parts where an enemy has them
 ## (FighterDef.hits_on_parts), otherwise its one capsule.
 static func hit_capsules(enemy: Node) -> Array:
+	if enemy is Fighter:
+		return (enemy as Fighter).get_hit_capsules()
 	if enemy.has_method("get_hit_capsules"):
 		return enemy.call("get_hit_capsules")
 	return [hit_capsule(enemy)]

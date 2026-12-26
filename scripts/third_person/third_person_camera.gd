@@ -78,7 +78,7 @@ func _init() -> void:
 	LabKnobs.join(self)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
-	cull_mask = cull_mask & ~ThirdPerson.UNSEEN
+	cull_mask = cull_mask & ~(ThirdPerson.UNSEEN | Layers.SEEN_THROUGH | Layers.BOSS_LIGHT)   # (an enemy you see through is in a picture of its own, a boss with the light on him too)
 
 
 ## The next frame it stands where it belongs at once (a respawn, switched to).
@@ -244,6 +244,7 @@ func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask: in
 ## Your own camera, at his eyes, looks at what is under the crosshair of this one: cuts, shots, the hook and parries all go out from there.
 ## (What's between this camera and him doesn't count: it looks from level with him on.)
 func turn_his_eyes() -> void:
+	PartBox.asked()
 	var space := get_world_3d().direct_space_state
 	var eyes := player.camera
 	var from := eyes.global_position

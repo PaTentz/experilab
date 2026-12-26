@@ -93,9 +93,9 @@ var _f: Fighter
 var _mover: ShowOfHandsMover
 var _t := 0.0
 var _n := 0                    # how many hands are left
-var _many: Array[MultiMesh] = []
+var _many: Array[Swarm] = []
 var _shown: Array[MultiMeshInstance3D] = []
-var _own: Array[MultiMesh] = []             # by place: the crowd its hand is drawn with...
+var _own: Array[Swarm] = []                 # by place: the crowd its hand is drawn with...
 var _nth := PackedInt32Array()              # ...and which one of that it is
 var _slot := PackedInt32Array()             # by place: which bone it's on, and in which crowd (LATE)
 var _rest: Array[Transform3D] = []          # by place: where it holds on
@@ -135,14 +135,13 @@ var _burns := 0.0
 
 
 ## A crowd of one kind of hand, `most_` at most.
-static func flock(on: Node3D, mesh: Mesh, made_of: Material, most_: int) -> MultiMesh:
-	var m := MultiMesh.new()
-	m.transform_format = MultiMesh.TRANSFORM_3D
+static func flock(on: Node3D, mesh: Mesh, made_of: Material, most_: int) -> Swarm:
+	var m := Swarm.new()
 	m.use_custom_data = true
 	m.mesh = mesh
-	m.instance_count = most_
+	m.make_room(most_)
 	var shown := MultiMeshInstance3D.new()
-	shown.multimesh = m
+	m.drawn_by(shown)
 	shown.material_override = made_of
 	shown.custom_aabb = AABB(Vector3.ONE * -400.0, Vector3.ONE * 800.0) if on is FallenHands else AABB(Vector3.ONE * -11.0, Vector3.ONE * 22.0)
 	on.add_child(shown, false, Node.INTERNAL_MODE_BACK)
@@ -221,7 +220,7 @@ func _build() -> void:
 		_astray.append(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).limit_length(2.0) * 0.8)
 		_at.append(Vector3.ZERO)
 		_grip.append(1.0)
-		_own[i].set_instance_custom_data(_nth[i], Color(rng.randf(), 1.0, _tone[i], 0.0))
+		_own[i].tell(_nth[i], Color(rng.randf(), 1.0, _tone[i], 0.0))
 	_n = -1
 	_have(clampi(most, 1, all))
 	big = _size_for(_n)
@@ -232,7 +231,7 @@ func _build() -> void:
 		_at[i] = (_late[_slot[i]] * _rest[i]).origin
 	_place(1.0)
 	for m in _many:
-		m.reset_instances_physics_interpolation()
+		m.jump_all()
 
 
 # ---------------------------------------------------------------- how many are left
@@ -296,7 +295,7 @@ func _on_hurt(_amount: float, at: Vector3, _crit: bool) -> void:
 			last -= 1
 		_at[i] = _at[last]
 		_grip[i] = 0.06
-		_own[i].reset_instance_physics_interpolation.call_deferred(_nth[i])
+		_own[i].jump.call_deferred(_nth[i])
 		last -= 1
 	_have(left)
 	_f.bleed(at, _f.death.hit_way + Vector3.UP * 0.4, 16, 8.0, 0.5)
@@ -507,7 +506,7 @@ func _place(delta: float) -> void:
 			var p := _at[i].lerp(t.origin, _quick[i] * g * g)
 			_at[i] = p
 			t.origin = p
-			_own[i].set_instance_transform(_nth[i], t)
+			_own[i].put(_nth[i], t)
 	else:
 		var round_ := Basis(Vector3.UP, _swirl * _apart * 0.8).scaled(Vector3.ONE * (1.0 + CLOUD * 0.5 * _apart))
 		var tumble := Basis(Vector3(0.6, 0.7, 0.39).normalized(), _swirl * _apart * 1.7)
@@ -522,7 +521,7 @@ func _place(delta: float) -> void:
 			var p := _at[i].lerp(t.origin, _quick[i] * _grip[i])
 			_at[i] = p
 			t.origin = p
-			_own[i].set_instance_transform(_nth[i], t)
+			_own[i].put(_nth[i], t)
 	_fly_loose(held, delta)
 
 
@@ -537,7 +536,7 @@ func _fly_loose(from: int, delta: float) -> void:
 		var p := _at[i] + step
 		_at[i] = p
 		var way := (step / maxf(delta, 0.001) + _speed * 0.5 + Vector3(0.01, 0, 0))
-		_own[i].set_instance_transform(_nth[i], Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.normalized().y) < 0.95 else Vector3.RIGHT), p))
+		_own[i].put(_nth[i], Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.normalized().y) < 0.95 else Vector3.RIGHT), p))
 	_swap_in -= delta
 	if _swap_in <= 0.0 and from < _n and from > 0:   # (one of them catches up and holds on, another lets go: of the same kind, so nobody sees them change)
 		_swap_in = randf_range(0.15, 0.5)
@@ -549,8 +548,8 @@ func _fly_loose(from: int, delta: float) -> void:
 				_at[i] = _at[j]
 				_at[j] = p
 				_grip[j] = 0.1
-				_own[i].reset_instance_physics_interpolation(_nth[i])
-				_own[j].reset_instance_physics_interpolation(_nth[j])
+				_own[i].jump(_nth[i])
+				_own[j].jump(_nth[j])
 				break
 
 

@@ -12,6 +12,7 @@ const DULL := preload("res://assets/textures/blood/dull.res")   ## (it takes the
 const GRAVITY := 18.0
 const FLIES := 3.0           ## seconds: one that meets nothing is gone
 const STEP := 0.07           ## seconds of its way looked at in one go
+const EARLY := 0.0001        ## seconds: looked at this much too soon rather than a frame late (rounding)
 const SIZES := [0.5, 0.5, 0.5, 0.8, 0.8, 1.2, 1.7, 2.6]
 const FADE := 2.0            ## seconds a mark takes to go
 const DEEP := 0.7            ## metres up and down a pool or a splash reaches (over a small step, not up a wall)
@@ -30,6 +31,7 @@ class Drop:
 	var lands := -1.0        ## it lands then (-1: not known yet)
 	var hit := {}
 	var saw: Transform3D     ## where what it lands on was when that was found, if it's one that moves
+	var next := 0.0          ## nothing happens to it before then (Blood's clock): it's looked at again, lands or is gone
 
 	func at(t: float) -> Vector3:
 		return from + speed * t + Vector3.DOWN * (0.5 * GRAVITY * t * t)
@@ -150,6 +152,7 @@ func bleed(at: Vector3, way: Vector3, count: int, how_fast: float, color: Color,
 		d.from = at
 		d.speed = (dir + Vector3(randfn(0.0, wide), randfn(0.0, wide), randfn(0.0, wide))).normalized() * how_fast * randf_range(0.25, 1.0)
 		d.born = _now + randf() * 0.03
+		d.next = d.born
 		d.big = float(SIZES.pick_random()) * big
 		d.color = color
 		_add(d)
@@ -194,12 +197,15 @@ func _process(delta: float) -> void:
 	ray.collision_mask = Layers.SOLID
 	for i in range(_drops.size() - 1, -1, -1):
 		var d := _drops[i]
+		if d.next > _now:   # (hundreds fly at once: most frames nothing is due on most of them)
+			continue
 		var t := _now - d.born
 		while d.lands < 0.0 and d.seen_to <= t and d.seen_to < FLIES:
 			_look_ahead(d, space, ray)
 		if d.lands >= 0.0 and t >= d.lands:
 			_land(d)
 		elif t < FLIES:
+			d.next = d.born + minf(d.lands if d.lands >= 0.0 else d.seen_to, FLIES) - EARLY
 			continue
 		_end(d)
 		_drops.remove_at(i)

@@ -62,6 +62,7 @@ func fire() -> Shot:
 	var cam := player.camera
 	var eye := cam.global_position
 	var look := -cam.global_basis.z
+	PartBox.asked()
 	var space := player.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(eye, eye + look * 300.0, Layers.SHOT_HITS)
 	q.exclude = [player.get_rid()]

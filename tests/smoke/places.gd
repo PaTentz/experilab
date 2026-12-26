@@ -602,6 +602,17 @@ func _vertigo_city_checks(lvl) -> void:
 	var covers: Array = look.find_children("*", "CityCover", true, false)
 	var idle: Array = covers.filter(func(c): return c.covered == 0).map(func(c): return c.name)
 	_check("city look: every cover in VERTIGO found the blocks it's for", covers.size() >= 108 and idle.is_empty(), [covers.size(), idle])
+	# The signs' boards: the same size is one shape, the same colour one material (170 of each were 0.3 ms a frame).
+	var signs: Array = lvl.find_children("*", "CitySign", true, false).filter(func(s: Node) -> bool: return s.board.x > 0.0 and s.board.y > 0.0)
+	var boards := {}
+	var off := []
+	for s: CitySign in signs:
+		var b: MeshInstance3D = s.get_children(true).filter(func(c: Node) -> bool: return c is MeshInstance3D)[0]
+		boards[b.mesh] = true
+		boards[b.material_override] = true
+		if not (b.mesh as BoxMesh).size.is_equal_approx(Vector3(s.board.x, s.board.y, 0.06)) or (b.material_override as StandardMaterial3D).albedo_color != s.board_color:
+			off.append(s.name)
+	_check("city signs: each has its own size and colour of board, and those that are the same share them", signs.size() > 100 and off.is_empty() and boards.size() < signs.size(), [signs.size(), boards.size(), off])
 	# The low walls and loose blocks on the dark street (they vanished in black iron): a pale look, none left dark.
 	var pale: ShaderMaterial = load("res://assets/materials/city/low_block.tres")
 	var pale_ones: int = covers.reduce(func(n, c): return n + (c.covered if c.material == pale else 0), 0)
@@ -1544,13 +1555,21 @@ func _read_apart_checks() -> void:
 	_check("reading: a file read here lets the one on another thread end first, and the next one waits till it's calm",
 		began and was_on and after >= reader.CALM_FRAMES and got is PackedScene and ended, [began, was_on, after, got, ended])
 	reader.forget(ahead)
+	var held: int = reader._let_go.size()
+	for i in 300:
+		if reader._thread == null:
+			break
+		held = mini(held, reader._let_go.size())
+		await process_frame
+	_check("reading: what is let go right after it was read stays until its thread has ended (Godot still has calls waiting for it: errors otherwise)",
+		held == 1 and reader._thread == null and reader._let_go.is_empty(), [held, reader._let_go.size()])
 	# The same out of a deferred call: the others don't run meanwhile, and a read must not wait for one (the game would freeze: here, this test hangs).
 	got = null   # (so that it is read again)
 	reader.ask(ahead)
 	await _until(func(): return reader._on == ahead, 300)
 	var seen := [false, null]
 	(func() -> void:
-		seen[0] = reader._on == ahead and reader._got == null   # (still being read)
+		seen[0] = reader._on == ahead and reader._got.is_empty()   # (still being read)
 		seen[1] = reader.here(here)).call_deferred()
 	await _until(func(): return seen[1] != null, 300)
 	_check("reading: a file read here out of a deferred call lets the one on another thread end, too",

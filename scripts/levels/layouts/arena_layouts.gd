@@ -100,7 +100,12 @@ func is_ready() -> bool:
 
 
 func moving() -> bool:
-	return _next >= 0 or _standing().any(func(b: LayoutBlock) -> bool: return b.moving())
+	if _next >= 0:
+		return true
+	for b: LayoutBlock in _standing():
+		if b.moving():
+			return true
+	return false
 
 
 ## The one that stands, or is on its way in (-1: none yet).

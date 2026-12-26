@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 52c9a9d181130ba75a42c82133c50186)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 16f31af0b31689eb0e691fc2a244f0ca)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_YOU;
