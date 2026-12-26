@@ -58,12 +58,21 @@ var part_health := 0.0
 var is_broken := false
 var _knock := 0.0   # the damage dealt here since its move began (knock_at)
 var _box: PartBox
+var _shapes: Array[CollisionShape3D] = []   # its own shapes, kept (asked for every tick) until what hangs under it changes
+var _shapes_known := false
 var _crack: ShaderMaterial
 
 
 ## Its box for your shots (invalid when it isn't shootable).
 func box_rid() -> RID:
 	return _box.get_rid() if is_instance_valid(_box) else RID()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_CHILD_ORDER_CHANGED:
+		_shapes_known = false
+	elif what == NOTIFICATION_ENTER_WORLD and not Engine.is_editor_hint():
+		ShapeMath.only_asked(self)
 
 
 func _ready() -> void:
@@ -98,6 +107,17 @@ func set_shootable(on: bool) -> void:
 		_box.collision_layer = Layers.PARTS if on else 0
 
 
+## Its own shapes, the ones that are switched off too (don't change the list you get).
+func shapes() -> Array[CollisionShape3D]:
+	if not _shapes_known:
+		_shapes_known = true
+		_shapes = []
+		for c in get_children():
+			if c is CollisionShape3D:
+				_shapes.append(c as CollisionShape3D)
+	return _shapes
+
+
 ## The shapes your shots find, in the order of its own (a part that changes its shape keeps both the same).
 func box_shapes() -> Array[CollisionShape3D]:
 	var out: Array[CollisionShape3D] = []
@@ -120,9 +140,8 @@ func mult_for(tags: PackedStringArray) -> float:
 ## made bigger, Fighter.size, a metre here is that many times a metre.)
 func distance_to(at: Vector3) -> float:
 	var best := INF
-	for c in get_children():
-		var cs := c as CollisionShape3D
-		if cs != null and cs.shape != null and not cs.disabled:
+	for cs in shapes():
+		if cs.shape != null and not cs.disabled:
 			best = minf(best, ShapeMath.distance(cs.shape, cs.global_transform.affine_inverse() * at))
 	return best
 
@@ -130,9 +149,8 @@ func distance_to(at: Vector3) -> float:
 ## Where it is, roughly, as [centre, radius] (its first shape): for aiming at it (the threat
 ## reader's "aiming at its weak spot", the debug view). Empty when it has no shape.
 func spot() -> Array:
-	for c in get_children():
-		var cs := c as CollisionShape3D
-		if cs == null or cs.shape == null or cs.disabled:
+	for cs in shapes():
+		if cs.shape == null or cs.disabled:
 			continue
 		var h := ShapeMath.half(cs.shape)
 		return [cs.global_position, maxf(h.x, maxf(h.y, h.z)) if h != Vector3.ZERO else 0.3]

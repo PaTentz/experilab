@@ -218,6 +218,7 @@ func _physics_process(delta: float) -> void:
 			_fire_buffer_t = 0.0
 			_second_buffer_t = 0.0
 		return
+	PartBox.asked()   # (a shot may leave any moment)
 	var held := _read_buttons(delta)
 	if _second_buffer_t > 0.0 and try_second():   # (before left mouse: it gets you out of trouble, so it always answers)
 		return

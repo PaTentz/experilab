@@ -13,6 +13,11 @@ var _built := {}             # its 3D children as the scene built them: node -> 
 var _let: Array[Player] = []   # who runs through it now
 var _capsules: Array = []    # what get_hit_capsules said last, and on which tick and frame
 var _capsules_at := Vector2i(-1, -1)
+var _ends_known := false     # the lowest and the highest of those are worked out: where, and how high
+var _lo := Vector3.ZERO
+var _hi := Vector3.ZERO
+var _low := INF
+var _high := -INF
 var _meshes: Array[MeshInstance3D] = []   # what you see of it
 var _over := 0.0             # how far over its middle its top is on your screen, evened out (its legs move, the bar shouldn't jump)
 var _over_at := -1.0
@@ -71,36 +76,46 @@ func capsules() -> Array:
 		return _capsules
 	_capsules_at = now
 	_capsules = []
+	_ends_known = false
+	var grow := f.def.part_reach
 	for p in f.parts:
 		if p.is_broken or not p.is_inside_tree():
 			continue
-		for c in p.get_children():
-			var cs := c as CollisionShape3D
-			if cs != null and cs.shape != null and not cs.disabled:
-				_capsules.append(ShapeMath.capsule_of(cs, f.def.part_reach))
+		for cs in p.shapes():
+			if cs.shape != null and not cs.disabled:
+				_capsules.append(ShapeMath.capsule_of(cs, grow))
 	if _capsules.is_empty():
 		_capsules = [_standing()]
 	return _capsules
 
 
 func _around_parts() -> Array:
-	var r := _standing()[2] as float
-	var lo := Vector3.ZERO
-	var hi := Vector3.ZERO
-	var low := INF
-	var high := -INF
-	for c: Array in capsules():
-		for e: Vector3 in [c[0], c[1]]:
-			if e.y - float(c[2]) < low:
-				low = e.y - float(c[2])
-				lo = Vector3(e.x, low, e.z)
-			if e.y + float(c[2]) > high:
-				high = e.y + float(c[2])
-				hi = Vector3(e.x, high, e.z)
-	if high - low <= r * 2.0:
-		var mid := (lo + hi) * 0.5
+	var all := capsules()
+	if not _ends_known:   # (once for all who ask in this tick)
+		_ends_known = true
+		_low = INF
+		_high = -INF
+		for c: Array in all:
+			var thick: float = c[2]
+			for i in 2:
+				var e: Vector3 = c[i]
+				if e.y - thick < _low:
+					_low = e.y - thick
+					_lo = Vector3(e.x, _low, e.z)
+				if e.y + thick > _high:
+					_high = e.y + thick
+					_hi = Vector3(e.x, _high, e.z)
+	var r := _thick()
+	if _high - _low <= r * 2.0:
+		var mid := (_lo + _hi) * 0.5
 		return [mid, mid, r]
-	return [lo + Vector3.UP * r, hi + Vector3.DOWN * r, r]
+	return [_lo + Vector3.UP * r, _hi + Vector3.DOWN * r, r]
+
+
+# How thick its standing shape is (its radius).
+func _thick() -> float:
+	var cap := shape.shape as CapsuleShape3D if shape != null else null
+	return cap.radius * shape.global_basis.get_scale().x if cap != null else 0.6
 
 
 func _standing() -> Array:

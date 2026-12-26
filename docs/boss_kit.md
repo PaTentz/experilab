@@ -253,6 +253,8 @@ Every enemy and boss gets this by itself. If a boss has something special to say
 
 **Where your hits land.** Normally on its standing shape (`Shape`), so give limbs that stick out of it a `BodyPart`: a part can be shot by itself. With
 `FighterDef.hits_on_parts` on, only its body parts count, wherever they are as it moves (the bosses have this).
+What your shots hit on a body part (`PartBox`) moves along only while somebody looks for it: code that sends its own ray on `Layers.PARTS` calls
+`PartBox.asked()` right before it, or it finds nothing with the sword in hand.
 
 **Body parts** (`BodyPart`, a node on the body): `kind` says plain, weak or armour. `damage_mult` and `tag_mults` change what a hit does there. A part can
 break (`breakable`), take moves away with it (`removes_moves`), drop the enemy (`drops_it`) and grow back (`grows_back`).
