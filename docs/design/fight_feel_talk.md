@@ -2,11 +2,12 @@
 
 Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets built until the user says so.
 
-## Where it stands (2026-12-26)
+## Where it stands (2026-12-27)
 - Looked up how other games do it and what people like about them (below), and what a hit and a kill do in this game today.
 - **Kept (the user: "lets keep that idea"), not to be built yet:** THE BODY GOES WITH THE CUT. The enemies hardly feel your cuts today.
 - They want to discuss more first. The before and after clip of it wasn't asked for: it waits.
-- **Asked by Claude:** when you kill somebody, should the half you cut off fly into the next one?
+- **What they want to talk about now (2026-12-27):** "the while fight not only the sword", the guns too. Later on: "many guns and weapons and variations".
+- No answer yet: THE NEXT ONE GETS HIM IN THE FACE (the half you cut off flies into the next one).
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -48,6 +49,30 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - **Near:** God Hand knocks the dead into others (from the weapons talk). The dead flying the way you cut them: not found in a quick look then.
 - It came up in the weapons talk as upgrades (WRONG WAY DOWN and PASS IT ON, [upgrades_talk.md](upgrades_talk.md)), no verdict there. Here it would be how the sword always kills.
 
+**User (2026-12-27), to THE NEXT ONE GETS HIM IN THE FACE:** "nothing about shooting weapons or anything?"
+**And then, instead:** "lets keep that as an idea, but lets discuss more and more in general about the while fight not only the sword :D"
+**So:** THE BODY GOES WITH THE CUT is kept. THE NEXT ONE GETS HIM IN THE FACE got no yes and no no. The talk is about the whole fight now, guns too.
+
+**User (2026-12-27), while Claude was looking things up:** "i am going to build many guns and weapons and variations later on"
+**User (2026-12-27), about their recordings:** "(it doesnt matter which ones i used in my recordings, because i was mostly testing stuff and experimenting...)"
+**So:** which weapon or move they used in a recording says nothing about what they like or what is missing. What the game itself does in them (breaks, how a wave builds up, what an enemy does) still counts.
+
+**User (2026-12-27):** "im sorry if i was misunderstood. what i  meant about the weapons, was that i wont have only sword. i have fists, guns, gattling guns, explosives, rocket launchers, huge maces, WHATEVER WE CAN IMAGINE (if is implementable ; p haha)"
+**So:** whatever makes a fight great has to work with all of these, not with one weapon.
+
+**User (2026-12-27):** "yes but how do hack n slash shootem up games do it? : 😃 😃 😃 hehehe"
+**Looked up, games with blades and guns:**
+- **You shoot and slash at the same time.** Bayonetta: hold the attack button and her guns go on firing; in a dodge the combo keeps its place and goes on after it ([Screen Rant](https://screenrant.com/dodge-offset-bayonetta-nier-metal-gear-rising-platniumgames/)). NieR Automata: the pod shoots while you slash and while you dodge (seen in search results only, from reviews; the pages wouldn't open).
+- **Every weapon has its own job.** Devil May Cry 5: Ebony and Ivory keep an enemy in the air, Dr. Faust pulls them in, Cavaliere does the big damage ([Game Rant](https://gamerant.com/devil-may-cry-5-dante-combat-tips/)). Guns in that series mostly keep a combo going and do less damage ([Automaton](https://automaton-media.com/en/news/does-devil-may-cry-still-need-guns-what-firearms-mean-to-the-series/), search results only).
+- **The same weapon again and again pays less.** ULTRAKILL ([wiki](https://ultrakill.fandom.com/wiki/Style_Index), search results only).
+- **What goes wrong:** Shadow Warrior 2, the sword felt great and the guns weak ([Game Informer](https://gameinformer.com/games/shadow_warrior_2/b/pc/archive/2016/11/07/stabbing-shooting-stumbling), search results only).
+
+**Looked up, shoot 'em ups:**
+- **There is always something to shoot.** Small ones that die in one hit fill the gaps between the waves and make you feel good. Radiant Silvergun and Ikaruga send extra enemies to whoever kills fast ([a game maker's blog](https://gamedeveloper.com/design/the-anatomy-of-a-shmup)).
+- **Kills one after another make a chain,** and keeping it alive is what you play for. A big weapon wipes the bullets off the screen and turns them into points (DoDonPachi, [fan wiki](https://shmups.wiki/library/DoDonPachi)).
+- **You learn it until your fingers do the thinking** (Ikaruga, [same blogger](https://gamedeveloper.com/design/ikaruga-practicing-faith)).
+- Not found: how long a chain lasts before it breaks.
+
 ## What the game does today (looked up in the code, with their MAIN)
 
 **Good already:**
@@ -55,7 +80,7 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - Bodies stay, and you can go on cutting them. In the Endless rounds of 25 and 26 December 79 of 107 bodies were hit again after they were dead (some surely by accident, in the middle of a crowd).
 - Wounds where you hit, blood along the cut, blood that stays.
 - The perfect guard: its own freeze, flash and sound. Being faster hits harder. Hitting gives health back.
-- The last kill of a fight won: slow motion (30% speed, 0.9 s).
+- The last kill of a fight won: slow motion (30% speed, 0.9 s). Not in Endless: there the last kill of a wave is like any other (`FightFeel._killed` needs `arena.won`).
 
 **What a cut does to one that lives:** white for 0.09 s, a freeze of 0.05 s in which it shakes 6 cm, a wound, a spray. Its body leans 2 to 6 degrees for a quarter of a second (the Hasp and the Winch a bit more), or not at all. It isn't pushed (a cut has no push; a punch has, but that doesn't move the heavy ones either).
 - 25 of the 28 normal enemies never flinch from an ordinary hit, whatever they're doing (`poise` 0 in their `Feel`). Only Big Mouth, Heartthrob and Tenpin do. (A strong hit on the right part at the right moment does drop some, and so does your perfect guard.)
