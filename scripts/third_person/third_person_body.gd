@@ -115,6 +115,9 @@ func setup(p: Player) -> void:
 	p.fist.punched.connect(func() -> void: _act("punch"))
 	p.grapple.fired.connect(func() -> void: turned.attacks(stays_turned))
 	p.hurt.connect(_on_hurt)
+	p.gun.fires.connect(func() -> void:
+		if visible:
+			him.has_it_up())
 	p.gun.fired.connect(func() -> void:
 		_act("kick")
 		if visible:
@@ -450,6 +453,7 @@ func _what_he_does(delta: float) -> void:
 	s.broken = clampf(sword.guard.broken_left() / 0.25, 0.0, 1.0) if sword != null else 0.0
 	s.blade = sword.view.action_pose() if sword != null and s.broken <= 0.0 and not sword.dives() else null
 	s.aims_at = aims_at if aims_a_gun() and not s.dead else null
+	s.charges = maxf(p.gun.charge, p.gun.second_charge) if by == p.gun else 0.0
 	s.changing = p.arsenal.swap_pose()
 	if s.guard and s.act == "swing":   # (his guard goes up from wherever the blade is on its way back)
 		s.act_t = maxf(s.act_t, s.act_length)

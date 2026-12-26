@@ -62,7 +62,7 @@ You play with your own copy of the numbers (`WeaponInstance`). The Lab changes t
 2. Give it a new `id` (never reuse one), a `title`, a `lab_section` and a `lab_tab`.
 3. Its model: copy a `scenes/weapons/models/*_hands.tscn`, change it, set it as `hands_model`. It points forward (-Z). `Muzzle` is where shots leave.
    For how a friend online holds it: the markers `FriendHand` and `FriendHandLeft` in it (x = the thumb's side, y = toward the wrist) are where his hands close, `carry` in
-   the `WeaponDef` is how he carries that kind of weapon (`resources/player/carry/`: two_hands, one_hand, long_sight, bow, blade, swung), `friend_scale` how big it is in his hands.
+   the `WeaponDef` is how he carries that kind of weapon (`resources/player/carry/`: two_hands, one_hand, long_sight, bow, blade, swung; with one_hand Keres lets it hang by her side till she shoots: `hangs` and the numbers under it), `friend_scale` how big it is in his hands.
 4. Add the `WeaponDef` at the **end** of `weapons` in `resources/weapons/roster.tres` (its place there is its number in saves), and into `key_order` where you want its key.
 5. Its hit sparks: copy a file in `resources/fx/hits/`, set it as `hit_sparks`, and add a line for it to `EffectBook.HITS` (scripts/fx/effect_book.gd), named "LAB SECTION hit sparks".
 6. A place in the Lab: a line in `LabLayout.TABS` (scripts/lab/lab_layout.gd), and its switch in "Which weapons exist" there.
