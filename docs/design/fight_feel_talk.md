@@ -10,8 +10,9 @@ Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets buil
 - No answer yet: THE NEXT ONE GETS HIM IN THE FACE (the half you cut off flies into the next one).
 - **What this talk is about, in their words:** "freezes, lifting enemies in the air, combos, splatters, gory stuff, slowmotions, or whatever else!", "HOW THE FIGHT FEELS!" Not how the enemies behave, not the waves.
 - **Set aside, not what they wanted to talk about:** THEY SAW THAT (what the enemies do when you kill one).
-- **Claude's pick now (nothing agreed):** UP YOU GO, lifting them, with every weapon.
-- **Asked by Claude:** which one first, lifting them or the gore?
+- **They picked "Gore first" (2026-12-27).** UP YOU GO (lifting them, with every weapon) waits, no yes and no no.
+- **Claude's proposal for the gore (nothing agreed):** THERE'S LESS OF HIM. Their stages of a dead body, but while he's still alive.
+- **Asked by Claude:** his arm comes off: does he swing the stump at you, or does he lose that attack?
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -112,6 +113,26 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - **Only he is held up, not you:** they turned the hover while attacking in the air down to 0.1 s (it was 0.5).
 - **Slow motion only for something rare in it,** for example the slam that kills: their own words, "keep it short" and "maybe sometimes".
 - **Known from:** Devil May Cry (hold the button and you go up with him, [DMC3](https://intothebluesky.com/2021/03/20/devil-may-cry-files-04-dmc3-launchers/)), Bright Memory. Not found, and not looked for much: the jump itself doing it, with every weapon.
+
+**User (2026-12-27), which one first, lifting them or the gore:** "Gore first"
+
+**Gore today, while they live:** wounds where you hit, blood running out of them. A few come apart: the Crybaby cracks and loses a finger and a wing, two cuts snap a leg of the High Horse, the Show of Hands loses hands, Cold Cuts and the Tapeworm are cut through. The rest stay whole till they die.
+- **Dead, it's all there:** arms, legs and head come off, he opens up, ribs and guts, the big splatter (`DeadBody`).
+- **Built for the living too:** a part can break off, hide its model, take a move with it and grow back (`BodyPart`: `breakable`, `hides`, `removes_moves`, `grows_back`). A lost arm that takes its attacks along: only on the test dummy.
+- **Their own words that fit:** "some enemies that would fit into that concept could have  SOME "stages" of "decomposition"" (about dead bodies, 2026-12-23); parts matter "yes all weapons" (2026-12-23); "KILLING VIOLENTLY 😃 HEHE" (2026-12-25).
+
+**Other games:**
+- **Killing Floor 2:** 19 places where they can come apart, five on the head alone; its makers call the gore the most important thing in the game ([PC Gamer](https://www.pcgamer.com/uk/killing-floor-2-gore-system), only the start could be read).
+- **Dead Island 2:** skin, fat, muscle, bone and organs under each other. You can turn everything on the screen off, the bodies tell you enough ([its director](https://www.gamereactor.eu/dead-island-2s-zombies-have-individually-modelled-skin-fat-muscles-bones-and-more-1181503/)).
+- **Ninja Gaiden 2:** who loses an arm or a leg fights on, and tries to take you with him ([Wikipedia](https://en.wikipedia.org/wiki/Ninja_Gaiden_II)).
+- **MadWorld:** the drawn one: black and white, only the blood is red, and the blood is the joke (search results only).
+
+**Claude's proposal (nothing agreed): THERE'S LESS OF HIM.** What you hit is what he loses, and he keeps coming. No health bar needed, you see how much of him is left. The last hit takes the rest: the big splatter.
+- **Every weapon takes him apart its own way.** Sword: clean slices, a hand, an arm, half his face. Fists: teeth fly, his jaw hangs, an eye pops out. Gatling: chews him down to the bones, bits flying off behind him all the time. Rocket: half of him is gone and he's still walking. Explosives: the skin is off. Huge mace: his head is down in his chest.
+- **Every piece that goes gets a blink of a freeze and its own spurt,** and he bleeds from there till he's dead.
+- **Why:** the many small hits (fists, gatling) and the big ones that take long are where a hit shows least today. And it goes straight on into the dead bodies they already have: one line from alive to a stain.
+- **Worst:** with the sword most small ones die in one to three cuts, so there you hardly see it. You must still read his attacks when half of him is gone. Every enemy needs insides of his own, so it's work for each: one first. What it costs with 30 isn't measured.
+- **Arm off, Claude's pick:** he swings the stump, same attack, same timing, and it sprays you. So fights don't get easier. (Before, Claude said "arm off = that attack is gone". Theirs to say.)
 
 ## The whole fight today (2026-12-27)
 Only what the game does, whoever plays. Which weapons they used in the recordings is left out: they were testing.
