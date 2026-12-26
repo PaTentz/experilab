@@ -1,12 +1,11 @@
 [gd_scene format=3 uid="uid://bvoxeergcdqtf"]
 
-[ext_resource type="Script" uid="uid://cpd48gcuppjar" path="res://scripts/levels/pieces/ball_piece.gd" id="1"]
+[ext_resource type="Script" uid="uid://b4bp5bgwmn1ab" path="res://scripts/levels/pieces/hill_piece.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/surfaces/grass.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/surfaces/path.tres" id="3"]
 
 [node name="Hill" type="Node3D" unique_id=1878478937]
-editor_description = "A gentle hill: the top of a very big ball. A bigger Radius with the same Height = wider and flatter."
+editor_description = "A natural hill. Off to one side with its Top: steep there. Give it a Path3D child and a path goes up it."
 script = ExtResource("1")
-radius = 16.0
-height = 4.0
-sides = 48
+way_surface = ExtResource("3")
 surface = ExtResource("2")

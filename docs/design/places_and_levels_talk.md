@@ -170,3 +170,59 @@ through the walls).
 - So nothing gets bent for now.
 **Claude's answer:** it was the answer to "straight" only: one rule changes the whole city at once, and every house keeps its picture. It does little for "plain" and nothing for "static": bent houses stand just as still.
 **Asked by Claude:** what bothers them most when they run through VERTIGO, that it's static or that it's plain?
+
+## 2026-12-25: a big open green place
+**User:** "i want us to create a big open green place. that will feel fun to run around. i have in mind something like risk of rain levels (not exact copy of course). discuss" and "(if you have better ideas i am open to hear)"
+**Read up (Risk of Rain 2, wiki pages and players' talk):** what makes its places fun: a few huge things you see from afar and can get on top of (stone arches, a giant tree, a wreck), things that throw you up, open ground where one look shows you the place.
+What players complain about: long slow walks, mazes of narrow paths. In other games with big fields: big, flat and empty (Doom: The Dark Ages, Sonic Frontiers, Warframe's Plains).
+**Tried by Claude with their own numbers (scripts without a window, nothing in the game changed):**
+- Slide and jump again and again: about 30, 50, 70, 90 m/s after a few jumps, with no top speed. The same on flat ground, so hills are not what makes you fast. 400 m are crossed in 13 s at 31 m/s (what they often reach in their recordings), in about 5 s at 80.
+- Gentle hills (8 to 14 m high, 60 to 90 m apart) don't get in the way. Steep ones (18 m high, 80 m apart) brake you a lot.
+- A hill's top never throws you off by itself: you stick to the ground and have to jump.
+- A hill that gets up (40 m in 5 s) or walks (6 and 12 m/s) carries you well: standing, running, sliding. Tried with a moving shape of a hill, without legs.
+**Claude's proposal (nothing agreed): some of the hills get up and walk.** A wide green land under a dark sky. Asleep they look like the other hills. On their feet they are 40 m high, grass on the back, raw flesh underneath. They are the huge things you see from afar, only they
+don't stand still: you run through under them, get up on one, let it carry you, and slide off its back far over the land. One that gets up with you on it is your way up. Where it lay there can be a hole, with more level in it; nobody tells you.
+- Why it fits their words: "plain and straight and static" (2026-12-23) is the opposite of this; so are secrets found by accident.
+- Worst thing: the most work of any place so far. Land, grass and walking legs are all new; many enemies have rules made for flat floors (read in the code, not tried). And it must not be empty between the giants.
+- Against it: in the endless hall the user had the moving parts switched off ("i dont really need MOVING parts of the arena now", 2026-12-24). That was about that hall; asked here with the idea.
+- Short grass, not the long grass of the pictures: in a slide your eyes are 0.8 m over the ground.
+- To know: the slide key in the air is the slam, and in both their saved files a slam takes all your sideways speed. So a slide has to be held through a flight. Enemies have to stand where you land: at 50 m/s the sword reaches somebody for about a tenth of a second.
+- Other games: giants you climb or live on are known (Shadow of the Colossus, Xenoblade's green plain on a giant's leg, Elden Ring's walking mausoleums).
+- Rough pictures, in the shared notes folder, `green-place/`: `1_the_place.jpg`, `2_under_one.jpg` (without the pixel look, nothing moves in them, no sleeping one).
+**Asked by Claude:** hills that walk, or only the green land?
+(Kept by Claude, not told to the user: a golf course where the players are as big as mountains; the ball rolls where you slide, the holes are the narrow places.)
+
+
+**To know when the laser hall joins the main game:** its mode number 34 is taken there now ("THE NEW ONES"): the hall needs another one.
+
+**User (to the walking hills and the two pictures):** "no walking hills for now. but they look too plain. i mean there is no foliage, or rocks. or mountain. or lake, or water in general. or anything in general. or hills you can go up and up to reach higher levels of the place, and interconnected caves, and whatever else is needed. discuss"
+**So:** no walking hills for now. What the place needs: foliage, rocks, a mountain, a lake or other water, hills you go up and up to reach higher levels of it, caves that connect, "and whatever else is needed".
+**Claude's proposal (nothing agreed): a mountain that curls once round a lake, like a snail shell.** About 500 m across. You start in the meadow at the lake; the green land goes once round the lake and climbs all the way: levels at 30, 60 and 90 m, the top at 120 m, right over the place where you started. On the inner side it's always open to the lake, so you see where you were and where you can go. The outer side is a wall of rock and woods.
+- Up: wide green hills, not steep; next to them a harder way over big rocks and branches; and the river, which runs uphill: in it a slide gains speed going up. Fell down: a waterfall that falls upward lifts you one level.
+- Down: jump off the edge anywhere, or through the caves. Every level has a cave mouth, all of them meet in one big hall inside the mountain, and the water shoots you out over the lake.
+- Filled with: huge things you know from far away, one on each level (stone arch, giant tree, rock needles, the horn on top); woods in thick clumps with open meadow between; rocks you can slide up, big and round; lake, river, waterfalls; ferns, bushes and grass you run through, nothing small that stops you; dead trees, hollow trunks.
+- First idea of Claude's, thrown out: a mountain in the middle. It hides most of the place, and four levels on it are only ledges.
+**Tried with their numbers (lab/active.json), a script without a window, on the land of the test pictures:** from the meadow to the top just running 96 s, always at 10 m/s, nothing in the way. Slide and jump with perfect timing: 10 s (up to 244 m/s; a person is slower). Only holding slide uphill: it dies, you creep at 4 m/s.
+**Read in the code:** today deep water ends a slide and you swim at 5.5 m/s; shallow water holds you to 7. No water carries you or lies on a slope. There is one kind of tree, grass and flowers; no bushes, ferns or rocks.
+**Worst things:** the lake (you fly out of the mountain and stop dead in the water); a perfect player is at the top in 10 s; a lot to make: land, plants, rocks, caves and water that carries you are all new.
+**Claude's pick for the lake:** come in fast and you skip over it like a flat stone; you only sink when you're slow. It would change all water in the game, so it's the user's call. Not asked yet.
+**Other games:** Super Mario 64 has a mountain with a slide inside (Tall, Tall Mountain); in Zelda: Breath of the Wild you swim up waterfalls; Risk of Rain 2 has the huge arches and the giant tree.
+**Smallest thing to build first, when the user says so:** meadow, lake, one hill, level 2 and one cave back down, without plants or enemies. If running round that isn't fun, the rest won't save it.
+**Pictures (rough, in memory only, no pixel look, no enemies, caves are only dark holes, speed not measured):** shared notes folder, `green-place/`: `3_from_above.png` (with labels), `4_from_the_top.jpg`, `5_by_the_river.jpg`, `6_from_the_lake.jpg`; made by `mount.gd`, the climb by `lap.gd`.
+**Asked by Claude:** is this the shape of the place?
+
+**The look, for every place (2026-12-25, the user's words, said in another session, now in CLAUDE.md):** "we will be using the drawn comic/cartoony art style from now on? we are still experimenting, but for the time being we are going with that style". So new places, the green one too, are thought of as drawn in the comic, and so are any further pictures of them. The green place's pictures so far are not in it.
+- The laser hall's look is not decided by this: ask when it comes up.
+- Of use for the green place, all on trial in the branch `claude/art-styles-2fdce3` (`docs/design/art_styles_talk.md`, "The park and its people"): VERTIGO's park drawn, with five tree models, hedges, ferns, flowers, grass that bends, and one wind for everything that grows. So less has to be made new than written above; rocks, caves and water that carries you still are.
+- The user's words about that park, true here too: the old one "looks really "childish" made"; about the grass, "yeah its ok for now"; "i would like the foliage, to be affected by weather effects (like wind for example)".
+
+**Also to know when the laser hall joins the main game (2026-12-25):** both sides have now changed `scripts/levels/hazards/hazard.gd`, `docs/hazards.md`, `tests/smoke/hazards.gd` and `tests/section_times.txt` too.
+
+**How many enemies, for every place (the user's words, said in the speed session, passed on 2026-12-26):** "let's keep that as a rule for now. no more than 30 enemies. (if we want them toi appear more, we could have new ones respawn when one dies)". So the green place too: 30 at once at most, however big it is.
+
+**The question about the shape (2026-12-26):** the user: "i dont understand the question". Asked again in plain words with `3_from_above.png`: do you like this layout for the green place? Not answered yet.
+
+**The hill in VERTIGO's park, made anew (2026-12-26). User:** "first of all please remake the hill in the park of vertigo. because it dogshit...... you ll know what i mean when you look at it"
+- **What was wrong with it:** half a green ball put down on a flat lawn, a hard edge all round, nothing on it, no grass on it that you'd notice, and the path stopped dead in front of it.
+- **Now, in the same spot:** a real hill, about 5.5 m high, that comes softly out of the lawn; steep on the side toward the statue, with a broad ledge of layered rock breaking out there and rocks that came down at its foot; the path winds up round it to the top, where a tree stands over the drop. Grass, ferns and flowers grow on it.
+- **Of use for the green place:** HillPiece (a natural hill with a path up it, all of it in the editor) and RockPiece (five carved rocks) are in the level kit now. So of what was still to be made new for it, rocks are there.
