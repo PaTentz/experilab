@@ -25,6 +25,8 @@ const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
 enum Whose { PLACE, YOURS, ENEMY, FLIES }   ## for the black line round it (assets/shaders/comic/kind.gdshaderinc)
 const SMOOTH := 0.0   ## how soft the sun's shadows are in VERTIGO: their soft edge is grain, pixel by pixel, and drawn flat that's a cloud of dots
 
+static var lights := {}   ## the ids of every light it came by (some of them may be gone: SeeThroughLights clears those out)
+
 var pieces: ComicPieces
 var effects: ComicEffects
 var city := false      ## it's VERTIGO
@@ -155,6 +157,8 @@ func fit(n: Node, again := false) -> void:
 	elif n is FighterFeel:
 		_feels.append(weakref(n))
 	elif n is Light3D:
+		(n as Light3D).layers |= Layers.SEEN_THROUGH   # (a camera has only the lights it sees itself: these fall on an enemy you see through too)
+		lights[n.get_instance_id()] = true
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
 		elif n is DirectionalLight3D:

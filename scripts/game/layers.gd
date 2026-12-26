@@ -16,3 +16,6 @@ const SHOT_HITS := SOLID | FRIEND | PARTS   ## all a shot of yours can hit
 const WORLD := 1             ## layer 1: the world
 const HANDS := 2             ## layer 2: what's in your hands (drawn over the world, with its own light)
 const BOSS_LIGHT := 1 << 12  ## layer 13: the light that falls on the boss alone
+const SEEN_THROUGH := 1 << 17  ## layer 18: an enemy you see through in third person, in a picture of its own (SeeThroughPicture). Every light is on it too, or it wouldn't fall on them
+
+const NO_SHADOW := &"no_shadow"   ## (metadata) of something solid that nobody sees, with a light behind it: the light goes through (SeeThroughLights)

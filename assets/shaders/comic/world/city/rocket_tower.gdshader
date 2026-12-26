@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/rocket_tower.gdshader: don't change it here. (made from: 4aafd4f46dbe3e1c502959d8c6dd02c0)
+// Written by tools/comic/writer from res://assets/shaders/city/rocket_tower.gdshader: don't change it here. (made from: 49addf62bb03bb61f518dc3dc1c24df5)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

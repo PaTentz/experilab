@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/burning_core.gdshader: don't change it here. (made from: 1d24245eb2f3d1b9debb7cb9674181cc)
+// Written by tools/comic/writer from res://assets/shaders/burning_core.gdshader: don't change it here. (made from: 71e1b0d071ec419961785c8d842aa98e)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

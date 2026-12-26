@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: d99db6aa4ffa0e0f4a09c6e87affccd5)
+// Written by tools/comic/writer from res://assets/shaders/flying_cut.gdshader: don't change it here. (made from: 25ff68683d0bcb3e0ddc8d94db2592f4)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;

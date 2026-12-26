@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/soul_club.gdshader: don't change it here. (made from: 069cd591ac74b7a29aec0085c4ed0c08)
+// Written by tools/comic/writer from res://assets/shaders/city/soul_club.gdshader: don't change it here. (made from: 73b3d67fccdc6f7b8215c02e4c711e18)
 // sheet: st_sheet = city_cloth
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

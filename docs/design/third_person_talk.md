@@ -23,7 +23,7 @@ Since 2026-12-25 you play Keres (`second_body_talk.md`); the hunter is in the fr
 
 ## What fights needed (2026-12-24)
 
-- **Enemies are no walls for the camera.** One that gets between it and him goes see-through till it's away (Enemy See Through: all its layers together. Rawhide's hide, ribs and guts used to add up to a wall).
+- **Enemies are no walls for the camera.** One that gets between it and him goes see-through till it's away (Enemy See Through: all its layers together. Rawhide's hide, ribs and guts used to add up to a wall). In the comic it keeps its drawn look meanwhile (asked 2026-12-26, their answer: "Keep it drawn"): `docs/comic_look.md`, "Enemies you see through".
 - **The ring also marks an attack you see but your guard doesn't cover** (beside and behind him). In first person nothing changed.
 - **He shows what happens to him:** a hit throws him the way it went, harder the more it took (Flinch); a block, a perfect guard, a broken guard, a cut that's caught or bounces off a wall go into his blade and his body. Killed in the air he falls.
 - **Guns:** his gun points at the crosshair whichever way he runs; the flash, the streaks and the shells are his gun's; the pistol's charge shows on it; he lowers one weapon and takes up the next.
@@ -84,6 +84,7 @@ Found on the way, not switched off:
 - `player.gd`: `screen_camera()`, the camera you look through. The ring, the sword's brackets, the hook's dot and the small health bars use it to know what's on the screen. `mantle.gd`: `edge`, where the ledge you climb is.
 - `threat_ring.gd` (`_open_to`), `sword_guard.gd` (`covers`, `broken_left`), `sword_view.gd` (`action_pose`, `shine_on`), `gun_view.gd`, `gun_bullets.gd`, `fx.gd` and `shot_effects.gd` (where a streak starts), `condition_look.gd` (without names),
   `portal.gd`, `speech_bubble.gd`, `consultant.gd`, `skies.gd`, `key_hints.gd`, two shaders in `assets/shaders/city/`, the Choir's glass (it can go see-through) and one shader global (`camera_to_you`, nothing in first person).
+- For the enemies you see through: `screen.gdshaderinc` (`#ifdef ALONE`), `comic_look.gd` (`last_pass`), `comic_world.gd` (every light is on one more drawing layer, and in its list `lights`), `layers.gd` (`SEEN_THROUGH`), `fighter_feel.gd` (`lies_over`).
 - Everything else is in `scripts/third_person/`, `scenes/third_person/`, `resources/third_person/`, `assets/shaders/third_person/`, `resources/modes/third_person.tres`. Tests: `thirdchoice`, `thirdfight`, `thirdguns`, `thirdplaces`, `thirdperson`, `thirdbody`.
 
 ## What was tried and seen (mine, from pictures and measurements at the user's numbers)

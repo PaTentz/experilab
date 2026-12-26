@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: 7c80192c308aaf8892c05eb8e93de949)
+// Written by tools/comic/writer from res://assets/shaders/worn_metal.gdshader: don't change it here. (made from: eb0c40bc3fbcd1e3c113f7e0774d2e72)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

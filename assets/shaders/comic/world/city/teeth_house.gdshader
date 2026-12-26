@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/teeth_house.gdshader: don't change it here. (made from: f5dde551e83d3bb8761d216395b0d641)
+// Written by tools/comic/writer from res://assets/shaders/city/teeth_house.gdshader: don't change it here. (made from: 76e3d9716b1fdb7495ffe687ad76b857)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

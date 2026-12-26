@@ -84,7 +84,7 @@ var _open_mat: StandardMaterial3D   ## it lies open (AttackColors)
 var _lit := false
 var _mark_mat: StandardMaterial3D   ## a condition's glow (mark_glow)
 # A body drawn by hand (assets/shaders/comic/): what would lie over it goes into its own paint instead, and its black lines stay.
-static var _in_paint := {}                # Shader -> can its paint take a colour?
+static var _in_paint := {}                # Shader -> can its paint take a colour? 0 = no, 1 = yes, 2 = yes, but its `burn` isn't ours (an eye's)
 var _drawn: Array[MeshInstance3D] = []    # those of its meshes that are drawn
 var _over: Material                       # what lies over all of it now
 var _painted := Color(0, 0, 0, 0)         # ...as those have it
@@ -440,7 +440,7 @@ func _overlay(mat: Material) -> void:
 			m.set_meta(&"glow", mat)
 		elif is_instance_valid(m) and mat == _burn_mat and mat != null and PixelLook.burns_painted(m):   # (it turns red in its own drawing: no light over it)
 			m.material_overlay = null
-		elif is_instance_valid(m) and _takes_colour(m):
+		elif is_instance_valid(m) and _takes_colour(m) > 0:
 			m.material_overlay = m.get_meta("kit_overlay") if m.has_meta("kit_overlay") else null
 			_drawn.append(m)
 		elif is_instance_valid(m):
@@ -449,14 +449,15 @@ func _overlay(mat: Material) -> void:
 
 
 # Is it drawn by hand, with a paint that can take a colour?
-static func _takes_colour(m: MeshInstance3D) -> bool:
+static func _takes_colour(m: MeshInstance3D) -> int:
 	var mat := m.material_override as ShaderMaterial
 	if mat == null and m.material_override == null and m.mesh != null and m.mesh.get_surface_count() > 0:
 		mat = m.get_active_material(0) as ShaderMaterial
 	if mat == null or mat.shader == null:
-		return false
+		return 0
 	if not _in_paint.has(mat.shader):
-		_in_paint[mat.shader] = mat.shader.code.contains("instance uniform vec4 over")
+		var code := mat.shader.code
+		_in_paint[mat.shader] = 0 if not code.contains("instance uniform vec4 over") else 2 if code.contains("OWN_BURN") else 1
 	return _in_paint[mat.shader]
 
 
@@ -468,6 +469,12 @@ static func other_paint(s: Shader) -> void:
 ## The colour in the paint of a drawn body now, alpha = how much (its rig hands it on to what isn't a mesh of the body).
 func painted() -> Color:
 	return _painted
+
+
+## What lies over the whole of it now, for who draws it another way (SeeThroughPicture): a hit's white, the red of "only dodge", a condition's glow; alpha = how much. Nothing for a
+## drawn body: that has it in its paint.
+func lies_over() -> Color:
+	return (_over as StandardMaterial3D).albedo_color if _over is StandardMaterial3D and _drawn.is_empty() else Color(0, 0, 0, 0)
 
 
 ## ...and how much of that is its burning, 0..1.
@@ -491,4 +498,5 @@ func _paint() -> void:
 	for m in _drawn:
 		if is_instance_valid(m):
 			m.set_instance_shader_parameter(&"over", c)
-			m.set_instance_shader_parameter(&"burn", c.a if _over == _burn_mat else 0.0)
+			if _takes_colour(m) == 1:
+				m.set_instance_shader_parameter(&"burn", c.a if _over == _burn_mat else 0.0)

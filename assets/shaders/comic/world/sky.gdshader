@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/sky.gdshader: don't change it here. (made from: bd294072ecb7a971c40ad9844b5a4eb1)
+// Written by tools/comic/writer from res://assets/shaders/sky.gdshader: don't change it here. (made from: eaa8be84ae6e7b5d18c076558b4df34b)
 shader_type sky;
 // EXPERILAB's one sky. Every place's sky is this shader with a SkyLook's numbers in it
 // (Skies, the autoload, puts them in and moves them). The drawing itself is shared with the

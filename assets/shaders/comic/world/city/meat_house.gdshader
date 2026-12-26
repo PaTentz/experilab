@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/meat_house.gdshader: don't change it here. (made from: a4ddaeea159937e654b4ad0136b6b7a1)
+// Written by tools/comic/writer from res://assets/shaders/city/meat_house.gdshader: don't change it here. (made from: 5c1de008c59881701227be58f5ac0188)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

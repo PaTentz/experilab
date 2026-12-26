@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/gaze_beam.gdshader: don't change it here. (made from: 3f4a997c1bc2654d896c08e2175a15a5)
+// Written by tools/comic/writer from res://assets/shaders/gaze_beam.gdshader: don't change it here. (made from: 2acc8a929621e3f6cffee92561510139)
 shader_type spatial;
 // A gaze you can see in the air: a tube of light from an eye to where it looks (a cylinder, 1 m long, 1 m round it).
 // Looking for you: wide, dim, dust in it. Burning: narrow and white inside.
