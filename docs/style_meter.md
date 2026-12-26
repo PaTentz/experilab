@@ -20,9 +20,18 @@ With it: a kill pays by how big it was (150, a small one 50), damage pays no mor
 
 Lab > Health & style > Style meter: points and ranks > Different Things Pay More. Off = the older meter exactly, with Freshness instead and the older end line.
 
+## The word
+
+The letter and the word are one: the rank's word with its first letter big, and that letter is the rank. A rank of two or three letters has a word for each, on each other: SKULL / SPLITTER reads SS downwards. (A word that doesn't begin
+with its letter gets it in front.) While she malfunctions she repeats herself: X-TREME, three times.
+
+It fills with blood from below, as far as you are to the next rank; full = the next one, which starts empty. Stop, and it runs dry. While she malfunctions it's how much of that is left. The same dark red in every rank, darker than any
+red that means "only dodge". A hit breaks its big letters into bloody pieces. `BloodLetter` (scripts/ui/blood_letter.gd) draws the letters' faces with `assets/shaders/ui/blood_letter.gdshader`.
+Off: Lab > Health & style > Style meter: on screen > Blood Fills the Word (then the word is in the rank's colour, with a thin bar under it). Made for the comic look; the pixel look isn't tuned for it.
+
 ## XXX: she malfunctions
 
-A secret above X (decided in [design/the_game.md](design/the_game.md)). Keep earning at X until it's full: the letter and her arms stutter. The throw key (G) lets it out, or don't: it takes nothing from you. For 8 seconds the letter
+A secret above X (decided in [design/the_game.md](design/the_game.md)). Keep earning at X until it's full: the letter and her arms stutter. The throw key (G) lets it out, or don't: it takes nothing from you. For 8 seconds it
 says XXX; hold the blade's attack (or the punch) and she throws herself at the living enemy nearest your crosshair and strikes, one after another. Let go and she's yours again. Blows hurt as always and cost no rank.
 After it you're at X with the number at x1. The key is shown beside the letter until you did it once. Lab > Health & style > XXX: she malfunctions.
 

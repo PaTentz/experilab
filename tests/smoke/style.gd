@@ -300,6 +300,7 @@ func _malfunction_checks(player, m, main) -> void:
 	var on: bool = x.active and hud.showing()["shown_letter"] == "XXX" and hud.showing()["key"] == "" and not x.ready_now
 	var from: Vector3 = player.global_position
 	await _frames(20)
+	on = on and absf(hud.showing()["blood"] - x.share_left()) < 0.1   # (the blood in the letters is how much of it is left)
 	var stays: bool = player.global_position.distance_to(from) < 0.5   # (nothing held: she's yours)
 	Input.action_press("fire")
 	for f in [crowd[0], crowd[1], crowd[2], crowd[3]]:   # (you look from one to the next)
@@ -544,6 +545,44 @@ func _style_ui_checks(player, m, main) -> void:
 	ui.shown = true
 	_check("style UI: nothing to show = hidden; with a rank it shows the letter (A), its word (ATROCIOUS), what it does to heals (x1.6) and the feed (PARRY, RIPOSTE); its 'shown' knob (the setting's twin) hides it",
 		empty_hidden and shows and riposte_line and off_hidden, [empty_hidden, s, riposte_line, off_hidden])
+	# The letter fills with blood, as far as you are to the next rank.
+	var fill := func(pos: float) -> float:
+		for i in 60:
+			m.points = m._points_at(pos)
+			m._update_rank(false)
+			await _frames(1)
+		return ui.showing()["blood"]
+	var low: float = await fill.call(3.2)
+	var high: float = await fill.call(3.8)
+	m.points = m._points_at(4.02)
+	m._update_rank(false)
+	await _frames(1)
+	var next_one: float = ui.showing()["blood"]   # (up: the next one starts empty)
+	var back: float = await fill.call(3.8)
+	ui.blood_fills = false
+	await _frames(1)
+	var plain: float = ui.showing()["blood"]
+	ui.blood_fills = true
+	m.reset()
+	await create_timer(0.5).timeout
+	_check("style UI: the word fills with blood as far as you are to the next rank (a fifth, then four fifths), the next one starts empty, and it sinks again as you drop; switched off, or with no rank, there's none",
+		absf(low - 0.2) < 0.03 and absf(high - 0.8) < 0.03 and next_one < 0.1 and absf(back - 0.8) < 0.03 and plain < 0.0 and ui.showing()["blood"] < 0.0,
+		[low, high, next_one, back, plain, ui.showing()["blood"]])
+	# The letter and its word are one: its first letter big. Two and three letters: a word for each, on each other.
+	var written := {}
+	for r in m.book.ranks.size():
+		m.points = m._points_at(r + 0.5)
+		m._update_rank(false)
+		await _frames(1)
+		var now: Dictionary = ui.showing()
+		written[now["letter"]] = now["lines"] if now["shown_letter"] == now["letter"] else []
+	var word: String = m.rank_word
+	m.rank_word = "BONES"   # (a word that starts with another letter: the letter stands before it)
+	var other: Array = ui.showing()["lines"]
+	m.rank_word = word
+	_check("style UI: the letter is the first of its own word (SLAUGHTER); SS and SSS are a line for each of their words; the big letters are always the rank",
+		written.get("S") == ["SLAUGHTER"] and written.get("D") == ["DECENT"] and written.get("SS") == ["SKULL", "SPLITTER"] and written.get("SSS") == ["SUPERSONIC", "SKULL", "SMASHER"] and written.get("X") == ["X-TREME"] and other == ["X BONES"],
+		[written, other])
 	m.reset()
 
 

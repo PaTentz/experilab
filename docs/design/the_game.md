@@ -333,4 +333,8 @@ soaks up the same blood from the tips: more with every rank, all of it at X. She
 
 - **Why:** one thing says it in both places, and it's what she does anyway: she lives on what she kills. From behind, her hair is what you look at all the time.
 - **Worst thing:** in first person you never see your hair. There the blood would climb up her fingers and arms instead. And it has to stay a dark red: bright red means "only dodge".
+- **The user, about that picture:** "only the letter for now but i liked the idea with the hair ;). also i dont see the words any more for the ranks 😕 should these be reworked too?", "i meant, in the images you shoewd me" (the picture
+  had left them out; in the game they are there). So the letter is built, her hair stays an idea they like, for later.
+- **Then:** "also if we want to be smart. the letter and the word should be one, not too... otherwise whats the point? xD". So the big letter is the first letter of its word now, and the blood fills all of it. SS and SSS are their two and
+  three words on each other (Claude's), XXX is X-TREME three times (Claude's). "and the pixel doesnt matter, for the time being, i wont be using the pixel style for a while".
 - **What others do:** hair or a body that changes with power is old (Devil May Cry's Devil Trigger, Dragon Ball), clothes that get bloody are Bloodborne's. That it's the meter itself, filling and drying, is ours as far as I know.
