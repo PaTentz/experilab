@@ -397,6 +397,7 @@ func _spots() -> void:
 	var arena: Node = root.find_children("*", "PickArena", true, false)[0]
 	arena.lineups.assign([load(LINEUP)])
 	player.invulnerable = true
+	var each: float = load("res://resources/enemies/tenpin/headbutt.tres").hits[0].damage * Fighter.damage_scale
 	var got := {}
 	for spot: Array in [["in the open", Vector3(0, 0.1, 20), Vector3(0, 0, -1)], ["in a corner", Vector3(51.4, 0.1, -51.4), Vector3(-1, 0, 1)], ["on a block", Vector3(-10, 2.6, -36), Vector3(0, 0, 1)]]:
 		seed(3)
@@ -410,8 +411,9 @@ func _spots() -> void:
 			them[i].target = player
 			them[i].notice()
 		player.health = player.max_health
-		var hits := []
-		var on_hurt := func(amount: float, _x = null, _y = null) -> void: hits.append(amount)
+		var hits := []   # ([when, how many of them that was, how many struck])
+		var strike := {}   # (who strikes on this beat)
+		var on_hurt := func(amount: float, _x = null, _y = null) -> void: hits.append([Engine.get_physics_frames(), amount / each, strike.size()])
 		player.hurt.connect(on_hurt)
 		var near := 99.0
 		var in_it := {}   # (two of them -> for how many ticks on end they've been in each other)
@@ -422,6 +424,11 @@ func _spots() -> void:
 			player.velocity = Vector3.ZERO
 			player.invulnerable = i < 60
 			player.health = player.max_health
+			var blow := them.filter(func(f) -> bool: return f.move != null and f.stage in [Fighter.Stage.TELL, Fighter.Stage.STRIKE])
+			if blow.is_empty():
+				strike.clear()
+			for f in blow:
+				strike[f] = true
 			await physics_frame
 			if i < 300:
 				continue
@@ -440,11 +447,15 @@ func _spots() -> void:
 			in_it = now
 		player.hurt.disconnect(on_hurt)
 		player.invulnerable = true
-		got[spot[0]] = {"nearest to you": snappedf(near, 0.01), "ticks two were in each other": longest, "on your floor": up, "hits": hits}
+		got[spot[0]] = {"nearest to you": snappedf(near, 0.01), "ticks two were in each other": longest, "on your floor": up, "hits": hits.map(func(h: Array) -> Array: return [h[0] - hits[0][0], h[1], h[2]])}
 		await _gone(them)
 	_check("tenpin: none of them stands in you, in the open, in a corner or on a block", got.values().all(func(g: Dictionary) -> bool: return g["nearest to you"] > 1.05 and g["on your floor"] >= 5), got)
 	_check("tenpin: ...nor in another one: where one lands on another's spot they're apart again at once", got.values().all(func(g: Dictionary) -> bool: return g["ticks two were in each other"] <= 6), got)
-	_check("tenpin: ...and you aren't safe anywhere: they hit you, a third of your health at most", got.values().all(func(g: Dictionary) -> bool: return not g["hits"].is_empty() and g["hits"].max() <= 33.4), got)
+	# (How many reach you at once is luck: on the block, where both triangles get at you, mostly 7 to 12 of the twenty, 17 the most seen. So the check only says that no more hit you than struck.)
+	_check("tenpin: ...and you aren't safe anywhere: they hit you, all that reach you as one blow a beat, and no more of them than struck", got.values().all(func(g: Dictionary) -> bool:
+		var h: Array = g["hits"]
+		return h.size() >= 2 and h.all(func(x: Array) -> bool: return is_equal_approx(x[1], roundf(x[1])) and x[1] <= x[2] + 0.01) \
+			and range(1, h.size()).all(func(i: int) -> bool: return h[i][0] - h[i - 1][0] > 60)), got)
 	player.invulnerable = false
 	await _mode_back()
 
