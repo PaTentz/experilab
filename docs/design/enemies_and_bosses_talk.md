@@ -1888,6 +1888,7 @@ and never shine.
 **Built (2026-12-23), only Rawhide; every other enemy dies as before:** as proposed above. It goes limp; each hit bleeds more than the one before; arms, legs and head come off; the 3rd hit opens it up, the 8th bursts it (a splat against a wall opens it too, and bursts it once it's open). Left alone 15 s it sinks.
 Killed in the middle of a leap it flies on that way. An explosion and its shot are one hit, so are the sword's dive and its slam. The cost, measured: one body, however it's hit, never brings the game under 60 frames a second; three cut or burst in the same
 moment make one frame of about 30 ms. How it works: `docs/boss_kit.md`. **Open:** do they like it on Rawhide; then Headsman, Undertaker, Family Reunion, Hide, each with its own insides.
+**User (2026-12-26):** "yes dead bodies should have a max time they stay ! they dont now?" They do: 15 s after your last hit (some kinds 14 to 25), at most 10 at once. Asked if 15 s is right: "Keep 15 seconds". **Decided: it stays as it is.**
 
 ## SIDEKICK, the first new enemy (talk, 2026-12-24)
 **User:** "sidekick, but with the new way we are using for drawn" So: Sidekick is picked from the ten, and he's made in the drawn look (`docs/design/graphics_talk.md`). Talking only: nothing of him is in the game.
