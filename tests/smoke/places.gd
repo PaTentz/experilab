@@ -2093,6 +2093,29 @@ func _level_part_checks() -> void:
 	lab._bind_scene()
 
 
+# The hill of the piece test: about as high as asked at its top, it comes out of the ground without a step and is nowhere too steep to run up; its path is level across and
+# climbs evenly; what's solid is as high as it says it is (grass and flowers ask it), also with the piece itself gone.
+func _hill_is_right(down: Callable) -> bool:
+	var h = load("res://tests/levels/piece_test.tscn").instantiate().get_node("Hill")
+	var land = h.land()
+	var ok := true
+	var top := 0.0
+	var steepest := 0.0
+	for i in range(-19, 20):
+		for j in range(-17, 13):   # (further on the test level's floor ends)
+			var p := Vector2(i, j) * 0.37   # (not in step with its points: both triangles of its squares get a turn)
+			var y: float = maxf(land.at(p), 0.0)
+			ok = ok and absf(down.call(p.x - 6.0, p.y + 15.0) - y) < 0.02
+			top = maxf(top, y)
+			steepest = maxf(steepest, Vector2(maxf(land.at(p + Vector2(0.25, 0)), 0.0) - y, maxf(land.at(p + Vector2(0, 0.25)), 0.0) - y).length() / 0.25)
+	var last := -1.0
+	for x: float in [5.0, 4.0, 3.0, 2.0, 1.0, 0.0]:   # (up its path)
+		ok = ok and absf(land.at(Vector2(x, 0.6)) - land.at(Vector2(x, -0.6))) < 0.03 and land.at(Vector2(x, 0)) > last - 0.03
+		last = land.at(Vector2(x, 0))
+	h.owner.free()
+	return ok and absf(top - 2.0) < 0.5 and steepest < tan(deg_to_rad(50.0)) and is_equal_approx(land.off_way(0.0, 0.0), -1.0)
+
+
 # Level pieces (docs/level_pieces.md): a level made only of pieces placed in the editor
 # (tests/levels/piece_test.tscn). In a Level they become its geometry: solid where
 # they should be, open where their holes are, merged looks, enemy paths baked from them.
@@ -2109,7 +2132,7 @@ func _piece_checks() -> void:
 	var across := func(a: Vector3, b: Vector3) -> bool:   # something solid between a and b
 		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + a, at + b, 1)).is_empty()
 	var left: int = lvl.find_children("*", "Piece", true, false).filter(func(p: Node) -> bool: return not p.is_queued_for_deletion()).size()
-	var taken: bool = lvl.pieces_taken == 15 and left == 0
+	var taken: bool = lvl.pieces_taken == 17 and left == 0
 	var floor_ok: bool = absf(down.call(0.0, 15.0)) < 0.01 and down.call(10.0, 10.0) == -99.0   # the floor; its hole
 	var wall_ok: bool = not across.call(Vector3(0, 1, -5), Vector3(0, 1, -15)) and across.call(Vector3(5, 1, -5), Vector3(5, 1, -15)) \
 		and across.call(Vector3(0, 4, -5), Vector3(0, 4, -15))   # the door goes through, the wall and above the door don't
@@ -2118,17 +2141,19 @@ func _piece_checks() -> void:
 	var turned_ok: bool = absf(down.call(6.0, -4.0) - 1.0) < 0.01 and absf(down.call(6.0 + 2.0, -4.0 - 2.0) - 1.0) < 0.01   # turned 45 degrees
 	var post_ok: bool = absf(down.call(0.0, 0.0) - 8.0) < 0.01
 	# Round ones: a pillar is round to stand on (its middle and 0.9 m out, not its "corner"), a
-	# cone slopes, a ball, a hill (the top of a ball), a fence you can't walk through but can
+	# cone slopes, a ball, a dome (the top of a ball), a hill with a path up it, a rock, a fence you can't walk through but can
 	# jump, a tree (trunk and crown), an invisible box (solid, not drawn), a look-only box.
 	var pillar_ok: bool = absf(down.call(-15.0, -15.0) - 3.0) < 0.01 and absf(down.call(-14.1, -15.0) - 3.0) < 0.01 and absf(down.call(-14.2, -14.2)) < 0.01
 	var cone_ok: bool = absf(down.call(15.0, -15.0) - 2.0) < 0.05 and absf(down.call(16.0, -15.0) - 1.0) < 0.1
 	var ball_ok: bool = absf(down.call(4.0, -15.0) - 2.0) < 0.01
-	var hill_ok: bool = absf(down.call(-6.0, 15.0) - 2.0) < 0.02 and absf(down.call(-4.0, 15.0) - 1.583) < 0.1 and absf(down.call(-1.5, 15.0)) < 0.01
+	var dome_ok: bool = absf(down.call(15.0, -8.0) - 1.0) < 0.02 and absf(down.call(17.0, -8.0) - 0.583) < 0.1 and absf(down.call(18.5, -8.0)) < 0.01
+	var hill_ok: bool = _hill_is_right(down)
+	var rock_ok: bool = down.call(9.0, 3.0) > 0.7 and down.call(9.0, 3.0) < 1.6 and absf(down.call(9.0, 5.5)) < 0.01 and across.call(Vector3(6, 0.3, 3), Vector3(12, 0.3, 3))
 	var fence_ok: bool = across.call(Vector3(5, 0.5, 14), Vector3(5, 0.5, 16)) and not across.call(Vector3(5, 1.3, 14), Vector3(5, 1.3, 16))
 	var tree_top: float = down.call(16.0, 16.0)
 	var tree_ok: bool = across.call(Vector3(14, 1, 16), Vector3(18, 1, 16)) and absf(tree_top - (3.8 + 2.3 * 0.5 + 2.3 * 0.85)) < 0.02
 	var ghost_ok: bool = absf(down.call(-6.0, -15.0) - 2.0) < 0.01 and absf(down.call(9.0, -15.0)) < 0.01
-	var round_ok: bool = pillar_ok and cone_ok and ball_ok and hill_ok and fence_ok and tree_ok and ghost_ok
+	var round_ok: bool = pillar_ok and cone_ok and ball_ok and dome_ok and hill_ok and rock_ok and fence_ok and tree_ok and ghost_ok
 	var w: Node = lvl.get_node("Geometry")
 	var meshes: int = w.find_children("*", "MeshInstance3D", false, false).size()
 	var hook_drawn: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/hook.tres"))
@@ -2138,9 +2163,9 @@ func _piece_checks() -> void:
 	var merged: bool = meshes > 0 and meshes <= surfaces.size() * 2 and hook_drawn and lvl.parts.size() >= 10   # (a mesh per surface per 48 m patch, not one per box; this level spans two patches)
 	var leafy: bool = w.find_children("*", "MeshInstance3D", false, false).any(func(m: MeshInstance3D) -> bool: return m.material_override == load("res://assets/materials/leaves_1.tres") or m.material_override == load("res://assets/materials/leaves_2.tres") or m.material_override == load("res://assets/materials/leaves_3.tres") or m.material_override == load("res://assets/materials/leaves_4.tres"))   # (round looks merge too)
 	var nav: bool = await _until(func(): return lvl.nav_ready, 600) and lvl.nav.navigation_mesh.get_polygon_count() > 0
-	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post, a pillar, a cone, a ball, a hill, a fence, a tree, an invisible box, a look-only box) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes, round ones too); enemy paths baked; the piece nodes are gone",
+	_check("level pieces: a level of pieces (floor with a hole, wall with a door, ramp, stairs, a turned box, a hook post, a pillar, a cone, a ball, a dome, a hill, a rock, a fence, a tree, an invisible box, a look-only box) is solid where it should be and open where it shouldn't; merged looks (fewer meshes than boxes, round ones too); enemy paths baked; the piece nodes are gone",
 		taken and floor_ok and wall_ok and ramp_ok and stairs_ok and turned_ok and post_ok and round_ok and merged and leafy and nav,
-		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, pillar_ok, cone_ok, ball_ok, hill_ok, fence_ok, tree_ok, tree_top, ghost_ok, meshes, hook_drawn, leafy, nav])
+		[taken, lvl.pieces_taken, left, floor_ok, wall_ok, ramp_ok, stairs_ok, turned_ok, post_ok, pillar_ok, cone_ok, ball_ok, dome_ok, hill_ok, rock_ok, fence_ok, tree_ok, tree_top, ghost_ok, meshes, hook_drawn, leafy, nav])
 	lvl.queue_free()
 	# A piece outside a level (an arena) builds its own solid body; the editor's drawing of a
 	# piece has one box per box.

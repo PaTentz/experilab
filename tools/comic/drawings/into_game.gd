@@ -2,6 +2,8 @@ extends SceneTree
 ## The last step of make.sh: takes in what was drawn (sheets) and laid flat (shapes) as files of the game: assets/textures/comic/WHO/PIECE.webp and assets/models/comic/WHO/PIECE.res.
 ## The materials (assets/materials/comic/WHO/PIECE.tres: the paints, yours to change) are never touched; a piece without one is said.
 ##   "$GODOT" --headless --path . -s res://tools/comic/drawings/into_game.gd -- --lab-defaults from=<make.sh's folder>
+## The shape of an enemy that gets cut has its points in its file too (BodyCutter.points_of): read back from the graphics card, they'd stop the game as your sword first goes through it.
+##   ... -- --lab-defaults points=1   only that, for the shapes there are
 const SHEETS := "res://assets/textures/comic/"
 const SHAPES := "res://assets/models/comic/"
 const LOOKS := "res://assets/materials/comic/"
@@ -11,14 +13,21 @@ const ENEMIES := 2200
 const YOURS := 1900
 const TILES := 3000     ## what lies side by side on walls and floors
 const HALL := 20000     ## (the Blade's hall is never halved)
+const CUTTER := "res://scripts/fx/body_cutter.gd"
+const KILLS := "res://resources/fx/kills/"
 
 var from := ""
 
 
-func _init() -> void:
+func _initialize() -> void:   # (not _init: BodyCutter needs the game's autoloads)
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("from="):
 			from = a.trim_prefix("from=").trim_suffix("/") + "/"
+	if from == "":
+		if "points=1" in OS.get_cmdline_user_args():
+			_all_points()
+		quit()
+		return
 	for f: String in DirAccess.get_files_at(from):   # (the Blade's, and his hall's)
 		var n := f.get_basename()
 		if not f.ends_with(".png"):
@@ -116,5 +125,24 @@ func _shape(file: String, key: String, channel: int, shrinks: Vector2) -> void:
 	if ResourceLoader.exists(games):
 		made.custom_aabb = (load(games) as Mesh).custom_aabb
 	made.resource_name = key.get_file()
+	if gets_cut(key.get_slice("/", 0)):
+		load(CUTTER).points_of(made)
 	DirAccess.make_dir_recursive_absolute((SHAPES + key).get_base_dir())
 	ResourceSaver.save(made, SHAPES + key + ".res", ResourceSaver.FLAG_COMPRESS)
+
+
+## Does a kill cut or burn this one's body (its KillLook)?
+static func gets_cut(who: String) -> bool:
+	var look: Resource = load(KILLS + who + ".tres") if ResourceLoader.exists(KILLS + who + ".tres") else null
+	return look != null and (look.get("cut").enabled or look.get("burn").enabled or look.get("body") != null)
+
+
+func _all_points() -> void:
+	for who: String in DirAccess.get_directories_at(SHAPES):
+		for f: String in DirAccess.get_files_at(SHAPES + who):
+			if f.ends_with(".res") and gets_cut(who):
+				var m := load(SHAPES + who + "/" + f) as ArrayMesh
+				m.remove_meta(&"cut_points")
+				load(CUTTER).points_of(m)
+				ResourceSaver.save(m, SHAPES + who + "/" + f, ResourceSaver.FLAG_COMPRESS)
+				print("%s/%s: %d points" % [who, f, m.get_meta(&"cut_points").reduce(func(n: int, s: Dictionary) -> int: return n + s["v"].size(), 0)])

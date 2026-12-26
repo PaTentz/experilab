@@ -122,8 +122,11 @@ func _take(n: Piece, called: String, under: String, above: String) -> void:
 		"Fences":
 			_fences.append([at, (n as FencePiece).length, (n as FencePiece).spacing])
 			n.drawn = false
-	if called == "Hill" and n is BallPiece:
-		grass.hill = [at.origin, (n as BallPiece).radius, (n as BallPiece).height]
+	if n is HillPiece:
+		grass.hills.append((n as HillPiece).land())
+	elif n is RockPiece and (n as RockPiece).model != null:
+		var wide := (n as RockPiece).model.get_aabb().size * (n as RockPiece).size * 0.5
+		grass.rocks.append(ParkGrass.Patch.new(at, Vector2(wide.x, wide.z)))
 	match above:
 		"Benches":
 			if n.get_index() == 0:

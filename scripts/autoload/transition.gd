@@ -94,7 +94,7 @@ func _process(_delta: float) -> void:
 	match phase:
 		Phase.OUT:
 			_show(_alpha + dt / maxf(fade_out, 0.001))
-			var reading: bool = BackgroundReader.busy() or Look.comic.world.behind   # (or the comic still paints what was read)
+			var reading: bool = BackgroundReader.holds_up() or Look.comic.world.behind   # (or the comic still paints what was read)
 			var hold := (reading or _just_read) and _wait_t < max_wait
 			_just_read = reading
 			if _alpha >= 1.0 and hold:   # (black: "loading…" while the files finish, and one frame more)
@@ -109,7 +109,7 @@ func _process(_delta: float) -> void:
 				swapped.emit()
 		Phase.WAIT:
 			_wait_t += dt
-			_smooth = _smooth + 1 if dt < 1.0 / 40.0 and not BackgroundReader.busy() else 0   # (what the place reads for later stutters as it comes in: an arcade game, 0.4 s)
+			_smooth = _smooth + 1 if dt < 1.0 / 40.0 and not BackgroundReader.holds_up() else 0   # (what the place reads for itself stutters as it comes in: an arcade game, 0.4 s)
 			if _smooth >= smooth_frames or _wait_t >= max_wait:
 				phase = Phase.IN
 				_label.visible = false

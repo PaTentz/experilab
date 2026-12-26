@@ -89,6 +89,7 @@ func _ready() -> void:
 		for e: PackEntry in pack:
 			if e != null and e.fighter != null:
 				FighterWarmup.get_ready(e.fighter, e.def)
+				ComicLook.expect(e.fighter)
 
 
 func _physics_process(delta: float) -> void:

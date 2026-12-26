@@ -51,6 +51,7 @@ func _new_park_checks() -> void:
 	var astray := []
 	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
 	var n := 0
+	var uphill := 0
 	var as_made: Node3D = load("res://scenes/levels/vertigo/park.tscn").instantiate()   # (in the game the level draws its pieces in one go: they're gone)
 	var stones: Array = as_made.get_node("Paths").get_children().filter(func(s: Node) -> bool: return s is BoxPiece)
 	var on_stones := func(p: Vector3) -> bool: return stones.any(func(s: Node3D) -> bool:
@@ -62,11 +63,13 @@ func _new_park_checks() -> void:
 			if not grass.grows_at(p):
 				continue
 			n += 1
+			var y: float = maxf(grass.hills[0].top_at(p.x, p.z), 0.0)
+			uphill += 1 if y > 1.0 else 0
 			if not g.area.has_point(Vector2(p.x, p.z)) or g.pond.has_point(Vector2(p.x, p.z)) or on_stones.call(p) \
-					or p.distance_to(Vector3(-20, 0, 145)) > 12.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.05, 0), p + Vector3(0, 1.0, 0), 1, grass.walkers)).size() > 0:   # (not the hill: it's grass)
+					or grass.hills[0].off_way(p.x, p.z) < 0.0 or space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, y + 0.05, 0), p + Vector3(0, y + 1.0, 0), 1, grass.walkers)).size() > 0:
 				astray.append(p)
-	_check("new park: tens of thousands of blades and flowers within 10 s, none in the pond, on a path or in something that stands there", grass.done and took < 10.0 and stones.size() >= 7 and grass.plants > 40000 and n > 2500 and n < 4600 and astray.is_empty(),
-		[grass.done, took, grass.plants, n, stones.size(), astray.slice(0, 5)])
+	_check("new park: tens of thousands of blades and flowers within 10 s, none in the pond, on a path (the hill's too) or in something that stands there; the hill is as green as the lawn", grass.done and took < 10.0 and stones.size() >= 7 and grass.plants > 40000 and n > 2500 and n < 4600 and uphill > 100 and astray.is_empty(),
+		[grass.done, took, grass.plants, n, uphill, stones.size(), astray.slice(0, 5)])
 	as_made.free()
 	# The wind: a breeze; hard in lightning; none with the Lab's Park Wind at 0. All that grows gets the same.
 	var skies = root.get_node("Skies")
@@ -138,11 +141,10 @@ func _hear(talk) -> String:
 	return " | ".join(said)
 
 
-## The ground's height in the park: the lawn is 0, the hill bulges. hill: [the middle of its bottom, how wide that is, how high].
+## The ground's height in the park: the lawn is 0, the hill higher. hill: [its transform, its ground (HillPiece.Land)].
 func _hill_y(hill: Array, at: Vector3) -> float:
-	var d := Vector2(at.x - hill[0].x, at.z - hill[0].z).length()
-	var r: float = (hill[1] * hill[1] + hill[2] * hill[2]) / (2.0 * hill[2])
-	return sqrt(r * r - d * d) - (r - hill[2]) if d < hill[1] else 0.0
+	var l: Vector3 = hill[0].affine_inverse() * at
+	return maxf(hill[1].at(Vector2(l.x, l.z)), 0.0)
 
 
 ## The leprechaun park (VERTIGO, through the arch behind the spawn): built and open, 18
@@ -167,7 +169,15 @@ func _park_checks() -> void:
 	var placed: bool = g.scene_file_path == "res://scenes/levels/vertigo/park.tscn" and g.get_parent() == park.level and g.find_children("*", "Piece", true, false).is_empty()
 	var shape: bool = g.area == Rect2(-36, 89, 72, 72) and g.middle == Vector3(0, 0, 125) and g.pond == Rect2(10, 132, 18, 16)
 	var copy = (load("res://scenes/levels/vertigo/park.tscn") as PackedScene).instantiate()   # (a copy somewhere else: they follow)
-	var hill := [copy.get_node("Hill").position, copy.get_node("Hill").base_radius(), copy.get_node("Hill").height]   # (_hill_y)
+	var hill := [copy.get_node("Hill").transform, copy.get_node("Hill").land()]   # (_hill_y)
+	var hanging := []   # (what stands on the hill and hangs in the air: the hill was changed, they weren't put down again)
+	for r: Node3D in copy.get_node("Rocks").get_children():
+		if r.position.y + r.model.get_aabb().position.y * r.size > _hill_y(hill, r.position) - 0.1:
+			hanging.append(r.name)
+	var tree: Node3D = copy.get_node("Trees/OnTheHill")
+	for k in 8:
+		if tree.position.y > _hill_y(hill, tree.position + Vector3(tree.trunk_radius, 0, 0).rotated(Vector3.UP, k * TAU / 8.0)):
+			hanging.append(tree.name)
 	copy.position = Vector3(100, 500, 0)
 	root.add_child(copy)
 	var follows: bool = copy.area.position.is_equal_approx(Vector2(64, 89)) and copy.pond.position.is_equal_approx(Vector2(110, 132)) \
@@ -475,7 +485,7 @@ func _park_checks() -> void:
 		await _hitstop_over()
 	player.arsenal.switch_to(0)
 	_check("park: a real rifle shot, punch, sword cut and a bomb of yours each pop one (aimed down at it)", popped.values().all(func(v): return v), popped)
-	# A chase round the park (past the gazebo, benches, the hill and the pond): nobody gets
+	# A chase round the park (past the gazebo and benches, over the hill, past the pond): nobody gets
 	# stuck on anything, nobody ends up in the pond or outside the park.
 	while not park.level.nav_ready:
 		await physics_frame
@@ -488,17 +498,25 @@ func _park_checks() -> void:
 	park.heat_fade = 99999.0
 	for l in leps:
 		l.snub_t = 0.0
-	var loop := [Vector3(-12, 0, 104), Vector3(-26, 0, 124), Vector3(-19, 0, 136), Vector3(-8, 0, 152), Vector3(31, 0, 150),
+	var loop := [Vector3(-12, 0, 104), Vector3(-26, 0, 124), Vector3(-31, 0, 134), Vector3(-30, 0, 148.5)]
+	for i in range(hill[1].way.size() - 1, -1, -6):   # (up the hill and down its path)
+		loop.append(hill[0] * Vector3(hill[1].way[i].x, 0, hill[1].way[i].y))
+	loop += [Vector3(-8, 0, 152), Vector3(31, 0, 150),
 		Vector3(19, 0, 128), Vector3(12, 0, 112), Vector3(12, 0, 95), Vector3(-12, 0, 104)]
+	var long := 0.0
+	for i in loop.size() - 1:
+		long += loop[i].distance_to(loop[i + 1])
 	var at: Vector3 = loop[0]
 	var leg := 0
+	var round_it := false
 	var stuck_for := {}
 	var worst := 0
 	var last_at := {}
-	for frame in 60 * 25:
+	for frame in int(long / 4.5 * 60.0) + 120:
 		var to: Vector3 = loop[(leg + 1) % loop.size()] - at
 		if to.length() < 0.2:
 			leg = (leg + 1) % loop.size()
+			round_it = round_it or leg == loop.size() - 1
 		else:
 			at += to.normalized() * minf(4.5 / 60.0, to.length())
 		player.global_position = at + Vector3.UP * (_hill_y(hill, at) + 0.05)
@@ -517,7 +535,7 @@ func _park_checks() -> void:
 	var chasing := leps.filter(func(l) -> bool: return l.state == "follow")
 	var bold_chasers := chasing.filter(func(l) -> bool: return l.mind.kind == "bold")
 	var close := bold_chasers.filter(func(l) -> bool: return l.global_position.distance_to(player.global_position) < 15.0).size()
-	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [chasing.size(), bold_chasers.size(), worst, lost.size(), close])
+	_check("park: a chase round the park (8+ after you): nobody stuck over 1.5 s, nobody in the pond or out, the bold ones keep up", round_it and chasing.size() >= 8 and bold_chasers.size() >= 4 and worst <= 3 and lost.is_empty() and close == bold_chasers.size(), [round_it, chasing.size(), bold_chasers.size(), worst, lost.size(), close])
 	park.heat = 0.0
 	# Lines about what you do: a dash, the hook, a blast of yours, swapping to the sword.
 	park.bark_every = 9999.0
@@ -562,7 +580,7 @@ func _park_checks() -> void:
 		l.snub_t = 0.0
 		l.noticed = false
 		l.state = "go"
-	shy.global_position = Vector3(-10, 0, 122)   # open lawn (the hill starts at x -8)
+	shy.global_position = Vector3(-10, 0, 122)   # open lawn
 	grumpy.global_position = Vector3(20, 0, 150)
 	drunk.global_position = Vector3(-24, 0, 108)
 	_put(player, Vector3(-10, 0.05, 126))
@@ -577,12 +595,17 @@ func _park_checks() -> void:
 	await _frames(20)
 	var grumpy_comes: bool = grumpy.state == "follow"
 	park.heat = 0.0
-	_put(player, Vector3(-24, 0.05, 116))
-	var side := []
-	for i in 90:
+	drunk.global_position = Vector3(-24, 0, 108)
+	_put(player, Vector3(-24, 0.05, 112))
+	for i in 240:   # (until it's there: from then on a sober one would stand still)
 		await physics_frame
-		if i % 10 == 0:
-			side.append(drunk.global_position.x)
+		if drunk.state == "follow" and drunk.global_position.distance_to(player.global_position) < 2.0:
+			break
+	await _frames(60)
+	var side := []
+	for i in 170:   # (once to and fro)
+		await physics_frame
+		side.append(drunk.global_position.x)
 	var wobble: float = side.max() - side.min()
 	_check("park: shy backs off; grumpy stays put until you've said maybe twice; drunk wobbles after you", shy_ok and grumpy_stays and grumpy_comes \
 		and drunk.state == "follow" and wobble > 0.8, [shy_ok, grumpy_stays, grumpy_comes, drunk.state, wobble])
@@ -710,7 +733,7 @@ func _park_checks() -> void:
 	park.bold_speed = walk0
 	var not_home := leps.filter(func(l) -> bool: return not home_t.has(l.mind.name)).map(func(l) -> Array: return [l.mind.name, l.home["act"], l.state, l.global_position])
 	print("park walk home: ", home_t, " in ", (Time.get_ticks_usec() - t0) / 1000, " ms")
-	_check("park: every spot on the ground (none inside the hill); all 18 walk home from the middle and sit back down", sunk.is_empty() and not_home.is_empty(), [sunk, not_home])
+	_check("park: every spot on the ground (none inside the hill), the hill's tree and rocks in it; all 18 walk home from the middle and sit back down", sunk.is_empty() and hanging.is_empty() and not_home.is_empty(), [sunk, hanging, not_home])
 	# Overheard chat: two sitting side by side, you nearby: sooner or later one says the first half
 	# and the other answers (the answer only comes through a chat: b can't bark on its own here).
 	var ca = leps.filter(func(l) -> bool: return not l.home.has("swing") and l.home["act"] != "wander")[0]

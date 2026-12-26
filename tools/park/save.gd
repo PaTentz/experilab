@@ -35,6 +35,8 @@ func _init() -> void:
 		if not d["plain"]:
 			im.generate_lods(60.0, 25.0, [])
 		var m := im.get_mesh()
+		if d.get("solids") != null:   # (a rock: what's solid of it, a few simple bodies: RockPiece)
+			m.set_meta(&"solids", (d["solids"] as Array).map(func(h: Array) -> PackedVector3Array: return _v3(h)))
 		var to := "res://assets/models/park/%s.res" % file.get_file().trim_suffix(".json").replace(".", "_")
 		var e := ResourceSaver.save(m, to, ResourceSaver.FLAG_COMPRESS)
 		print(to.get_file(), " ", d["i"].size() / 3, " faces, lighter ", im.get_surface_lod_count(0), " ", error_string(e))

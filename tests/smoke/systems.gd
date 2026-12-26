@@ -49,6 +49,27 @@ func _reader_checks() -> void:
 		await process_frame
 		if BackgroundReader._on == path:
 			break
+	var held: Resource = load("res://assets/materials/comic/hud.tres")
+	var other := BackgroundReader.now(held.resource_path)
+	_check("reader: a file that's in memory is there at once, without waiting for the one being read", other == held and BackgroundReader._on == path and BackgroundReader._got == null, [other, BackgroundReader._on])
+	BackgroundReader.forget(held.resource_path)
+	# What is for later: a door doesn't wait for it, and what is needed sooner goes first.
+	var ways := {"while something needed is read, a door waits": BackgroundReader.holds_up()}
+	const FILES := ["res://resources/fx/kills/beast.tres", "res://resources/fx/kills/choir.tres", "res://resources/fx/kills/headsman.tres"]
+	var turns := FILES.map(func(p: String) -> String: return p.replace("res://", "res://./"))   # (names of their own: in memory or not)
+	BackgroundReader._later[path] = true
+	for p: String in turns.slice(0, 2):
+		BackgroundReader._waiting.append(p)
+		BackgroundReader._later[p] = true
+	ways["not for what is for later"] = BackgroundReader.busy() and not BackgroundReader.holds_up()
+	BackgroundReader.ask(turns[1])
+	ways["asked again for now: it goes first, and a door waits"] = BackgroundReader._waiting == [turns[1], turns[0]] and BackgroundReader.holds_up()
+	BackgroundReader.ask(turns[0], true)
+	ways["asked again for later: nothing changes"] = BackgroundReader._waiting == [turns[1], turns[0]] and BackgroundReader._later.has(turns[0])
+	for p: String in turns:
+		BackgroundReader._waiting.erase(p)
+		BackgroundReader._later.erase(p)
+	_check_all("reader: what is for later holds no door up and is read last", ways)
 	(func() -> void: got.theirs = BackgroundReader.now(path)).call_deferred()
 	got.reading = BackgroundReader._on == path and BackgroundReader._got == null and BackgroundReader._thread.is_alive()
 	got.mine = BackgroundReader.now(path)
@@ -2013,7 +2034,7 @@ func _perf_checks() -> void:
 		i += 1
 		var f0 := Time.get_ticks_usec()
 		await process_frame
-		at_start[0] = BackgroundReader.busy()
+		at_start[0] = BackgroundReader.holds_up()
 		at_start[1] = at_start[1] or (at_start[0] and fades._alpha >= 1.0)
 		var ms := (Time.get_ticks_usec() - f0) / 1000.0
 		lvl = current_scene.get_node_or_null("Vertigo") if current_scene != null else null

@@ -100,12 +100,12 @@ func _find_spots(parts: Array[MeshInstance3D]) -> void:
 		for surface: Dictionary in BodyCutter.points_of(m.mesh):
 			var v: PackedVector3Array = m.transform * (surface["v"] as PackedVector3Array)
 			var idx: PackedInt32Array = surface["idx"]
-			var every := maxi(int(idx.size() / 1200.0), 1) if m.mesh.has_meta(&"rough") else 1   # (a sculpted one has too many faces: some of them)
+			var every := maxi(int(idx.size() / 1200.0), 1)   # (a sculpted or a drawn one has too many faces: some of them)
 			for i in range(0, idx.size() - 2, 3 * every):
 				var a := v[idx[i]]
 				var b := v[idx[i + 1]]
 				var c := v[idx[i + 2]]
-				all += (b - a).cross(c - a).length()
+				all += (b - a).cross(c - a).length() * every   # (for the ones left out too)
 				tri.append(a)
 				tri.append(b)
 				tri.append(c)

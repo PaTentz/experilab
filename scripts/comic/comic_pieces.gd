@@ -21,8 +21,12 @@ const OVER_HIM: Array[String] = ["res://assets/shaders/third_person/ghost.gdshad
 
 var drawn_arena := true
 var _looks := {}      # "WHO/PIECE" -> [its material, its shape] (null: it isn't drawn)
-var _own_of := {}     # a drawn material -> what the game has there (null: the shape's own)
-var _told := {}       # the drawn materials that know how theirs moves
+var _own_of := {}     # a drawn material (its id: this doesn't keep it) -> what the game has there (null: the shape's own)
+var _told := {}       # the drawn materials (their ids) that know how theirs moves
+var _asked := {}      # a folder of drawings that was read ahead -> [in which place, its keys]
+var _place := 0       # (how many there were)
+static var _drawn_in := {}   # an enemy's scene -> the folders its drawings are in
+static var _redrawn := {}    # a shape of the game -> has the comic another one for it?
 var _walls: Array[WeakRef] = []
 
 
@@ -40,7 +44,7 @@ func fit(g: GeometryInstance3D) -> bool:
 	if was is ShaderMaterial and (was as ShaderMaterial).shader != null and OVER_HIM.has((was as ShaderMaterial).shader.resource_path):
 		_burns_as(was as ShaderMaterial, _look(key), mesh)
 		return false
-	if mesh.resource_path.begins_with(OUR_MODELS) and _own_of.has(was):   # (made like one that's drawn: a dead one's, a cut one's)
+	if mesh.resource_path.begins_with(OUR_MODELS) and _is_ours(was):   # (made like one that's drawn: a dead one's, a cut one's)
 		return true
 	if g.material_override != null and _is_flesh(key):
 		if g.material_override.resource_path != UNDER:
@@ -50,8 +54,8 @@ func fit(g: GeometryInstance3D) -> bool:
 	if look[0] == null:
 		return false
 	var m := look[0] as ShaderMaterial
-	if not _own_of.has(m):
-		_own_of[m] = was
+	if not _is_ours(m):
+		_own_of[m.get_instance_id()] = was
 	_tell(m, was as ShaderMaterial)
 	if look[1] != null and mesh != look[1]:
 		if g is MeshInstance3D:
@@ -92,7 +96,7 @@ func _burns_as(fire: ShaderMaterial, look: Array, mesh: Mesh) -> void:
 
 ## It has another shape now, that isn't drawn: it goes back to what it's made of.
 func undraw(g: MeshInstance3D) -> void:
-	if _own_of.has(g.material_override):
+	if _is_ours(g.material_override):
 		g.material_override = null
 
 
@@ -142,9 +146,9 @@ func _look(key: String) -> Array:
 
 # Cloth, wax, eels, a door: how it moves is the game's, so it's told what the game's own is told.
 func _tell(m: ShaderMaterial, was: ShaderMaterial) -> void:
-	if _told.has(m) or was == null or was.shader == null or not m.shader.resource_path.begins_with(ComicWorld.OURS + "enemies/"):
+	if _told.has(m.get_instance_id()) or was == null or was.shader == null or not m.shader.resource_path.begins_with(ComicWorld.OURS + "enemies/"):
 		return
-	_told[m] = true
+	_told[m.get_instance_id()] = true
 	for u: Dictionary in was.shader.get_shader_uniform_list():
 		var name: String = u["name"]
 		if not name.begins_with("st_") and m.get_shader_parameter(name) == null and was.get_shader_parameter(name) != null:
@@ -180,7 +184,11 @@ func hall_wall_there() -> bool:
 
 ## What the game has there (for whoever makes something out of it).
 func own_of(m: Material) -> Material:
-	return _own_of.get(m, m)
+	return _own_of[m.get_instance_id()] if _is_ours(m) else m
+
+
+func _is_ours(m: Material) -> bool:
+	return m != null and _own_of.has(m.get_instance_id())
 
 
 ## What you and what's in your hands are drawn with, so far: "WHO/PIECE" -> its material.
@@ -192,19 +200,34 @@ func yours() -> Dictionary:
 	return out
 
 
-func new_place() -> void:
+## A place is up. Once more the same one (`another` off): the same enemies are drawn there. Another: what nobody asked for since the last one goes, but what's in your hands
+## and what places are made of. (Its own were asked for before it was up.)
+func new_place(another: bool) -> void:
 	_walls = _walls.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
-	for key: String in _looks.keys():   # (the next fight has others; what's in your hands is there in every one)
-		if not key.get_slice("/", 0) in YOURS and not key.begins_with("places/"):
+	if not another:
+		return
+	_place += 1
+	for who: String in _asked.keys():
+		if _asked[who][0] < _place - 1 and not who in YOURS:
+			for key: String in _asked[who][1]:
+				BackgroundReader.forget(LOOKS + key + ".tres")   # (one that never came)
+				BackgroundReader.forget(OUR_MODELS + key + ".res")
+			_asked.erase(who)
+	for key: String in _looks.keys():
+		if not key.get_slice("/", 0) in YOURS and not key.begins_with("places/") and not _asked.has(key.get_base_dir()):
 			_looks.erase(key)
+	for id: int in _own_of.keys():
+		if not is_instance_id_valid(id):
+			_own_of.erase(id)
+			_told.erase(id)
 
 
 ## The comic is off: what was made while it was on, like something drawn (a cut half, a dead one's arm), still wears it.
 func leave(root: Node) -> void:
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var g := n as MeshInstance3D
-		if _own_of.has(g.material_override):
-			g.material_override = _own_of[g.material_override] if g.mesh != null and not g.mesh.resource_path.begins_with(OUR_MODELS) else null
+		if _is_ours(g.material_override):
+			g.material_override = own_of(g.material_override) if g.mesh != null and not g.mesh.resource_path.begins_with(OUR_MODELS) else null
 		if g.mesh != null and g.mesh.resource_path.begins_with(OUR_MODELS):
 			g.mesh = BackgroundReader.here(g.mesh.resource_path.replace(OUR_MODELS, MODELS)) as Mesh
 	_walls.clear()
@@ -222,10 +245,61 @@ func warm(info: ModeInfo) -> void:
 		_ask("blade/under")
 
 
-func _ask(who: String) -> void:
+## One of these comes into the fight later: what it's drawn with is read ahead. (Read as it comes in, it stopped the game for 60 to 100 ms.)
+func expect(who: PackedScene) -> void:
+	for folder: String in folders_of(who):
+		_ask(folder, true)
+
+
+## The folders its drawings are in.
+static func folders_of(who: PackedScene) -> Array:
+	var path := who.resource_path
+	if not _drawn_in.has(path):
+		var all := {}
+		_folders_in(who.get_state(), all)
+		if all.has("blade"):
+			all["blade/under"] = true
+		_drawn_in[path] = all.keys().filter(func(folder: String) -> bool: return not ResourceLoader.list_directory(LOOKS + folder).is_empty())
+	return _drawn_in[path]
+
+
+# The folders that the shapes in this scene are from (by those, as _key does).
+static func _folders_in(scene: SceneState, all: Dictionary) -> void:
+	for i in scene.get_node_count():
+		var inside := scene.get_node_instance(i)
+		if inside != null:
+			_folders_in(inside.get_state(), all)
+		for p in scene.get_node_property_count(i):
+			var what: Variant = scene.get_node_property_value(i, p)
+			if what is Mesh and (what as Mesh).resource_path.begins_with(MODELS):
+				all[(what as Mesh).resource_path.trim_prefix(MODELS).get_base_dir()] = true
+
+
+## Has this shape of the game another one in the comic? (Then the game's own is never seen, or cut.)
+static func redraws(mesh: Mesh) -> bool:
+	var path := mesh.resource_path
+	if not _redrawn.has(path):   # (asked for every piece of everyone who comes in: the disk only once)
+		_redrawn[path] = path.begins_with(MODELS) and not path.begins_with(OUR_MODELS) and ResourceLoader.exists(OUR_MODELS + path.trim_prefix(MODELS))
+	return _redrawn[path]
+
+
+func _ask(who: String, later := false) -> void:
+	if _asked.has(who):
+		_asked[who][0] = _place
+		if not later:
+			_read(_asked[who][1], false)   # (it may be on its way, but for later)
+		return
+	var keys := PackedStringArray()
 	for f in ResourceLoader.list_directory(LOOKS + who):
-		var key := who + "/" + f.get_basename()
-		if f.ends_with(".tres") and not _looks.has(key):
-			BackgroundReader.ask(LOOKS + key + ".tres")
-			if ResourceLoader.exists(OUR_MODELS + key + ".res"):
-				BackgroundReader.ask(OUR_MODELS + key + ".res")
+		if not f.ends_with(".tres"):
+			continue
+		keys.append(who + "/" + f.get_basename())
+	_asked[who] = [_place, keys]
+	_read(keys, later)
+
+
+func _read(keys: PackedStringArray, later: bool) -> void:
+	for key in keys:
+		if not _looks.has(key):
+			BackgroundReader.ask(LOOKS + key + ".tres", later)
+			BackgroundReader.ask(OUR_MODELS + key + ".res", later)   # (none: nothing is read)
