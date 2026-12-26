@@ -55,7 +55,8 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
 - Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk.
-- The currency: the style points themselves, kept after every fight, won or lost ("ok"). What they buy is open.
+- The currency: the style points themselves, kept after every fight, won or lost ("ok"). What they buy: not now (theirs), they bring it up.
+- The end of a fight: points for each thing, then the sum and one letter for the whole fight ("Yes, like that").
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -314,3 +315,6 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - Points instead of a letter for each line, because the points are what you keep: the sum is what you got.
 - **Worst:** a lost try wants to start again at once, and this is more to read. So after a lost one everything is there at once; it only counts up line by line after a win.
 **Asked by Claude:** is that what they mean?
+
+**User (is that the kind of end score you mean?):** "Yes, like that"
+**In the plan for now: the end of a fight shows points for each thing and then the sum, with one letter for the whole fight.**
