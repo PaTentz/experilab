@@ -8,8 +8,10 @@ Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets buil
 - They want to discuss more first. The before and after clip of it wasn't asked for: it waits.
 - **What they want to talk about now (2026-12-27):** "the while fight not only the sword", the guns too. Later on: "many guns and weapons and variations".
 - No answer yet: THE NEXT ONE GETS HIM IN THE FACE (the half you cut off flies into the next one).
-- **Claude's pick for the whole fight (nothing agreed):** THEY SAW THAT. You kill one, everybody near him comes for you at once, and the next wave starts coming in early.
-- **Asked by Claude:** when a fight is at its best, are you hunting them, or are they hunting you?
+- **What this talk is about, in their words:** "freezes, lifting enemies in the air, combos, splatters, gory stuff, slowmotions, or whatever else!", "HOW THE FIGHT FEELS!" Not how the enemies behave, not the waves.
+- **Set aside, not what they wanted to talk about:** THEY SAW THAT (what the enemies do when you kill one).
+- **Claude's pick now (nothing agreed):** UP YOU GO, lifting them, with every weapon.
+- **Asked by Claude:** which one first, lifting them or the gore?
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -88,6 +90,28 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 **Two more, weighed and left for later (not shown to the user):**
 - **YOU'RE COMING WITH ME:** whatever you hit goes the way you are moving. Good for fists and the gatling, wrong for a gun you run forward with (he flies away from you), nothing for bosses.
 - **YOU FIRST:** at zero health you have three seconds; if anybody dies in them, you live. That is Borderlands' rule, and it needs everything to hit twice as hard.
+
+**User (2026-12-27), to THEY SAW THAT:** "dude... i didnt want to talk about stuff like that... i wanted to talk about stuff like, freezes, lifting enemies in the air, combos, splatters, gory stuff, slowmotions, or whatever else! that the stuff i wanted to talk about. HOW THE FIGHT FEELS!"
+
+**Each of them, today and in other games:**
+
+| | Who does it best, and why it feels good | This game today |
+|---|---|---|
+| Freezes | Devil May Cry 5: only the strong hits stop, like bat on ball ([Itsuno](https://kotaku.com/devil-may-cry-5s-director-tells-us-how-they-made-combat-1833642299)) | 0.05 s a cut, about 0.1 s a kill or a punch, 0.16 s a parry. A kill is nearly the same stop whatever you used and whoever dies |
+| Lifting them | Devil May Cry: a hit doesn't end it, it opens up more: shoot him up there, go after him, slam him down ([Gfinity](https://www.gfinityesports.com/article/remembering-the-bug-that-accidentally-created-devil-may-crys-iconic-combat)). In first person: Bright Memory ([Kotaku](https://kotaku.com/bright-memory-is-an-ambitious-shooter-made-by-one-guy-1831818901)) | Nothing that is on does it. It is built (`launched.tres`, `HitInfo.lift`, `FighterPush.lift`: helpless till he lands), only a weapon that is off uses it |
+| Combos | Devil May Cry 5, Bayonetta: every weapon does another thing to him, and a dodge doesn't break it | Three sword cuts, always the same. The cuts out of a dash, a slide, a fall and the hook are off in their settings |
+| Splatters | nothing good looked up | Bursts out of punches, sprays along the cut, stays on the floor, the walls, the sword and her |
+| Gore | DOOM Eternal: they come apart while they live. Only looks, and a huge part of how strong the guns feel ([Martin](https://www.pcgamer.com/hugo-martin-doom-eternals-destructible-demon-system-makes-such-an-impact-2016s-doom-is-now-hard-to-play/)). Ninja Gaiden 2: limbs fly off, he fights on without (search results only) | Very good once he's dead: split along the cut, cut again, punched, shot. While he lives: wounds, but nearly all stay whole |
+| Slow motion | Bayonetta: a dodge at the last moment, and you have time to go wild on them (search results only) | A dodge at the last moment (30% speed, 0.7 s). The last kill of a fight won, not in Endless |
+
+**Claude's proposal (nothing agreed): UP YOU GO.** Jump and hit somebody on your way up, and he comes up with you. No new button.
+- A blink of a freeze as his feet leave the floor. Up there every hit keeps him up: bullets, fists, cuts, a rocket under him.
+- Then slam him down: he hits the floor under you, and that's the big splatter. Or cut him apart up there, and he rains down.
+- **Why this one:** the freeze, the combo, the splatter and the slow motion all get their moment in it, and every weapon can keep him up. They are in the air all the time anyway ("i try to be in the air an moving as much as possible").
+- **Worst:** the small ones die in one or two hits, so there's nobody left to lift (then the dead one flies up, and you play with him). At her speed you fly past him. The heavy ones don't lift. And it's the oldest trick of these games.
+- **Only he is held up, not you:** they turned the hover while attacking in the air down to 0.1 s (it was 0.5).
+- **Slow motion only for something rare in it,** for example the slam that kills: their own words, "keep it short" and "maybe sometimes".
+- **Known from:** Devil May Cry (hold the button and you go up with him, [DMC3](https://intothebluesky.com/2021/03/20/devil-may-cry-files-04-dmc3-launchers/)), Bright Memory. Not found, and not looked for much: the jump itself doing it, with every weapon.
 
 ## The whole fight today (2026-12-27)
 Only what the game does, whoever plays. Which weapons they used in the recordings is left out: they were testing.
