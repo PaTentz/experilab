@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/far_thing.gdshader: don't change it here. (made from: ef967d8e4ed1634974f92e83259b2e8a)
+// Written by tools/comic/writer from res://assets/shaders/city/far_thing.gdshader: don't change it here. (made from: a0d797934aa6a2f0cb8bd074d129d0af)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

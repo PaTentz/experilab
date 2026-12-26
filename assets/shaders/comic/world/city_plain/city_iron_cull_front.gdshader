@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: c1c0ff0b7f5a1c0af4aa0440beb87ee7)
+// Written by tools/comic/writer from nothing of the game's: don't change it here. (made from: 16f31af0b31689eb0e691fc2a244f0ca)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

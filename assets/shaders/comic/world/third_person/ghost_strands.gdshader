@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/ghost_strands.gdshader: don't change it here. (made from: a3f4bd9e1cb2f13e5c202e6f39de4643)
+// Written by tools/comic/writer from res://assets/shaders/third_person/ghost_strands.gdshader: don't change it here. (made from: 42fcc9b06d81ba1ebced2aba531e3f1e)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

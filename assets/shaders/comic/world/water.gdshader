@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: dc05d349028b4b5b497b382da8c03b8f)
+// Written by tools/comic/writer from res://assets/shaders/water.gdshader: don't change it here. (made from: 6ef762dbed5cc90a3f9b9c63c3a8cc42)
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

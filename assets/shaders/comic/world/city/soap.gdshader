@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/soap.gdshader: don't change it here. (made from: 0f42a9cbb5b519eeafb56ab875a7abe4)
+// Written by tools/comic/writer from res://assets/shaders/city/soap.gdshader: don't change it here. (made from: 9620a67134a1073776d5623c4044af48)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

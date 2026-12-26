@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: 6ad9c894175695f87e760977d088270e)
+// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: c75951b6e8a5b125499b9e258a3affd5)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 2.0;

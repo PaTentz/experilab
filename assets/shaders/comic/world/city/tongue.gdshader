@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/tongue.gdshader: don't change it here. (made from: 42e30fb3409c0e71312507249d28abe7)
+// Written by tools/comic/writer from res://assets/shaders/city/tongue.gdshader: don't change it here. (made from: 6530d1b04d16daf6d509d0a51e9af186)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

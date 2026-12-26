@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/torn_skin.gdshader: don't change it here. (made from: 652f387571312a763e70255c114ed7f9)
+// Written by tools/comic/writer from res://assets/shaders/torn_skin.gdshader: don't change it here. (made from: 3682f1e71c41727247adbdcc493cf2cf)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 // Skin stretched over a hole (TornSkin): strips from the rim to the middle, tight against each other while it's

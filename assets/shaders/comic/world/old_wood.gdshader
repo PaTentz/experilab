@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 7ce13c44b50b5e503b2c381068bf0d06)
+// Written by tools/comic/writer from res://assets/shaders/old_wood.gdshader: don't change it here. (made from: 639365a94cba077845906eb3fd5afb82)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

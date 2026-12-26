@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 8b7bac5872b487d0ba19c8bc65835234)
+// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 4403c2c5ecb09eea9d573d8e83bc4030)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
@@ -52,6 +52,7 @@ void vertex() {
 
 varying float st_strokes;
 instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);   // (your hit's white, the red of "only dodge": FighterFeel)
+const bool OWN_BURN = true;   // (its `burn` is how brightly it looks: its rig's to say, not FighterFeel's)
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
 void fragment() {
 	vec3 d = normalize(ball_way), up_way = cross(out_way, long_way), side = d - gaze * dot(d, gaze);
@@ -77,12 +78,13 @@ void fragment() {
 	c = mix(mix(c, vec3(1.0), spot), lid_c, shut);
 	ink = mix(ink * (1.0 - spot), max(fold, 1.0 - st_past(from, 0.055)), shut);
 	st_strokes = 0.5;
-	c = mix(c, over.rgb, over.a);
+	float laid = over.a * 0.55;   // (half: you still see where it looks)
+	c = mix(c, over.rgb, laid);
 	ALBEDO = c;
 	ROUGHNESS = ink > 0.5 ? 0.54 : 0.54 + 0.22 * clamp(sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)), 0.10, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	EMISSION = (c * max(0.02, over.a * 0.55) + col * bright * (1.0 - shut) * (1.0 - over.a)) * (1.0 - ink);
+	EMISSION = (c * max(0.02, laid) + col * bright * (1.0 - shut) * (1.0 - laid)) * (1.0 - ink);
 	st_true = normalize(NORMAL);
 	NORMAL = kind_said(KIND_ENEMY, st_true);
 }

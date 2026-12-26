@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/cut_slit_light.gdshader: don't change it here. (made from: f8e548c739c416a320f4066d1a1141aa)
+// Written by tools/comic/writer from res://assets/shaders/cut_slit_light.gdshader: don't change it here. (made from: 40738b66719ba19fbfdc7b9b6d256904)
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 // Light standing up out of a burning line (CutSlit), as high as its blades will reach: what you have to be over. UV.y: 0 = the floor, 1 = its top.

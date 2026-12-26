@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/way_in_hole.gdshader: don't change it here. (made from: 1c1b5d6cd39a179244d7fd83dd7da2dc)
+// Written by tools/comic/writer from res://assets/shaders/way_in_hole.gdshader: don't change it here. (made from: 8346b003c59e7604f8bdea1c3ae92b99)
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 #include "res://assets/shaders/noise1.gdshaderinc"

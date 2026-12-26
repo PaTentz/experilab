@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/deep_water.gdshader: don't change it here. (made from: 63600cc45829ca46ca09c9ae40c2ddc7)
+// Written by tools/comic/writer from res://assets/shaders/deep_water.gdshader: don't change it here. (made from: 0c8a87a3403ba4c34049e95ee3835230)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

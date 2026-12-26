@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/burn_flake.gdshader: don't change it here. (made from: 6198fc811517d3e582cce1101661236c)
+// Written by tools/comic/writer from res://assets/shaders/burn_flake.gdshader: don't change it here. (made from: b8f240badf6b72290735708ab44a7708)
 shader_type spatial;
 // Glowing flakes coming off a burning body (BurntBody; a MultiMesh in the world): each is born where
 // the fire just was, drifts up, cools to ash and is gone. Its custom data: when, two randoms, its size.
