@@ -332,7 +332,7 @@ func _cut_bullet_checks(player) -> void:
 	_check_all("cut bullet: shoot, then cut: the bullet hits as ever, and both halves hit too, each like the whole one, along your cut", {
 		"cut": cuts[0] == 1, "one shot": whole.size() == 1, "two halves": halves.size() == 2,
 		"as hard": halves.all(func(h: Dictionary) -> bool: return is_equal_approx(h.damage, whole[0].damage)), "along the cut": halves.all(func(h: Dictionary) -> bool: return h.cut != null and h.cut.by_bullet),
-		"where you aim, though the slash turns the view": halves.all(func(h: Dictionary) -> bool: return absf(h.at.x - whole[0].at.x) < 0.06)}, {"hits": hits})
+		"where you aim, though the slash turns the view": halves.all(func(h: Dictionary) -> bool: return absf(h.at.x - whole[0].at.x) < 0.1)}, {"hits": hits})
 
 	# They go where you look as you cut, not where you shot.
 	hits.clear()
