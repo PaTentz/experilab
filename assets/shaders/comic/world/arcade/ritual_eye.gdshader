@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_eye.gdshader: don't change it here. (made from: 0ca0097ce356bfc1aa2c29b3dbbee134)
+// Written by tools/comic/writer from res://assets/shaders/arcade/ritual_eye.gdshader: don't change it here. (made from: 1dc9104006047a069d65a85d9fc2ce73)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

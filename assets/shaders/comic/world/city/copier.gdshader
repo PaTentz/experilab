@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/copier.gdshader: don't change it here. (made from: 88056408a435ed205a3ad5331d3f01d2)
+// Written by tools/comic/writer from res://assets/shaders/city/copier.gdshader: don't change it here. (made from: 9d370716bd251ff3ed8581abc4e97232)
 // sheet: st_sheet = city_iron
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

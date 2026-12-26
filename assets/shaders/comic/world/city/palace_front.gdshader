@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/palace_front.gdshader: don't change it here. (made from: e12bb5502bdd14cbe5601f8bf9a8810a)
+// Written by tools/comic/writer from res://assets/shaders/city/palace_front.gdshader: don't change it here. (made from: 6831fb2b924f45f5608a4d7c1e38cfe7)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

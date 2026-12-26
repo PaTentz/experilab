@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/blood_mark.gdshader: don't change it here. (made from: 9097eab92628056baccf0c520e8e3830)
+// Written by tools/comic/writer from res://assets/shaders/blood_mark.gdshader: don't change it here. (made from: fca5df1566dcb7d838f365336dbfb3bc)
 shader_type spatial;
 // Where a drop of blood landed (Blood): a flat piece laid on the floor or the wall. [0], [1] = its sides (m), [2] = when it came, how long it
 // stays, which one it is; INSTANCE_CUSTOM = how big the drop was, how long its tail is, 1 = it runs down a wall. It never shines.

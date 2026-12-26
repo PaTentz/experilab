@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/level_stone.gdshader: don't change it here. (made from: de96a982c4c884f8630b4d3c9862e1e5)
+// Written by tools/comic/writer from res://assets/shaders/level_stone.gdshader: don't change it here. (made from: a1416966ef3edc46cfcabc2672912530)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: e292f494a01c447ea55784dba911f102)
+// Written by tools/comic/writer from res://assets/shaders/hook_chain.gdshader: don't change it here. (made from: b05d03b4b1b3229207b7089a36434459)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

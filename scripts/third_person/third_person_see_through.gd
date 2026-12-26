@@ -84,7 +84,6 @@ func _draw(cam: ThirdPersonCamera, most: float) -> void:
 	var who: Array[float] = []
 	var boxes: Array[AABB] = []
 	var over: Array[Color] = []
-	var them: Array[Fighter] = []
 	var bodies: Array[RID] = []
 	for f: Fighter in fading:
 		var box := AABB()
@@ -101,16 +100,15 @@ func _draw(cam: ThirdPersonCamera, most: float) -> void:
 			who.append(1.0 - float(fading[f]) * most)
 			boxes.append(box)
 			over.append(f.feel.lies_over() if f.feel != null else Color(0, 0, 0, 0))
-			them.append(f)
 			bodies.append(f.get_rid())
 			far = maxf(far, from.distance_to(box.get_center()))
 			for at in glass:
 				if box.has_point(at):   # (not its beam: that is between it and her)
 					far = maxf(far, from.distance_to(at) + 0.01)
-	if not them.is_empty():
-		picture.lights.choose(boxes, cam.get_tree())
+	if not boxes.is_empty():
+		picture.lights.choose(boxes)
 	var space := cam.get_world_3d().direct_space_state
-	for f in them:
+	for f: Fighter in fading:   # (who died and is hidden too: its shadow goes with it)
 		for g: Variant in _parts[f]:
 			var piece := _parts[f][g] as SeeThroughPiece if _parts[f][g] is SeeThroughPiece else null
 			if piece == null or not is_instance_valid(g):

@@ -18,13 +18,14 @@ const STROKES := {"grass": "park_grass", "hedge": "park_leaf", "leaves_1": "park
 const MANY := 3000
 const TOLD := "instance uniform float st_kind"   ## in a shader that wants to know whose the thing is
 const INKS := "\nuniform float line = 1.0;"     ## ...and in one that draws its own black line (it's see-through: the last pass draws none round it)
-const LIGHTS := &"lights"    ## (a group) every light there is
 const STAYS := &"stays"     ## (metadata of a material without a file: its colour never changes, there's no need to look every frame)
 const WHOSE := &"whose"     ## (metadata of a node: it says itself whose it is, a number of Whose. You from behind, the park's old people)
 const AHEAD_LOOKS := 20     ## how many shaders it looks for in a frame while you play
 const AHEAD_BLACK := 25000  ## microseconds a frame for them while it's black
 enum Whose { PLACE, YOURS, ENEMY, FLIES }   ## for the black line round it (assets/shaders/comic/kind.gdshaderinc)
 const SMOOTH := 0.0   ## how soft the sun's shadows are in VERTIGO: their soft edge is grain, pixel by pixel, and drawn flat that's a cloud of dots
+
+static var lights := {}   ## the ids of every light it came by (some of them may be gone: SeeThroughLights clears those out)
 
 var pieces: ComicPieces
 var effects: ComicEffects
@@ -156,7 +157,7 @@ func fit(n: Node, again := false) -> void:
 		_feels.append(weakref(n))
 	elif n is Light3D:
 		(n as Light3D).layers |= Layers.SEEN_THROUGH   # (a camera has only the lights it sees itself: these fall on an enemy you see through too)
-		n.add_to_group(LIGHTS)
+		lights[n.get_instance_id()] = true
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
 		elif n is DirectionalLight3D:

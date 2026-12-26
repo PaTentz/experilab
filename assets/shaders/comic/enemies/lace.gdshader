@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: f55bfedced61306e789549edc20bcc68)
+// Written by tools/comic/writer from res://assets/shaders/wedding_cloth.gdshader: don't change it here. (made from: c7fa00085ffe323be97cb532e6ba21e9)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

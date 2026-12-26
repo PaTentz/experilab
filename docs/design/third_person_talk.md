@@ -84,7 +84,7 @@ Found on the way, not switched off:
 - `player.gd`: `screen_camera()`, the camera you look through. The ring, the sword's brackets, the hook's dot and the small health bars use it to know what's on the screen. `mantle.gd`: `edge`, where the ledge you climb is.
 - `threat_ring.gd` (`_open_to`), `sword_guard.gd` (`covers`, `broken_left`), `sword_view.gd` (`action_pose`, `shine_on`), `gun_view.gd`, `gun_bullets.gd`, `fx.gd` and `shot_effects.gd` (where a streak starts), `condition_look.gd` (without names),
   `portal.gd`, `speech_bubble.gd`, `consultant.gd`, `skies.gd`, `key_hints.gd`, two shaders in `assets/shaders/city/`, the Choir's glass (it can go see-through) and one shader global (`camera_to_you`, nothing in first person).
-- For the enemies you see through: `screen.gdshaderinc` (`#ifdef ALONE`), `comic_look.gd` (`last_pass`), `comic_world.gd` (every light is on one more drawing layer, and in the group "lights"), `layers.gd` (`SEEN_THROUGH`), `fighter_feel.gd` (`lies_over`).
+- For the enemies you see through: `screen.gdshaderinc` (`#ifdef ALONE`), `comic_look.gd` (`last_pass`), `comic_world.gd` (every light is on one more drawing layer, and in its list `lights`), `layers.gd` (`SEEN_THROUGH`), `fighter_feel.gd` (`lies_over`).
 - Everything else is in `scripts/third_person/`, `scenes/third_person/`, `resources/third_person/`, `assets/shaders/third_person/`, `resources/modes/third_person.tres`. Tests: `thirdchoice`, `thirdfight`, `thirdguns`, `thirdplaces`, `thirdperson`, `thirdbody`.
 
 ## What was tried and seen (mine, from pictures and measurements at the user's numbers)

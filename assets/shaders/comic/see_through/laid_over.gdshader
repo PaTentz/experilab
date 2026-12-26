@@ -30,6 +30,9 @@ void fragment() {
 			if (off < least) { least = off; whose = i; }
 		}
 	}
-	ALBEDO = mix(c, over[whose].rgb, line ? 0.0 : over[whose].a);
-	ALPHA = many > 0 ? much * shows[whose] : 0.0;
+	float show = many > 0 ? shows[whose] : 0.0;
+	c = mix(c, over[whose].rgb, line ? 0.0 : over[whose].a);
+	c *= mix(1.0 / max(max(c.r, max(c.g, c.b)), 1.0), 1.0, show * show);   // (that bright red is far brighter than the brightest there is to see: a fifth of it would still cover all of her)
+	ALBEDO = c;
+	ALPHA = much * show;
 }

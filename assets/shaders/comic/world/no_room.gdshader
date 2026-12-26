@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/no_room.gdshader: don't change it here. (made from: 5e94f54a27003be240a25b37089006e7)
+// Written by tools/comic/writer from res://assets/shaders/no_room.gdshader: don't change it here. (made from: 2efb90cd8325ac9d99420cb4c17aa4c7)
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 #include "res://assets/shaders/noise3.gdshaderinc"

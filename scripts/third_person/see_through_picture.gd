@@ -36,7 +36,7 @@ func _init(view: ThirdPersonCamera) -> void:
 	_alone.set_shader_parameter(&"layer", Layers.SEEN_THROUGH)
 	_over.shader = LAID_OVER
 	_over.set_shader_parameter(&"alone", get_texture())
-	for u in _alone.shader.get_shader_uniform_list():
+	for u: Dictionary in _alone.shader.get_shader_uniform_list():
 		if u["type"] != TYPE_OBJECT and not u["name"] in ["where", "layer"]:
 			_says.append(StringName(u["name"]))
 	_eye.cull_mask = Layers.SEEN_THROUGH

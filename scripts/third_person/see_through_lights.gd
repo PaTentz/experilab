@@ -11,23 +11,28 @@ const TO_THE_SUN := 300.0   ## metres: what's further off throws no shadow on th
 const SHORT := 0.4       ## metres: this near the lamp itself nothing counts (its own holder)
 const LOOKS_AGAIN := 20  ## frames: which lights are near them now?
 
-var lights: Array[Light3D] = []   ## the ones with a layer of their own now, in that order
+var lights: Array[Light3D] = []   ## the ones with a layer of their own now, each at the place that says which (null: free)
 
 var _had: Array[int] = []   # what each of them shines on by itself
 var _next := 0           # frames till it looks again
 var _bits := {}          # a piece of one (its id) -> the lights that reach it, as layers
+var _open := {}          # something solid (its id) -> does light go through it?
+var _through: Array[RID] = []   # ...those it does go through
 
 
 ## Each frame while somebody is in the picture: the boxes round them.
-func choose(boxes: Array[AABB], place: SceneTree) -> void:
+func choose(boxes: Array[AABB]) -> void:
 	_next -= 1
 	if _next > 0:
 		return
 	_next = LOOKS_AGAIN
 	var near: Array = []
-	for n in place.get_nodes_in_group(ComicWorld.LIGHTS):
-		var l := n as Light3D
-		if l == null or not l.shadow_enabled or not l.is_visible_in_tree() or (l.light_cull_mask & Layers.SEEN_THROUGH == 0 and not l in lights):
+	for id: int in ComicWorld.lights.keys():
+		var l := instance_from_id(id) as Light3D
+		if l == null:   # (it's gone)
+			ComicWorld.lights.erase(id)
+			continue
+		if not l.shadow_enabled or not l.is_visible_in_tree() or (l.light_cull_mask & Layers.SEEN_THROUGH == 0 and not l in lights):
 			continue
 		var off := -1.0   # (the sun is never too far)
 		if not l is DirectionalLight3D:
@@ -41,19 +46,26 @@ func choose(boxes: Array[AABB], place: SceneTree) -> void:
 	var chosen: Array[Light3D] = []
 	for e: Array in near.slice(0, MOST):
 		chosen.append(e[1])
-	if chosen == lights:
-		return
-	let_go()
-	_next = LOOKS_AGAIN
-	lights = chosen
 	for i in lights.size():
-		_had.append(lights[i].light_cull_mask)
-		lights[i].light_cull_mask = _had[i] & ~(Layers.SEEN_THROUGH | Layers.BOSS_LIGHT | ALL) | 1 << (FIRST + i)
+		if not is_instance_valid(lights[i]) or not lights[i] in chosen:
+			_let_one_go(i)
+	for l in chosen:
+		if l in lights:
+			continue   # (it keeps its layer)
+		var i := lights.find(null)
+		if i < 0:
+			i = lights.size()
+			lights.append(null)
+			_had.append(0)
+		lights[i] = l
+		_had[i] = l.light_cull_mask
+		l.light_cull_mask = _had[i] & ~(Layers.SEEN_THROUGH | Layers.BOSS_LIGHT | ALL) | 1 << (FIRST + i)
+		_bits.clear()
 
 
 ## The layers of the lights that reach this piece, whose middle is there. `bodies`: they themselves, and the others in the picture, are in nobody's light.
 func reach(piece: int, at: Vector3, bodies: Array[RID], space: PhysicsDirectSpaceState3D) -> int:
-	if _bits.has(piece) and (Engine.get_process_frames() + piece / 7) % 4 != 0:   # (each of them every fourth frame, not all in the same one)
+	if _bits.has(piece) and (Engine.get_process_frames() + piece) % 4 != 0:   # (each of them every fourth frame, not all in the same one)
 		return _bits[piece]
 	var out := 0
 	for i in lights.size():
@@ -61,20 +73,57 @@ func reach(piece: int, at: Vector3, bodies: Array[RID], space: PhysicsDirectSpac
 			continue
 		var l := lights[i]
 		var from := at + l.global_basis.z.normalized() * TO_THE_SUN if l is DirectionalLight3D else l.global_position.move_toward(at, SHORT)
-		var q := PhysicsRayQueryParameters3D.create(from, at, Layers.SOLID, bodies)   # (from the light, as its shadow: it shines out of what it's in)
-		q.hit_back_faces = false
-		if not l.shadow_enabled or space.intersect_ray(q).is_empty():
+		if not l.shadow_enabled or _is_free(from, at, bodies, space):   # (from the light, as its shadow: it shines out of what it's in)
 			out |= 1 << (FIRST + i)
 	_bits[piece] = out
+	return out
+
+
+func _is_free(from: Vector3, to: Vector3, bodies: Array[RID], space: PhysicsDirectSpaceState3D) -> bool:
+	for tries in 4:
+		var q := PhysicsRayQueryParameters3D.create(from, to, Layers.SOLID, bodies + _through)
+		q.hit_back_faces = false
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return true
+		var id: int = hit["collider_id"]
+		if not _open.has(id):
+			var it := hit["collider"] as Node
+			_open[id] = it != null and (it.has_meta(Layers.NO_SHADOW) or _throws(it) == 0)
+		if not _open[id]:
+			return false
+		_through.append(hit["rid"])
+	return false
+
+
+# What you see of it: does it throw a shadow? 1 = yes, 0 = no, -1 = there's nothing to see of it (it may be drawn elsewhere: it counts as if it did).
+static func _throws(n: Node) -> int:
+	var out := -1
+	if n is GeometryInstance3D:
+		if (n as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			return 1
+		out = 0
+	for c in n.get_children():
+		var its := _throws(c)
+		if its == 1:
+			return 1
+		out = maxi(out, its)
 	return out
 
 
 ## Nobody is in the picture: every light as it was.
 func let_go() -> void:
 	for i in lights.size():
-		if is_instance_valid(lights[i]):
-			lights[i].light_cull_mask = _had[i]
+		_let_one_go(i)
 	lights = []
 	_had = []
 	_bits.clear()
+	_open.clear()
+	_through.clear()
 	_next = 0
+
+
+func _let_one_go(i: int) -> void:
+	if is_instance_valid(lights[i]):
+		lights[i].light_cull_mask = _had[i]
+	lights[i] = null

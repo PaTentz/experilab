@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: f48799cd90a1ad41315cea0a59df9e0a)
+// Written by tools/comic/writer from res://assets/shaders/third_person/sword_arc.gdshader: don't change it here. (made from: 4161f64fb8b6a8227c9f410875426edc)
 shader_type spatial;
 uniform float line = 1.0;   // how thick the black round it is
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;

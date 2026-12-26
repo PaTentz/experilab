@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/wall_cut_air.gdshader: don't change it here. (made from: 1b8bb6a81b8c5cd197e02c5760b065cd)
+// Written by tools/comic/writer from res://assets/shaders/wall_cut_air.gdshader: don't change it here. (made from: 57c863d37decca18b590fea1309efd4c)
 shader_type spatial;
 // The light that falls into the hall through a cut in its wall (WallCuts): a thin, still sheet in the air, gone after a few metres. UV = metres
 // along the cut, how far in it is (0..1). UV2.x = how long the cut is (below 0: it has no ends).

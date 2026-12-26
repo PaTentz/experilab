@@ -3,15 +3,16 @@ extends RefCounted
 ## One piece of an enemy you see through (ThirdPersonSeeThrough), while it's in a picture of its own (SeeThroughPicture) and not in yours. Only the renderer is told: the piece itself
 ## doesn't know, so what's cut out of it meanwhile, or made like it, is in yours. What it throws its shadow with stays in yours too, or that would be gone from the floor at once.
 
-const NO_SHAPE: Array[StringName] = [&"over", &"burn", &"st_kind"]   ## what its paint is told that changes nothing about its shape
+const NO_SHAPE: Array[StringName] = [&"over", &"burn", &"st_kind", &"cuts", &"hit", &"shine", &"hurt"]   ## what its paint is told that changes nothing about its shape
 
 var of: GeometryInstance3D
 var on := 0       ## the drawing layers the renderer has it on now
 var shadow: RID   ## its shape in your picture, that only throws its shadow (none: it throws none)
+var throws := true   ## ...and does it now? (Not while the piece is hidden)
 
 var _layers := 0  # its own, as it is
 var _base: RID    # the mesh its shadow is of
-var _shape: Array[StringName] = []   # what its shader is told about its shape
+var _shape := {}  # what its shader is told about its shape, and what it was told last
 
 
 func _init(g: GeometryInstance3D) -> void:
@@ -45,7 +46,7 @@ func _make_shadow() -> void:
 			RenderingServer.instance_attach_skeleton(shadow, m.get_skin_reference().get_skeleton())
 	for p in RenderingServer.instance_geometry_get_shader_parameter_list(of.get_instance()):
 		if not StringName(p["name"]) in NO_SHAPE:
-			_shape.append(StringName(p["name"]))
+			_shape[StringName(p["name"])] = null
 	follow()
 
 
@@ -62,16 +63,19 @@ func follow() -> void:
 	if not shadow.is_valid():
 		return
 	var there := of.is_visible_in_tree()
-	RenderingServer.instance_set_visible(shadow, there)
-	if not there:
+	if there != throws:
+		throws = there
+		RenderingServer.instance_set_visible(shadow, throws)
+	if not throws:
 		return
 	if of.get_base() != _base:   # (another mesh: a part of it was cut off)
 		_base = of.get_base()
 		RenderingServer.instance_set_base(shadow, _base)
 	RenderingServer.instance_set_transform(shadow, of.get_global_transform_interpolated())
-	for what in _shape:
+	for what: StringName in _shape:
 		var v: Variant = of.get_instance_shader_parameter(what)
-		if v != null:
+		if not is_same(v, _shape[what]) and v != null:
+			_shape[what] = v
 			RenderingServer.instance_geometry_set_shader_parameter(shadow, what, v)
 	var m := of as MeshInstance3D
 	if m != null:

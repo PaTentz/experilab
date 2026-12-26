@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/flesh.gdshader: don't change it here. (made from: c60dd871dd89fd7fc925e91726534295)
+// Written by tools/comic/writer from res://assets/shaders/flesh.gdshader: don't change it here. (made from: 98fca5f740677b264b1fdda58eb9b4c7)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 2.0;

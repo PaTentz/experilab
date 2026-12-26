@@ -120,6 +120,7 @@ const PAINT := {
 }
 const EYES := """
 varying float st_strokes;
+instance uniform vec4 over : source_color, instance_index(11) = vec4(0.0);   // (your hit's white, the red of "only dodge": FighterFeel)
 float st_past(float x, float a) { float k = clamp(fwidth(x), 0.003, 0.4); return smoothstep(a - k, a + k, x); }
 void fragment() {
 	vec3 d = normalize(ball_way), up_way = cross(out_way, long_way), side = d - gaze * dot(d, gaze);
@@ -145,11 +146,12 @@ void fragment() {
 	c = mix(mix(c, vec3(1.0), spot), lid_c, shut);
 	ink = mix(ink * (1.0 - spot), max(fold, 1.0 - st_past(from, 0.055)), shut);
 	st_strokes = 0.5;
+	c = mix(c, over.rgb, over.a);
 	ALBEDO = c;
 	ROUGHNESS = ink > 0.5 ? 0.54 : 0.54 + 0.22 * clamp(sqrt(max(dot(c, vec3(0.3, 0.6, 0.1)), 0.004)), 0.10, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	EMISSION = (c * 0.02 + col * bright * (1.0 - shut)) * (1.0 - ink);
+	EMISSION = (c * max(0.02, over.a * 0.55) + col * bright * (1.0 - shut) * (1.0 - over.a)) * (1.0 - ink);
 	st_true = normalize(NORMAL);
 	NORMAL = kind_said(KIND_ENEMY, st_true);
 }

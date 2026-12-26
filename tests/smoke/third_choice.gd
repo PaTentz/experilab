@@ -332,6 +332,16 @@ func _in_the_picture(third, p) -> void:
 	await _frames(2)
 	_check("third person, its picture: the comic switched in the Lab while the game stands still, it's still see-through", stopped and absf(without - third.view.enemy_see_through) < 0.01 and absf(with - third.view.enemy_see_through) < 0.01, [stopped, without, with])
 	await _stays(f, at, 20)
+	# It dies: its body is hidden, what's left of it is another thing. No shadow of it stays on the floor.
+	var body := f.get_node("Body") as Node3D
+	var pieces := _pieces(third, f).filter(func(e: SeeThroughPiece) -> bool: return body.is_ancestor_of(e.of) and e.shadow.is_valid())
+	var threw := pieces.map(func(e: SeeThroughPiece) -> bool: return e.throws)
+	body.visible = false
+	await _stays(f, at, 2)
+	var throws := pieces.map(func(e: SeeThroughPiece) -> bool: return e.throws)
+	body.visible = true
+	await _stays(f, at, 2)
+	_check("third person, its picture: its body is hidden (it died), and so is its shadow", threw.has(true) and not threw.has(false) and not throws.has(true) and not pieces.is_empty() and pieces.all(func(e: SeeThroughPiece) -> bool: return e.throws), [threw, throws])
 	# It's gone, a piece of it lies about.
 	hand.reparent(root)
 	glass.reparent(root)
@@ -380,16 +390,32 @@ func _what_falls_on_them(third, p, f, at: Vector3) -> void:
 	await _stays(f, at, 6, high)
 	var shut := [falls.call(sun), falls.call(lamp)]
 	var yours := sun.light_cull_mask & Layers.WORLD != 0 and lamp.light_cull_mask & Layers.WORLD != 0
+	# Solid, but nobody sees it and it throws no shadow (the lid over the Blade's shaft): light goes through.
+	wall.queue_free()
+	var lid := _block(middle.lerp(lamp.global_position, 0.5), 2.5)
+	lid.set_meta(Layers.NO_SHADOW, true)
+	await _stays(f, at, 6, high)
+	var through_it: String = falls.call(lamp)
+	lid.queue_free()
+	# Another lamp comes nearer than the first: that one keeps its layer.
+	var its_layer := lamp.light_cull_mask
+	var nearer := OmniLight3D.new()
+	nearer.shadow_enabled = true
+	nearer.omni_range = 20.0
+	root.add_child(nearer)
+	nearer.global_position = middle - third.view.global_basis.x * 3.0 + Vector3.UP
+	await _stays(f, at, SeeThroughLights.LOOKS_AGAIN + 5, high)
+	var kept := lights.lights.has(nearer) and lamp.light_cull_mask == its_layer and nearer.light_cull_mask != its_layer
+	nearer.queue_free()
 	sun.shadow_enabled = false   # (it throws none at all: then it's on them wherever they are)
 	await _stays(f, at, 6, high)
 	var bare: String = falls.call(sun)
 	sun.shadow_enabled = true
 	roof.queue_free()
-	wall.queue_free()
 	await _stays(f, at, SeeThroughLights.LOOKS_AGAIN + 5, high)
 	var again := [falls.call(sun), falls.call(lamp)]
 	_check_all("third person, its picture: under a roof there's no sun on it and behind a wall no lamp, as in yours", {"both throw shadows": chosen, "in the open": free == ["all", "all"], "its head alone in the shade": in_part == "some",
-		"under a roof, behind a wall": shut == ["none", "none"], "no shadows, no roof": bare == "all", "in the open again": again == ["all", "all"], "yours has them all along": yours}, {"free": free, "in part": in_part, "shut": shut, "bare": bare, "again": again})
+		"under a roof, behind a wall": shut == ["none", "none"], "through what throws no shadow": through_it == "all", "a lamp keeps its layer": kept, "no shadows, no roof": bare == "all", "in the open again": again == ["all", "all"], "yours has them all along": yours}, {"free": free, "in part": in_part, "shut": shut, "bare": bare, "again": again})
 	sun.global_basis = stood
 	await _stays(f, p.global_position + Vector3(0.0, 0.05, -7.0), 25)
 	_check("third person, its picture: nobody in it, every light is as it was", lights.lights.is_empty() and [sun.light_cull_mask, lamp.light_cull_mask] == before, [lights.lights.size(), sun.light_cull_mask, lamp.light_cull_mask])

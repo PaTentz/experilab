@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hook_glow.gdshader: don't change it here. (made from: d89d9eaa04f5e32ee579919160376f65)
+// Written by tools/comic/writer from res://assets/shaders/hook_glow.gdshader: don't change it here. (made from: 769b2fc4f00db7cfbf52b9bf1f7875ed)
 shader_type spatial;
 render_mode unshaded;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
