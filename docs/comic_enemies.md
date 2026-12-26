@@ -80,10 +80,12 @@ Its shader is `drawn_body.gdshader`. (One of its own, like the sack's `drawn_sac
 
 ## For the frames a second
 
-The picture can be drawn on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread Model: Separate). For that, two things (the `apart` section of the tests finds them):
+The picture is drawn on a processor core of its own (since 2026-12-26; Project Settings > Rendering > Driver > Threads > Thread Model: Separate, and the game started again). So two things are musts (the `apart` section of the tests finds them):
 
 - **Many small things drawn as one that move** (hands, nails, drops): a `Swarm` (`scripts/fx/swarm.gd`), not a plain `MultiMesh`: `put()`, `jump()`, `tell()`, `drawn_by()`.
 - **Never ask the renderer something back** (`RenderingServer...get...`, `get_instance_shader_parameter`, a MultiMesh's own numbers): keep what you told it, or let `PaintTold` (`scripts/fx/paint_told.gd`) hand it on.
+
+A look with a texture of its own that you throw away while its node stays: `LetGo.later()` (`scripts/fx/let_go.gd`). What leaves with its node is seen to by itself.
 
 `bash tests/perf/apart.sh 34` plays them like mad that way for a minute and says what went wrong.
 

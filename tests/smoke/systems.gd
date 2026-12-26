@@ -342,6 +342,16 @@ func _telemetry_checks(tel) -> void:
 	var ctx: Dictionary = tel._watch.report(120, root.get_viewport_rid())
 	probe.queue_free()
 	var before: Dictionary = ctx.get("before", {})
+	tel._watch.turn()
+	tel._watch.turn()
+	var was_apart: bool = Swarm.apart
+	Swarm.apart = true
+	var late: Dictionary = tel._watch.report(120, root.get_viewport_rid())
+	Swarm.apart = false
+	var early: Dictionary = tel._watch.report(120, root.get_viewport_rid())
+	Swarm.apart = was_apart
+	_check("hitch report: two frames back only while the picture is drawn on a core of its own (it's felt a frame later then)",
+		(late.get("before", {}) as Dictionary).has("swap_shotgun") and not (early.get("before", {}) as Dictionary).has("swap_shotgun"), [late, early])
 	_check("hitch report: what happened just before", ctx["ms"] == 120 and before.get("shots") == 1 and before.has("swap_shotgun")
 		and not before.has("gun_dmg") and int(ctx["spawned"]) >= 1, ctx)
 	# Guns: one "gun" event per burst (a different gun or a pause ends it), damage per weapon.

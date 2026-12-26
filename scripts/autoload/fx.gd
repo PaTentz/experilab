@@ -203,6 +203,7 @@ func _init() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Swarm.begins(get_tree())
+	LetGo.begins(get_tree())
 	speed.thawed.connect(thawed.emit)
 	for part: Node in [speed, numbers, kill_moment, stage, blood]:   # (in this order every frame: a freeze ends before anything reads it)
 		add_child(part)

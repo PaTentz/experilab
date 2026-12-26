@@ -2,8 +2,8 @@
 class_name Swarm
 extends MultiMesh
 ## Many small things drawn as one (hands, nails, shots) that are put somewhere each of the game's steps, and glide from there to there in the pictures between
-## two steps. Godot can do the gliding, but not while it draws on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread
-## Model: Separate): it would work on the same numbers from two cores at once. So then it's done here, over there. Otherwise it's left to Godot.
+## two steps. Godot can do the gliding, but not while it draws on a processor core of its own, as this game does (Project Settings > Rendering > Driver >
+## Threads > Thread Model: Separate; the editor doesn't): it would work on the same numbers from two cores at once. So then it's done here, over there.
 ## Put them with put() and jump(), tell their paint something with tell(), never with MultiMesh's own set_instance_...(), and hand it to its node with drawn_by().
 ## (Only a colour of its own is still set with set_instance_color(): that's safe, it just doesn't glide then.)
 ## Another MultiMesh that changes while it's shown doesn't glide then (Swarm.begins): two cores on the same numbers can end the game.

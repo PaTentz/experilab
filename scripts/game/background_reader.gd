@@ -28,6 +28,7 @@ static var _got := {}                     ## what it has read: path -> the resou
 static var _reading: Reading              ## how it reads
 static var _hurry := false                ## the main thread waits for it: this file to its end, and no other after it
 static var _nr := 0                       ## every read has its own
+static var _let_go: Array[Resource] = []  ## forgotten, but the thread that read it hasn't ended: Godot still has calls waiting for it (_wait_for)
 static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
 
 
@@ -117,7 +118,8 @@ static func _finish() -> void:
 		_got = {}
 
 
-## The read needs the main thread while that waits, for the drawing and the deferred calls: load_threaded_get does both.
+## The read needs the main thread while that waits, for the drawing and the deferred calls: load_threaded_get does both. With the drawing on a core
+## of its own it does those calls once and then only waits: some come after, when the frame goes on, and find what they're for only if it's still there.
 static func _wait_for(path: String) -> void:
 	if ResourceLoader.load_threaded_request(path) == OK:
 		ResourceLoader.load_threaded_get(path)
@@ -125,6 +127,8 @@ static func _wait_for(path: String) -> void:
 
 ## Nobody needs it kept any more.
 static func forget(path: String) -> void:
+	if _thread != null and _kept.get(path) != null:
+		_let_go.append(_kept[path])
 	_kept.erase(path)
 
 
@@ -181,6 +185,7 @@ static func _end() -> void:
 	if _thread.is_started():
 		_thread.wait_to_finish()
 	_thread = null
+	_let_go.clear()
 	ResourceLoader.remove_resource_format_loader(_reading)
 	_reading = null
 

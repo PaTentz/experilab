@@ -27,7 +27,7 @@ FAIL  held jump is full height  1.2                          <- what must be tru
 `bash tests/run_perf.sh` measures how fast the game runs, in a window. `bash tests/run_net.sh` plays online with itself.
 `bash tests/same_fight.sh` fights a crowd with the scripts as they are now and as they were at the last commit, and says whether the enemies did
 exactly the same (after making their code cheaper: they must); with `time` or `costs`, what they cost.
-`bash tests/perf/apart.sh` plays a place like mad (every button, weapon, restart and window size) while the picture is drawn on a core of its own, and says what went wrong.
+`bash tests/perf/apart.sh` plays a place like mad (every button, weapon, restart and window size), hidden, and says what drawing on a core of its own breaks; for a new enemy or effect.
 `bash tests/run_smoke.sh --new-shots` runs everything with the Lab's New Enemy Shots on; `smoke/shots.gd` compares them with the old ones, `perf/shot_glide.gd` every drawn frame, and `perf/shot_storm.gd`
 measures both (how to run them is at their top). `perf/dead_bodies.gd` measures the dead bodies that stay; `perf/boom_storm.gd` measures many explosions and hits at once, and what each part of one takes.
 

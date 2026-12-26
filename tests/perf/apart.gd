@@ -7,6 +7,8 @@ const KEYS := ["move_forward", "move_back", "move_left", "move_right", "jump", "
 const SELDOM := ["heal", "reload", "throw", "interact"]
 
 var _dice := RandomNumberGenerator.new()
+var _made := 0
+var _jobs := {}
 
 
 func _initialize() -> void:
@@ -22,6 +24,15 @@ func _go() -> void:
 	seed(P.arg("seed", 1))
 	print("APART drawn on a core of its own: ", not RenderingServer.is_on_render_thread())
 	var fighters: GDScript = load("res://scripts/enemies/fighter/fighters.gd")
+	var makers: Array[Thread] = []
+	for i in P.arg("makers", 0):
+		makers.append(Thread.new())
+		makers[i].start(_makes)
+	if P.arg("alone", 0) == 1:   # (without LetGo: does that moment really come?)
+		node_removed.disconnect(LetGo._out)
+	if P.arg("jobs", 0) == 1:
+		process_frame.connect(_job)
+	var watch: RefCounted
 	var begun := false
 	for id: String in str(P.arg("modes", "33")).split("+"):
 		if not begun:
@@ -32,6 +43,8 @@ func _go() -> void:
 			load("res://scripts/game/game_flow.gd").play(int(id))
 			for i in 40:
 				await process_frame
+		if watch == null and P.arg("watch", 0) == 1:
+			watch = load("res://tests/perf/let_go_watch.gd").new(self)
 		var played := 0
 		for i in P.arg("frames", 600):
 			await physics_frame
@@ -52,8 +65,43 @@ func _go() -> void:
 		if played < int(P.arg("frames", 600)) / 2:
 			print("APART nobody played in mode ", id, ": ", played, " ticks")
 		print("APART mode ", id, ": done, ", played, " ticks played, ", fighters.all().size(), " enemies there")
+	if watch != null:
+		watch.says()
+	for hurried: bool in _jobs:
+		print("APART small jobs%s: %d, of them on the drawing core: %d" % [" in a hurry" if hurried else "", _jobs[hurried].size(), _jobs[hurried].count(true)])
+	if _made > 0:
+		print("APART other threads made ", _made, " materials meanwhile")
 	print("APART all done")
 	OS.kill(OS.get_process_id())   # (as fast as it goes: closing the game is looked at elsewhere)
+
+
+# (On a thread of its own.) Materials, one after the other, as a place being read makes them: Godot 4.8 can freeze for good when one is thrown away in the
+# same moment (LetGo). In a real game that moment is rare: like this it comes many times a minute.
+func _makes() -> void:
+	var kept: Array = []   # [the picture, what was made for it]
+	var plain := Shader.new()
+	plain.code = "shader_type spatial; uniform float a = 0.5; void fragment() { ALBEDO = vec3(a); }"
+	while true:
+		var picture := Engine.get_frames_drawn()
+		if kept.is_empty() or kept[-1][0] != picture:
+			kept.append([picture, []])
+			while picture - kept[0][0] > 4:   # (its own go late enough: only the game's are tried)
+				kept.pop_front()
+		if kept[-1][1].size() < 400:   # (no picture comes: nothing is given back either, and the card's lists would fill up)
+			for i in 12:
+				var m := ShaderMaterial.new()   # (one without textures: each of those takes a place in the card's list)
+				m.shader = plain
+				m.get_rid()
+				kept[-1][1].append(m)
+				_made += 1
+		OS.delay_usec(500)
+
+
+# Who does the jobs that scripts give away? One the drawing core takes keeps the picture waiting till it's done (Godot 4.8).
+func _job() -> void:
+	for hurried: bool in [false, true]:
+		var to: Array = _jobs.get_or_add(hurried, [])
+		WorkerThreadPool.add_task(func() -> void: to.append(RenderingServer.is_on_render_thread()), hurried)
 
 
 func _later_wave() -> void:

@@ -2,14 +2,18 @@ class_name HitchWatch
 extends RefCounted
 ## What a slow frame was busy with, for the recording (Telemetry): what happened in it and in the one before (shots, hits,
 ## swaps, jumps), how many nodes came in, which scenes for the first time (their effects are the usual suspects: the graphics
-## card builds them then), and where the time went.
+## card builds them then), and where the time went. While the picture is drawn on a core of its own (Swarm.apart) a slow one is only
+## felt a frame later: then it's the two before.
 
 var _now := {}             ## tag -> how often, this frame
 var _before := {}          ## ... and the frame before
+var _long_before := {}     ## ... and the one before that (drawn on a core of its own)
 var _spawned := 0
 var _spawned_before := 0
+var _spawned_long_before := 0
 var _new: Array[String] = []          ## scenes seen for the first time
 var _new_before: Array[String] = []
+var _new_long_before: Array[String] = []
 var _seen := {}
 var _last_us := 0
 
@@ -37,15 +41,18 @@ func frame_ms() -> float:
 	return ms
 
 
-## The next frame begins. (The two swap and the old one is emptied: nothing new made every frame.)
+## The next frame begins. (They change places and the oldest is emptied: nothing new made every frame.)
 func turn() -> void:
-	var t := _before
+	var t := _long_before
+	_long_before = _before
 	_before = _now
 	_now = t
 	_now.clear()
+	_spawned_long_before = _spawned_before
 	_spawned_before = _spawned
 	_spawned = 0
-	var n := _new_before
+	var n := _new_long_before
+	_new_long_before = _new_before
 	_new_before = _new
 	_new = n
 	_new.clear()
@@ -53,13 +60,15 @@ func turn() -> void:
 
 ## The report on a frame that took `ms`.
 func report(ms: int, vp: RID) -> Dictionary:
-	var d := {"ms": ms, "spawned": _spawned_before + _spawned}
+	var late := Swarm.apart
+	var d := {"ms": ms, "spawned": _spawned_before + _spawned + (_spawned_long_before if late else 0)}
 	var happened := _before.duplicate()
-	for k: String in _now:
-		happened[k] = int(happened.get(k, 0)) + int(_now[k])
+	for other: Dictionary in ([_now, _long_before] if late else [_now]):
+		for k: String in other:
+			happened[k] = int(happened.get(k, 0)) + int(other[k])
 	if not happened.is_empty():
 		d["before"] = happened
-	var fresh := _new_before + _new
+	var fresh: Array = (_new_long_before if late else []) + _new_before + _new
 	if not fresh.is_empty():
 		d["new"] = fresh
 	d["cost"] = {"proc": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1),

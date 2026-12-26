@@ -147,6 +147,8 @@ func _exit_tree() -> void:
 	BackgroundReader.stop()
 	# Godot 4.8 never ends when more work is still queued for its low-priority threads than there are of those (3 of 12): the drawing
 	# pipelines a new exe makes, sounds, cuts. They take it in turn, so once this last bit is done nothing is queued any more.
+	# (Drawn on a core of its own, the last picture may still have to ask for its pipelines: that one ends first.)
+	RenderingServer.force_sync()
 	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: pass))
 
 

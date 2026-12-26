@@ -18,6 +18,7 @@ static var _path := ""
 static var _file: FileAccess
 static var _on := false
 static var _frames := 0
+static var _drawing: Array[int] = []   # the frames whose picture is on its way
 static var _reads: Array[String] = []
 
 
@@ -47,6 +48,7 @@ static func begin() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.node_added.connect(_on_added)
 	tree.process_frame.connect(_on_frame)
+	RenderingServer.frame_pre_draw.connect(_on_draws)
 	RenderingServer.frame_post_draw.connect(_on_drawn)
 
 
@@ -83,9 +85,15 @@ static func _on_frame() -> void:
 		_stop()
 
 
+static func _on_draws() -> void:
+	_drawing.append(_frames)
+
+
+# (Drawn on a core of its own, it's done when the next frame has begun already.)
 static func _on_drawn() -> void:
-	if _frames <= FRAMES:
-		step("frame %d drawn" % _frames)
+	var which: int = _drawing.pop_front() if not _drawing.is_empty() else _frames
+	if which <= FRAMES:
+		step("frame %d drawn" % which)
 
 
 static func _stop() -> void:
@@ -96,4 +104,5 @@ static func _stop() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.node_added.disconnect(_on_added)
 	tree.process_frame.disconnect(_on_frame)
+	RenderingServer.frame_pre_draw.disconnect(_on_draws)
 	RenderingServer.frame_post_draw.disconnect(_on_drawn)

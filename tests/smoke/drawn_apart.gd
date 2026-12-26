@@ -21,6 +21,7 @@ func sections() -> Array:
 func _apart_checks() -> void:
 	await _swarm_checks()
 	_told_checks()
+	_goes_in_turn()
 	_rules()
 
 
@@ -149,6 +150,67 @@ func _told_checks() -> void:
 	_check("drawn apart: the shadow of what you see through hears every change of its shape, and nothing of its colours", followed == [5.0, 5.0, 7.0] and kept != 1.0, [followed, kept])
 	for m in both:
 		m.queue_free()
+
+
+# Godot 4.8 can freeze for good when a material goes in the picture it was changed in, and a texture that goes before it counts as such a change.
+# (tests/perf/apart.sh 34 1 900 makers=4 makes the moment come often.)
+func _goes_in_turn() -> void:
+	var L = load("res://scripts/fx/let_go.gd")
+	L._a_picture()   # (what others left behind)
+	L._a_picture()
+	L._a_picture()
+	var shader := Shader.new()
+	shader.code = "shader_type spatial; uniform sampler2D skin; void fragment() { ALBEDO = texture(skin, UV).rgb; }"
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	var on_mesh := StandardMaterial3D.new()
+	var over := ShaderMaterial.new()
+	over.shader = shader
+	var skins: Array = []
+	for i in 2:
+		skins.append(ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)))
+	on_mesh.albedo_texture = skins[0]
+	over.set_shader_parameter(&"skin", skins[1])
+	mesh.material = on_mesh
+	node.mesh = mesh
+	node.material_override = over
+	root.add_child(node)
+	var held: Array = [over, on_mesh, skins[0], skins[1]].map(func(r: Resource) -> WeakRef: return weakref(r))
+	over = null
+	on_mesh = null
+	mesh = null
+	skins.clear()
+	root.remove_child(node)
+	node.free()
+	var there := func() -> Array: return held.map(func(r: WeakRef) -> bool: return r.get_ref() != null)
+	var went: Array = [there.call()]
+	for i in 4:
+		L._a_picture()
+		went.append(there.call())
+	_check("drawn apart: what a node that's gone was drawn with stays for the next picture, then its materials go, and their textures a picture after them",
+		went == [[true, true, true, true], [true, true, true, true], [false, false, true, true], [false, false, false, false], [false, false, false, false]], went)
+	var many: Array = []
+	for i in 200:
+		many.append(node_like(shader))
+	var from := Time.get_ticks_usec()
+	for n: Node in many:
+		L._out(n)
+	L._a_picture()
+	L._a_picture()
+	L._a_picture()
+	var each := (Time.get_ticks_usec() - from) / 200.0
+	for n: Node in many:
+		n.free()
+	_check("drawn apart: letting go like that costs under 0.02 ms for each thing that goes", each < 20.0, [snappedf(each, 0.1)])
+
+
+func node_like(shader: Shader) -> Node:
+	var n := MeshInstance3D.new()
+	n.mesh = BoxMesh.new()
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	n.material_override = m
+	return n
 
 
 # What would make the game wait for the picture every frame, or end it: looked for in the scripts themselves.

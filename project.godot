@@ -942,6 +942,7 @@ common/physics_interpolation=true
 
 [rendering]
 
+driver/threads/thread_model=2
 rendering_device/driver.windows="d3d12"
 lights_and_shadows/directional_shadow/size=2048
 

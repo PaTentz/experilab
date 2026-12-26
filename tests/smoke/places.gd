@@ -1555,6 +1555,10 @@ func _read_apart_checks() -> void:
 	_check("reading: a file read here lets the one on another thread end first, and the next one waits till it's calm",
 		began and was_on and after >= reader.CALM_FRAMES and got is PackedScene and ended, [began, was_on, after, got, ended])
 	reader.forget(ahead)
+	var held: int = reader._let_go.size()
+	await _until(func(): return reader._thread == null, 300)
+	_check("reading: what is let go right after it was read stays until its thread has ended (Godot still has calls waiting for it: errors otherwise)",
+		held == 1 and reader._thread == null and reader._let_go.is_empty(), [held, reader._let_go.size()])
 	# The same out of a deferred call: the others don't run meanwhile, and a read must not wait for one (the game would freeze: here, this test hangs).
 	got = null   # (so that it is read again)
 	reader.ask(ahead)
