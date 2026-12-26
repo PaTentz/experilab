@@ -64,7 +64,7 @@ func _ready() -> void:
 	if _f != null:
 		_f.died.connect(fall)
 	for i in CHUNKS if falls_apart and not Engine.is_editor_hint() else 0:   # (read as it dies, they'd stop the game)
-		BackgroundReader.ask(CHUNK % (i + 1))
+		BackgroundReader.ask(CHUNK % (i + 1), true)
 
 
 func _process(delta: float) -> void:

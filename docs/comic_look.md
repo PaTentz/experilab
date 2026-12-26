@@ -76,7 +76,7 @@ hand; your colours stay.
 | `arena.js`, `hall.js` | the Blade's two halls |
 | `places.js` | the Pit's and VERTIGO's walls and floors |
 | `unwrap*.gd` | lay a model out flat, so it can be drawn on |
-| `into_game.gd` | makes files of the game of all that |
+| `into_game.gd` | makes files of the game of all that; the shape of an enemy that gets cut or burnt has its points in its file too (`points=1`: only that, for the shapes there are) |
 
 ## A new enemy, weapon or place
 
@@ -112,7 +112,7 @@ the writer's first line: then the writer leaves it alone (`assets/shaders/comic/
 `ComicLook` (`scripts/comic/`) is a part of the autoload `Look` (`Look.comic`).
 
 - `ComicWorld`: a shader of the game gets the comic's text while it's on, and its own back after. A plain material gets a stand-in, only in what is drawn: the material itself isn't changed. What it did change on a node it wrote down, and puts back.
-- `ComicPieces`: which piece has a drawing.
+- `ComicPieces`: which piece has a drawing. They are read **before the one who wears them is there**: `ComicLook.expect(scene)` asks for all an enemy's scene is drawn with. The endless arena says it as it picks a wave, a fight with several and a level's group as they are set up, an arrival as its sign comes. A new way to bring an enemy in: say it there too, as early as you know who comes. Read in the frame it stands there, that frame took 70 to 120 ms.
 - `ComicEffects`: what fades in the game shrinks here, so nothing is ever half see-through.
 - Who is burnt away burns in his own drawing: `ComicPieces` hands the fire his sheet and his paints.
 - What shines by itself (the hook's rings, lamps, fire) keeps its colour, and no line is drawn over its light.

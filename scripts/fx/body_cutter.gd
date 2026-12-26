@@ -123,11 +123,12 @@ static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as
 	return _fall(root, parts, gravity, as_)
 
 
-## Keeps what cutting or burning this body needs ready, so nothing waits for the graphics card when it dies.
-static func warm(body: Node) -> void:
+## Keeps what cutting or burning this body needs ready, so nothing waits for the graphics card when it dies. (`redrawn_too`: the shapes the comic
+## has others for as well. It can be switched off.)
+static func warm(body: Node, redrawn_too := false) -> void:
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (n as MeshInstance3D).mesh
-		if mesh != null and not ComicLook.redraws(mesh):   # (else it's the comic's shape that gets cut)
+		if mesh != null and (redrawn_too or not ComicLook.redraws(mesh)):   # (else it's the comic's shape that gets cut)
 			points_of(mesh)
 
 

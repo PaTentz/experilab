@@ -14,17 +14,17 @@ static func get_ready(scene: PackedScene, with_def: FighterDef = null) -> void:
 	if with_def != null:
 		f.def = with_def
 	f.find_parts()
-	warm(f)
+	warm(f, true)
 	f.free()
 
 
 ## What `f` needs starts being made (its parts found already: Fighter.find_parts).
-static func warm(f: Fighter) -> void:
+static func warm(f: Fighter, redrawn_too := false) -> void:
 	if f.def == null:
 		return
 	_warm_shots(f.def)
 	_warm_sounds(f)
-	BodyCutter.warm(f)   # (so it can be cut in two or burn away without a stutter)
+	BodyCutter.warm(f, redrawn_too)   # (so it can be cut in two or burn away without a stutter)
 	var dead := f.feel.kill_look().body if f.feel != null else null
 	if dead != null:
 		for mesh: Mesh in dead.opened.values():
