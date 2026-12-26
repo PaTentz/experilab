@@ -128,6 +128,7 @@ func _body_checks() -> void:
 	await _dash_once(p)
 	var with_hair: bool = third.body.left_behind._ghosts.size() > 0 and third.body.left_behind._ghosts.all(func(g) -> bool: return g.soft.size() == 2)
 	var left_hers: int = third.body.left_behind.left - left
+	_shape_checks(third.body, soft)
 	var drawn_hers: bool = her.ghost_look != null and third.body.left_behind._ghosts.all(func(g) -> bool:
 		return g.skin == her.ghost_look and Vector3(g.parts[0].get_instance_shader_parameter(&"going")).dot(-p.global_basis.z) > 0.9)
 	var her_arc: Shader = her.arc_shader
@@ -169,6 +170,36 @@ func _arc_of_a_cut(p, third) -> Shader:
 ## Their MAIN may give one dash that takes its time to come back: every dash here has its own.
 func _one_dash(p) -> void:
 	p.dash.charges = maxf(p.dash.charges, 1.0)
+
+
+## The shapes a dash leaves are put together piece by piece (Node.duplicate() waits for the renderer): nothing of her is missing in them. And her hair is a new picture each time:
+## the last one may still be on its way to the graphics card, that another processor core feeds.
+func _shape_checks(body, soft: Array) -> void:
+	var her = body.him
+	var hers: Array = her.bones.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
+	hers.append_array([her.tails, her.flaps[0], her.flaps[1], her.strips])
+	var off := []
+	for g in body.left_behind._ghosts:
+		if g.parts.size() != hers.size() + 1 or g.bones.get_bone_count() != her.bones.get_bone_count():
+			off.append([g.parts.size(), g.bones.get_bone_count()])
+			continue
+		for i in her.bones.get_bone_count():
+			if g.bones.get_bone_name(i) != her.bones.get_bone_name(i) or g.bones.get_bone_parent(i) != her.bones.get_bone_parent(i) or not g.bones.get_bone_rest(i).is_equal_approx(her.bones.get_bone_rest(i)):
+				off.append(her.bones.get_bone_name(i))
+		for i in hers.size():
+			var its: MeshInstance3D = g.parts[i]
+			var same_paint: bool = its.material_override == (g.skin if i < hers.size() - 4 else hers[i].material_override)
+			if its.mesh != hers[i].mesh or not same_paint or its.layers != hers[i].layers or its.extra_cull_margin != hers[i].extra_cull_margin or (i < hers.size() - 4 and its.get_node_or_null(its.skeleton) != g.bones):
+				off.append(hers[i].name)
+			for told in RenderingServer.instance_geometry_get_shader_parameter_list(hers[i].get_instance()):
+				if not String(told.name) in ["left", "going", "fading", "blow", "leg", "ground"] and its.get_instance_shader_parameter(told.name) != hers[i].get_instance_shader_parameter(told.name):
+					off.append([hers[i].name, told.name])
+	_check("another body: every piece of her is in the shapes her dash leaves, on the same bones and in the same paint", body.left_behind._ghosts.size() > 0 and hers.size() >= 5 and off.is_empty(), [body.left_behind._ghosts.size(), hers.size(), off])
+	var pictures: Array = soft.map(func(s) -> Image: return s._picture)
+	body._process(1.0 / 60.0)
+	for s in soft:
+		s.finish()
+	_check("another body: her hair is drawn from a new picture each time, never over the one that's on its way to the graphics card", range(soft.size()).all(func(i: int) -> bool: return soft[i]._picture != pictures[i] and soft[i]._picture.get_size() == pictures[i].get_size()), soft.size())
 
 
 func _dash_once(p) -> void:
@@ -990,6 +1021,8 @@ func _empty_hand_checks(p, third) -> void:
 			biggest = maxf(biggest, her.launcher_there)
 			gripped = maxf(gripped, (her.launcher.get_node("Hand") as Node3D).global_position.distance_to(her.hand_at(1)))
 	var there: Array = [her.launcher.visible, her.launcher_there]
+	var smokes: Array = [her.launcher, p.grapple.gear.launcher].map(func(l: Node) -> int: return l.find_children("*", "GPUParticles3D", true, false).size())
+	_check("another body: the launcher in her hand has no smoke of its own to wake up at every throw (that waits for the picture); the one in your own view keeps its smoke", smokes == [0, 2], smokes)
 	Input.action_release("grapple")
 	p.grapple.release()
 	var gone := -1
