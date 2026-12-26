@@ -1510,6 +1510,8 @@ func _chain_hook_checks(player, g) -> void:
 		await physics_frame
 		await process_frame
 	var out := [threw, gear.launcher.visible, gear.claw.visible, gear.chain.visible, gear.up >= 0.35, g.old_rope.line.visible or g.old_rope.ball.visible]
+	var due: Array = load("res://scripts/fx/with_the_picture.gd")._due
+	var its: Array = [gear._smoke, gear._grind].map(func(p) -> bool: return p.visible or due.has(p))
 	_check("chain hook: thrown, the launcher, the chain and the claw are there within two frames, and the old rope isn't", out == [true, true, true, true, true, false], out)
 	var got: bool = await _until(func() -> bool: return g.is_pulling(), 60)
 	await process_frame
@@ -1523,6 +1525,8 @@ func _chain_hook_checks(player, g) -> void:
 	g.release()
 	var gone: bool = await _until(func() -> bool: return not gear.launcher.visible and not gear.claw.visible and not gear.chain.visible, 120)
 	_check("chain hook: let go, and it's all off the screen again", gone and g.state == g.IDLE, [gone, g.state, gear.up])
+	_check("chain hook: the launcher's smoke and sparks come with it, with the next picture (or every throw waits for the one being drawn), and go with it",
+		its == [true, true] and not gear._smoke.visible and not gear._grind.visible and not due.has(gear._smoke), [its, gear._smoke.visible, gear._grind.visible])
 	# An enemy bleeds (no sparks, no pieces): one spray, not two.
 	before = sprays.call()
 	fx.hook_bite(player.global_position + Vector3.UP * 3.0, Vector3.UP, null, true)

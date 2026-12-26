@@ -76,6 +76,8 @@ func _ready() -> void:
 	_mouth = launcher.get_node("Mouth")
 	_smoke = launcher.get_node("Smoke")
 	_grind = launcher.get_node("Grind")
+	_smoke.visible = false   # (WithThePicture)
+	_grind.visible = false
 	_lights = [launcher.get_node("Rings"), launcher.get_node("Drum/Light")]
 	claw = CLAW.instantiate()
 	claw.top_level = true
@@ -155,8 +157,9 @@ func _process(delta: float) -> void:
 	if not seen and up <= 0.0:
 		if launcher.visible:
 			launcher.visible = false
-			_smoke.emitting = false
-			_grind.emitting = false
+			for p: GPUParticles3D in [_smoke, _grind]:
+				p.emitting = false
+				WithThePicture.shows(p, false)
 			_show_all(false)
 		return
 	_clock += delta
@@ -177,6 +180,8 @@ func _process(delta: float) -> void:
 
 func _place_launcher(delta: float, out: bool) -> void:
 	launcher.visible = grapple.launcher_size > 0.0
+	WithThePicture.shows(_smoke, launcher.visible)
+	WithThePicture.shows(_grind, launcher.visible)
 	var cam := grapple.player.camera
 	var reeling := out and grapple.state == Grapple.HOOKED and grapple.is_reeling()
 	# The kick is a spring.

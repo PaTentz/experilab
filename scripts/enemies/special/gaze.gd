@@ -115,6 +115,7 @@ func _ready() -> void:
 	for n: Node3D in [_tube, _lamp, _spot]:
 		n.visible = false
 	_sparks.emitting = false
+	_sparks.visible = false   # (WithThePicture)
 
 
 ## What it does now.
@@ -272,6 +273,7 @@ func _process(_delta: float) -> void:
 	_tube.visible = on
 	_lamp.visible = on
 	_spot.visible = on and mode != Mode.SEARCH
+	WithThePicture.shows(_sparks, _spot.visible)
 	_sparks.emitting = on and mode == Mode.BURN and sparks and _on_wall != Vector3.ZERO
 	if not on:
 		return
