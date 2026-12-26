@@ -79,6 +79,7 @@ func _find_him() -> void:
 	p.camera.move_child(_step, 0)
 	p.respawned.connect(_fresh_start)
 	p.looks.became.connect(_other_hands)
+	p.looks.another_arm.connect(_other_hands)
 	show_from_behind(third_person or get_tree().get_first_node_in_group(FROM_BEHIND) != null)
 
 
@@ -89,6 +90,7 @@ func _exit_tree() -> void:
 	if player != null and is_instance_valid(player) and player.respawned.is_connected(_fresh_start):
 		player.respawned.disconnect(_fresh_start)
 		player.looks.became.disconnect(_other_hands)
+		player.looks.another_arm.disconnect(_other_hands)
 	player = null
 
 
@@ -222,7 +224,7 @@ func _scope_up() -> bool:
 
 # What's in your own hands in first person (weapon, arms, launcher) hangs right in front of his eyes: the camera behind him leaves it out. More of
 # it turns up as you switch weapons, so it looks again whenever there is more or less of it.
-## You play somebody else now: as many arms as before, but new ones. (At once: the Lab has the game stopped.)
+## You play somebody else now: as many arms as before, but new ones. Or you have one more. (At once: the Lab has the game stopped.)
 func _other_hands() -> void:
 	if on:
 		_hands = -1

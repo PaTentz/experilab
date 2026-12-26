@@ -6,6 +6,7 @@ extends Node3D
 ## one without it has no arm. A weapon in each hand (Arsenal.two_weapons): the left one is held by the right arm seen in a mirror.
 
 signal became   ## you play another one now (`who`)
+signal another_arm   ## you have one arm more to see: the left one for a weapon, made the first time you hold one there
 
 @export_enum("The hunter", "Keres") var who := KERES:   ## who you play: Keres, or the hunter. Your own arms and, in third person, all of you: how they look and move. What you can do is the same
 	set(v):
@@ -92,6 +93,7 @@ func _make_left_weapon_arm() -> void:
 	left_weapon_arm.name = "LeftWeaponArm"
 	MirroredMesh.set_right(left_weapon_arm)
 	mirror.add_child(left_weapon_arm)   # (last: as it's added it marks all its meshes as drawn in front of the world)
+	another_arm.emit()
 
 
 func _process(delta: float) -> void:

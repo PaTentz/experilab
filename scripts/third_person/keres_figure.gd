@@ -214,6 +214,7 @@ func fresh() -> void:
 	_hit = 9.0
 	_air = 0.0
 	_pumps.fill(0.0)
+	_tucked = 0.0
 	_gun_down()
 
 
@@ -1232,8 +1233,11 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 ## The arm is up at once, and the gun with it: the bullet leaves from there. (Just taken up it doesn't come up from where her hand was any more.)
 func has_it_up() -> void:
 	var i := _gun_hand()
+	if i == 1 and _doing != null and not _doing.lying:
+		held_too.visible = true   # (she has just put the bottle away, and there was no picture since)
 	if i < 0 or not _gun_node().visible:
 		return
+	_tucked = 0.0
 	_since_shot = 0.0
 	_snaps = _snaps or i == 1 or _gun_up < 0.9 or _swapped < SWAP   # (beside a blade she may be running another way by the next shot)
 	_gun_up = 1.0
@@ -1336,6 +1340,7 @@ const BESIDE := &"beside"   ## (what a hand does: _arm)
 var _too: WeaponModel       ## (null: that hand is empty)
 var _too_carry: CarryPose
 var _hold_too := Transform3D.IDENTITY   ## where that hand is on it
+var _tucked := 0.0          ## 0..1: held down by her side, whatever it did, while a spin turns her round
 
 @onready var held_too: Node3D = $Figure/HeldToo   ## it hangs here
 
@@ -1400,8 +1405,9 @@ func _left_with_gun(delta: float) -> void:
 	var low := off.lerp((pumps - Vector3(_too_carry.low_aside, 0.0, 0.0)).normalized() * pumps.length(), _pumps[1])
 	low = low.lerp(_chest_in.basis * _at_hook * arm_out, smoothstep(0.0, 1.0, _holds_out))
 	low += Vector3(-0.05, -0.10, 0.20) * d.changing_too
-	var spun := clampf(_flip_t / _flip_len, 0.0, 1.0) if flipping() else 0.0   # (she spins out of a cut: it's down by her side meanwhile, or it would sweep through her)
-	var gun := _gun_in(1, _hold_too, low, _gun_up * (1.0 - d.changing_too) * (1.0 - smoothstep(0.0, 0.15, spun) * (1.0 - smoothstep(0.8, 1.0, spun))), delta)
+	var spun := clampf(_flip_t / _flip_len, 0.0, 1.0) if flipping() else 0.0   # (she spins out of a cut: it's down by her side meanwhile, or it would sweep through her. Broken off, till she has turned back)
+	_tucked = maxf(smoothstep(0.0, 0.15, spun) * (1.0 - smoothstep(0.8, 1.0, spun)), minf(_tucked, smoothstep(0.1, 0.8, _flip_rest.angle_to(Quaternion.IDENTITY))))
+	var gun := _gun_in(1, _hold_too, low, _gun_up * (1.0 - d.changing_too) * (1.0 - _tucked), delta)
 	var pose := (h as HandHold).pose if h is HandHold else &"gun"
 	_arm(1, gun * _hold_too, pose, false, Vector3.BACK, BESIDE, delta)
 	var hand := _hand_at[1] as Transform3D   # (it goes where her hand really is)

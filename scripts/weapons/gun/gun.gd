@@ -553,7 +553,7 @@ func let_go(s: GunShot, eye: Transform3D) -> void:
 func _drop_casing() -> void:
 	if stats.drops_casing:
 		var held_so := player.camera.global_basis
-		if in_left():   # (out of its other side)
+		if in_left() and view.barrel() == null:   # (out of its other side: it's drawn as in a mirror. Seen from behind it's the same gun in either hand)
 			held_so = held_so * Basis(Vector3.UP, PI)
 		Fx.casing(view.shells_from(), held_so, player.velocity, view.shown())
 

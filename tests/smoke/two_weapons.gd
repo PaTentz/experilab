@@ -445,7 +445,7 @@ func _behind_checks() -> void:
 	var her = third.body.him
 	_check("both weapons from behind: (you play Keres)", her is KeresFigure, her)
 	var alone := await _stands(p, third)
-	_two(true)
+	await _own_arm_checks(p, third)
 	await _ready_again(p)
 	for side: int in [LEFT, RIGHT]:
 		await _sword_in(p, side)
@@ -453,6 +453,7 @@ func _behind_checks() -> void:
 		await _shot_from_behind_checks(p, third, side)
 		await _hook_and_flask_checks(p, third, side)
 	await _gun_beside_checks(p, third)
+	await _broken_off_checks(p, third)
 	await _alike_checks(p, third)
 	await _other_gun_checks(p, third)
 	await _dies_checks(p, third)
@@ -849,6 +850,97 @@ func _gun_beside_checks(p, third) -> void:
 	p.arsenal.switch_to(_slot(&"pistol"))
 	lab.set_value("Fire bow", "in_loadout", null)
 	await _ready_again(p)
+
+
+## Something else comes in between: a spin out of a cut broken off by a dash, a shot the moment the bottle is away, and which way a shell flies.
+func _broken_off_checks(p, third) -> void:
+	var her = third.body.him
+	await _sword_in(p, LEFT)
+	await _loaded(p)
+	await _stands(p, third)
+	var shoot := _button_of(p, p.gun)
+	var slash := _button_of(p, p.sword)
+	for i in 40:
+		await _click(slash)
+		await _frames(3)
+		if third.body._state.act == "swing" and third.body._state.swing.is_big() and third.body._state.act_t < third.body._state.act_length:
+			break
+	await _click(shoot, 2)
+	await _until(func() -> bool: return her.flipping() and her._flip_t / her._flip_len > 0.25, 60)
+	var s := {"spins": her.flipping(), "up": her._gun_up, "still turned": 0, "arm out": -1.0, "across her": -1.0}
+	Input.action_press("dash")
+	for f in 12:
+		await _frames(1)
+		var arm: Vector3 = (her._chest_in.basis * ((her._hand_at[1] as Transform3D).origin - her._shoulder(1))).normalized()
+		s["across her"] = maxf(s["across her"], arm.x)   # (-1: straight out on its own side, over 0: across her belly)
+		if not her.flipping() and rad_to_deg(her._flip_rest.angle_to(Quaternion.IDENTITY)) > 40.0:
+			s["still turned"] += 1
+			s["arm out"] = maxf(s["arm out"], arm.x)
+	Input.action_release("dash")
+	_check_all("both weapons from behind: a dash breaks off her spin with the gun just shot: that arm stays out till she has turned back, it doesn't go across her", {
+		"she spun, the gun up": s.spins and s.up == 1.0, "broken off": s["still turned"] > 1, "out": s["arm out"] < -0.8, "not across her": s["across her"] < 0.0}, s)
+	await _ready_again(p)
+
+	# (two ticks a picture: the first one puts the bottle away, the next one shoots)
+	await _loaded(p)
+	await _stands(p, third)
+	p.souls_rules = true
+	p.health = 20.0
+	p.items.refill_all()
+	var d := {"used": p.items.use(&"use"), "away": false, "shot": false, "up": 0.0, "beside it": 180.0}
+	await _until(func() -> bool: return third.body._state.drinking and not her.held_too.visible, 60)
+	var ticks := Engine.physics_ticks_per_second
+	Engine.physics_ticks_per_second = 120
+	p.gun.shot.connect(func(_a: Vector3, _b: Vector3, _c: bool, _d: bool) -> void:
+		d.up = her._gun_up
+		var to: Vector3 = (third.view.aims_at - her._too.muzzle().global_position).normalized()
+		d["beside it"] = rad_to_deg((-her.held_too.global_basis.z.normalized()).angle_to(to)), CONNECT_ONE_SHOT)
+	for tick in 300:
+		await physics_frame
+		if p.items.busy() == null:
+			d.away = not her.held_too.visible
+			d.shot = p.gun.try_fire()
+			break
+	Engine.physics_ticks_per_second = ticks
+	p.souls_rules = false
+	p.health = p.max_health
+	_check_all("both weapons from behind: a shot the moment the bottle is away, no picture in between, leaves the raised gun", {"the gun was still away": d.used and d.away, "she shot": d.shot, "up, on the crosshair": d.up == 1.0 and d["beside it"] < 8.0}, d)
+	await _ready_again(p)
+
+	p.arsenal.switch_to(_slot(&"shotgun"))
+	var shells: Array = root.get_node("Fx").shots.casings
+	var flew := {}
+	for side: int in [LEFT, RIGHT]:
+		await _sword_in(p, side)
+		await _loaded(p)
+		await _stands(p, third)
+		var last = shells.back() if not shells.is_empty() else null
+		await _click(_button_of(p, p.gun))
+		if not shells.is_empty() and not is_same(shells.back(), last):
+			flew["gun right" if side == LEFT else "gun left"] = (shells.back().linear_velocity as Vector3).dot(her.held_too.global_basis.x)   # (m/s to the side its port is on)
+	_check("both weapons from behind: a shell flies out of the side its port is on, whichever hand the gun is in", flew.size() == 2 and flew.values().all(func(v: float) -> bool: return v > 1.0), flew)
+	p.arsenal.switch_to(_slot(&"pistol"))
+	await _ready_again(p)
+
+
+## The first time she has a weapon in each hand you get one arm more of your own: it isn't in the picture from behind, not even with the game stopped (the Lab).
+func _own_arm_checks(p, third) -> void:
+	var looks = p.looks
+	if looks.left_weapon_arm != null:
+		looks.left_weapon_arm.get_parent().free()
+		looks.left_weapon_arm = null
+	await _frames(3)
+	var seen := func() -> Array:
+		if looks.left_weapon_arm == null:
+			return ["no arm"]
+		return looks.left_weapon_arm.find_children("*", "VisualInstance3D", true, false).filter(func(v: VisualInstance3D) -> bool: return v.is_visible_in_tree() and (v.layers & third.view.cull_mask) != 0).map(func(v: Node) -> String: return v.name)
+	paused = true
+	_two(true)
+	await _frames(4)
+	var stopped: Array = seen.call()
+	paused = false
+	await _frames(4)
+	_check("both weapons from behind: switched on with the game stopped, your own left arm isn't in the picture", stopped.is_empty() and (seen.call() as Array).is_empty(), {"stopped": stopped, "going on": seen.call()})
 
 
 ## With the sword in her left hand she does all of it as in a mirror.
