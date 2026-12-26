@@ -20,6 +20,8 @@ extends Resource
 ## Moves it never stacks on (LAST SECOND, "just after a perfect dodge", says nothing new on the
 ## perfect dodge itself).
 @export var skip_moves: Array[StringName] = []
+## It pays for plain hits too, not only for named moves (moving: in the air, on a wall, on the rope, sliding). With Different Things on.
+@export var on_hits := false
 ## When it applies, in plain words (the style book in the Codex).
 @export_multiline var hint := ""
 

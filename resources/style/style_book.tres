@@ -45,6 +45,7 @@ script = ExtResource("4_mod")
 id = &"airborne"
 word = "AIRBORNE"
 when = SubResource("when_airborne")
+on_hits = true
 hint = "In the air for a moment already (not on a wall or a rope)."
 
 [sub_resource type="Resource" id="when_wall"]
@@ -57,6 +58,7 @@ id = &"on_the_wall"
 word = "ON THE WALL"
 mult = 1.75
 when = SubResource("when_wall")
+on_hits = true
 hint = "While wall-running."
 
 [sub_resource type="Resource" id="when_rope"]
@@ -69,6 +71,7 @@ id = &"on_the_rope"
 word = "ON THE ROPE"
 mult = 1.75
 when = SubResource("when_rope")
+on_hits = true
 hint = "While hanging on the grappling hook."
 
 [sub_resource type="Resource" id="when_speed"]
@@ -93,6 +96,7 @@ id = &"sliding"
 word = "SLIDING"
 mult = 1.25
 when = SubResource("when_sliding")
+on_hits = true
 hint = "While sliding."
 
 [sub_resource type="Resource" id="mod_point_blank"]
@@ -177,6 +181,7 @@ detail = "parry"
 words = PackedStringArray("RETURN TO SENDER")
 points = 60.0
 verb = &"parry"
+thing = &"guard"
 hint = "Punch an enemy shot just before it hits you: it flies back, and hits an enemy."
 
 [sub_resource type="Resource" id="move_slam"]
@@ -194,6 +199,7 @@ script = ExtResource("3_move")
 id = &"perfect_dodge"
 event = "perfect_dodge"
 words = PackedStringArray("PERFECT DODGE")
+thing = &"dodge"
 hint = "Dash into a hit at the very last moment: it misses you."
 
 [sub_resource type="Resource" id="move_parry"]
@@ -203,6 +209,7 @@ event = "punch_parry"
 words = PackedStringArray("PARRY")
 points = 40.0
 verb = &"parry"
+thing = &"guard"
 hint = "Punch an enemy shot back just before it hits you."
 
 [sub_resource type="Resource" id="move_rip"]
@@ -212,6 +219,7 @@ event = "parry_rip"
 words = PackedStringArray("RIPPED")
 points = 100.0
 verb = &"rip"
+thing = &"rip"
 hint = "Parry a blow, then punch the enemy while it's down: your hand rips into it."
 
 [sub_resource type="Resource" id="move_perfect_guard"]
@@ -220,6 +228,7 @@ id = &"perfect_guard"
 event = "perfect_guard"
 words = PackedStringArray("PERFECT GUARD")
 verb = &"guard"
+thing = &"guard"
 hint = "Raise the sword's guard just as a hit or a shot reaches you."
 
 [sub_resource type="Resource" id="move_riposte"]

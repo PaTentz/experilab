@@ -25,6 +25,7 @@
 [ext_resource type="Script" uid="uid://bwhv80n1gkgea" path="res://scripts/weapons/momentum.gd" id="p_momentum"]
 [ext_resource type="Script" uid="uid://dx8jf1dnjhnco" path="res://scripts/player/healing.gd" id="p_healing"]
 [ext_resource type="Script" uid="uid://dv6k35ryq5hb" path="res://scripts/style/style_meter.gd" id="p_stylemeter"]
+[ext_resource type="Script" path="res://scripts/style/malfunction.gd" id="p_malfunction"]
 [ext_resource type="Script" uid="uid://c6lvuf66ack8a" path="res://scripts/rip/rip.gd" id="p_rip"]
 [ext_resource type="Script" uid="uid://dvy6aa5jdu3yp" path="res://scripts/conditions/conditions.gd" id="p_conditions"]
 [ext_resource type="Script" uid="uid://dlpbhqapad7wg" path="res://scripts/abilities/abilities.gd" id="p_abilities"]
@@ -238,6 +239,14 @@ File: scripts/style/style_meter.gd
 In the Lab (F1): Health & style > Style meter: points and ranks
 A number saved in the Lab wins over the one here."
 script = ExtResource("p_stylemeter")
+player = NodePath("..")
+
+[node name="Malfunction" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "XXX: at X the style meter fills on, and then you can let her loose for some seconds.
+File: scripts/style/malfunction.gd
+In the Lab (F1): Health & style > XXX: she malfunctions
+A number saved in the Lab wins over the one here."
+script = ExtResource("p_malfunction")
 player = NodePath("..")
 
 [node name="Rip" type="Node" parent="." node_paths=PackedStringArray("player")]

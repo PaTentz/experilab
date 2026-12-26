@@ -143,6 +143,7 @@ var lab_fight := true
 @onready var momentum: Momentum = $Momentum   ## how your speed counts for damage, the same for every weapon
 @onready var healing: Healing = $Healing   ## how you get health back (rally, parry heals, hard damage...)
 @onready var style: StyleMeter = $StyleMeter   ## the style meter (docs/style_meter.md)
+@onready var malfunction: Malfunction = $Malfunction   ## XXX: at X you can let her loose for some seconds (docs/style_meter.md)
 @onready var rip: Rip = $Rip   ## rip it out: close moves tear health out of enemies (docs/rip_it_out.md)
 @onready var conditions: Conditions = $Conditions   ## burning, wet, frozen... on you now (docs/conditions.md)
 @onready var state: PlayerState = $State   ## what you're doing right now, for weapons and effects to read (docs/your_state.md)

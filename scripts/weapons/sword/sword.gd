@@ -266,7 +266,8 @@ func _physics_process(delta: float) -> void:
 	if act and player.buttons.pressed(self, &"slash"):
 		_click_left = maxf(st.input_buffer, 0.001)   # (0: no early clicks, but a click always counts right away)
 	_wait_for_strike(delta)
-	if act and _click_left > 0.0 and _caught_left <= 0.0 and not swinging() and not swing.diving and not waiting_to_strike() and not player.dash.stops_hits():
+	if act and _click_left > 0.0 and _caught_left <= 0.0 and not swinging() and not swing.diving and not waiting_to_strike() and not player.dash.stops_hits() \
+			and not player.malfunction.leads():   # (XXX: she cuts when she's there)
 		_click_left = 0.0
 		slash()
 	_tick_swing(delta)

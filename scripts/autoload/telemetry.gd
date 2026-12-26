@@ -292,6 +292,11 @@ func _hear_style(style: StyleMeter) -> void:
 	style.scored.connect(func(text: String, pts: float) -> void: log_event("style", {"text": text, "pts": snappedf(pts, 0.1)}))
 	style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
 		log_event("style_rank", {"rank": style.letter(), "up": up, "by_hit": by_hit}))
+	var xxx := style.player.malfunction   # (ready, let out, over)
+	xxx.ready_changed.connect(func(now: bool) -> void: log_event("xxx", {"a": "ready" if now else "not ready"}))
+	xxx.started.connect(func() -> void: log_event("xxx", {"a": "on"}))
+	xxx.ended.connect(func() -> void: log_event("xxx", {"a": "over"}))
+	xxx.leapt.connect(func(_at: Node) -> void: count("xxx_leaps"))
 	style.found_move.connect(func(id: StringName) -> void: log_event("style_new", {"move": String(id)}))
 
 
@@ -415,7 +420,8 @@ func style_summary() -> Dictionary:
 	for t: String in s["used"]:
 		used[t] = snappedf(float(s["used"][t]), 0.01)   # (damage: a rifle bullet is 2; before 2026-12-22 all of yours and enemy health were a tenth)
 	return {"best": s["best_letter"], "score": roundi(float(s["score"])), "top_time": snappedf(float(s["top_time"]), 0.1),
-		"rank_time": per_rank, "moves": s["moves"], "most_used": s["most_used"], "used": used, "went_stale": s["went_stale"]}
+		"rank_time": per_rank, "moves": s["moves"], "most_used": s["most_used"], "used": used, "went_stale": s["went_stale"],
+		"from": (s["from"] as Dictionary).duplicate(), "hurt": roundi(float(s["hurt"])), "best_number": s["best_number"]}
 
 
 func _on_run_state(s: int) -> void:

@@ -27,6 +27,15 @@ func moves_for(event: String, details: Array = []) -> Array[StyleMoveDef]:
 	return exact if not exact.is_empty() else plain
 
 
+## What a plain hit's points are multiplied by for how you were moving (StyleModDef.on_hits).
+func moving_mult(state: Variant, flags := -1) -> float:
+	var out := 1.0
+	for d: StyleModDef in mods:
+		if d != null and d.on_hits and d.applies(state, flags):
+			out *= d.mult
+	return out
+
+
 func move(id: StringName) -> StyleMoveDef:
 	for m: StyleMoveDef in moves:
 		if m != null and m.id == id:

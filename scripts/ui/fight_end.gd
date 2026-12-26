@@ -15,6 +15,12 @@ extends Control
 @export var split_color := Color(1, 1, 1, 0.9)
 @export_range(8, 24) var count_size := 11
 
+## After a win the points come up one after another, this many seconds apart, and the sum counts up with them. (After a lost try they are there at once.)
+@export_range(0.0, 2.0, 0.05) var line_time := 0.35
+
+const LINE := preload("res://scenes/ui/score_line.tscn")
+const COUNTS_FROM := 0.6     ## seconds after a win until the first one comes
+
 var _marks: PackedFloat32Array = []
 var _best := -1.0
 ## The phases under the bar: [{name, lo, hi (the bar's 0..1, his health), counts, died, time, best, new_best, died_here}].
@@ -43,14 +49,16 @@ func fill(ui: FightUi) -> void:
 		_won(a)
 	else:
 		_lost(a, ui.player)
-	_style(style_line(a.record(), ui.player), ui.player)
+	var score := FightScore.of(a, ui.player)
+	_style(style_line(a.record(), ui.player) if score == null else PackedStringArray(), ui.player)
+	_score(score, a.record(), (t - COUNTS_FROM) / maxf(line_time, 0.001) if a.won and line_time > 0.0 else INF)
 	var looks_out := a.won and a.way_on()   # (there's something to see: all but the keys goes)
 	_only_hint(smoothstep(ui.won_stays, ui.won_stays + 0.8, t) if looks_out else 0.0)
 
 
 ## Won: the name beaten, tries and time, your best time if it was better, the leave key.
 func _won(a: FightArena) -> void:
-	_only(["Title", "Sub", "BestTime", "StyleRow", "Hint"])
+	_only(["Title", "Sub", "BestTime", "StyleRow", "Score", "Hint"])
 	var r := a.record()
 	var beaten := "BEATEN" if a.ended_name == "" else "%s BEATEN" % a.ended_name.to_upper()
 	var tries := int(r["tries"])
@@ -65,7 +73,7 @@ func _won(a: FightArena) -> void:
 
 ## Lost: its death line, the try, how far you got (what it had left, its phases, your best), what killed you, the keys.
 func _lost(a: FightArena, player: Player) -> void:
-	_only(["DeathLine", "Title", "Progress", "KilledBy", "StyleRow", "Hint"])
+	_only(["DeathLine", "Title", "Progress", "KilledBy", "StyleRow", "Score", "Hint"])
 	var r := a.record()
 	var m := a.main_fighter()
 	var phased := m != null and not m.def.phases.is_empty()
@@ -94,7 +102,7 @@ func _lost(a: FightArena, player: Player) -> void:
 
 ## The endless mode: the wave you got to, your best one, who killed you with what, the keys.
 func _reached(a: EndlessArena, player: Player) -> void:
-	_only(["DeathLine", "Title", "Sub", "BestTime", "KilledBy", "StyleRow", "Hint"])
+	_only(["DeathLine", "Title", "Sub", "BestTime", "KilledBy", "StyleRow", "Score", "Hint"])
 	var r := a.record()
 	var best := a.best_wave()
 	_line("DeathLine", a.killer.death_title if a.killer != null else "")
@@ -135,6 +143,35 @@ func _line(part: String, text: String) -> void:
 	var l := get_node("%" + part) as Label
 	l.text = text
 	l.visible = l.visible and text != ""
+
+
+## Your points, each kind by itself, then the sum and the fight's letter. `come`: how many of the lines are there so far (a part of one: on its way).
+func _score(score: FightScore, r: Dictionary, come: float) -> void:
+	(%Score as CanvasItem).visible = score != null
+	if score == null:
+		return
+	var row := %ScoreLines as Container
+	while row.get_child_count() < score.lines.size():
+		row.add_child(LINE.instantiate())
+	var so_far := 0.0
+	for i in row.get_child_count():
+		var l := row.get_child(i) as CanvasItem
+		l.visible = i < score.lines.size()
+		if not l.visible:
+			continue
+		var there := clampf(come - i, 0.0, 1.0)
+		var points := int(score.lines[i][1])
+		(l.get_node("What") as Label).text = score.lines[i][0]
+		(l.get_node("Points") as Label).text = FightScore.written(points)
+		(l.get_node("Points") as Label).modulate = died_color if points < 0 else Color.WHITE
+		l.modulate.a = there
+		so_far += points * there
+	var done := come >= score.lines.size()
+	(%Sum as Label).text = FightScore.written(score.sum if done else roundi(so_far))
+	(%Grade as Label).text = score.letter
+	(%Grade as Label).modulate = Color(score.color, 1.0 if done else 0.0)
+	var best := int(r.get("best_sum", 0))
+	(%SumBest as Label).text = "best %s  %s" % [FightScore.written(best), r.get("best_sum_letter", "")] if best > score.sum else ""
 
 
 func _style(line: PackedStringArray, player: Player) -> void:

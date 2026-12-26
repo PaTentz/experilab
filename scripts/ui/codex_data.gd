@@ -205,7 +205,15 @@ static func style_meter_text() -> String:
 	var book := BackgroundReader.here(StyleMeter.BOOK) as StyleBook
 	var t := "Everything cool you do in a fight earns [b]style[/b]: damage you deal, and named moves on top (they show at the top right). Enough style makes a rank. Doing it while airborne, on a wall, sliding, up close... " + DO + "multiplies" + END + " it.\n"
 	t += "It drains on its own, faster at higher ranks and faster still once you stop. " + BAD + "Getting hit" + END + " drops it by as much as the hit took from you (a quarter of your health = one rank); a perfect dodge costs nothing.\n"
-	t += "[b]Freshness[/b]: the same weapon or move over and over pays less (" + TELL + "STALE" + END + ", then " + BAD + "DEAD" + END + "). Switch it up and it comes back.\n"
+	var player := Players.local()
+	var meter := player.style if player != null else null
+	if meter != null and not meter.different_on:
+		t += "[b]Freshness[/b]: the same weapon or move over and over pays less (" + TELL + "STALE" + END + ", then " + BAD + "DEAD" + END + "). Switch it up and it comes back.\n"
+	else:
+		t += "[b]The number beside the letter[/b]: how many different things you do. Land something other than the last ones and it goes up; everything you earn is " + DO + "multiplied" + END + " by it. The same thing over and over lets it sink back to x1.\n"
+		if StyleFound.is_found(Malfunction.KNOWN):
+			t += "[b]XXX[/b]: at X, keep going until the letter stutters. Then %s lets her malfunction: hold your attack and she throws herself from one enemy to the next. Getting hit costs no rank meanwhile.\n" % Keys.name_of(Malfunction.KEY)
+		t += "[b]At the end of a fight[/b] you see where your points came from, their sum, and one letter for the whole fight.\n"
 	t += "[b]Why it matters[/b]: your rank multiplies the health that your hits, parries and finishers give back.\n\n[table=3]"
 	if book != null:
 		for r: StyleRankDef in book.ranks:

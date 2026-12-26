@@ -22,6 +22,10 @@ extends Control
 @export_range(0.0, 1.0, 0.05) var feed_fade_in := 0.0
 ## How long a line takes to fade out at its end, in seconds. 0 = gone at once.
 @export_range(0.0, 3.0, 0.05) var feed_fade_out := 0.5
+## The number beside the letter (how many different things you do: everything pays that many times as much), in pixels. 0 = not shown.
+@export_range(0, 100, 1) var number_size := 38
+## How hard the letter stutters when she can malfunction, and while she does. 0 = not at all.
+@export_range(0.0, 3.0, 0.1) var stutter := 1.0
 ## Letter height in pixels.
 @export_range(20, 200, 1) var letter_size := 84
 ## The rank's word, in pixels.
@@ -46,6 +50,8 @@ var _came_at := -10.0   ## when the rank came up
 var _last := {}         ## the last rank shown: {letter, color} (it fades out when the rank is gone)
 var _gone_at := -10.0
 var _t := 0.0            ## its clock: game seconds, not slowed by hit-stop or slow-mo
+var _number := 1.0       ## the number shown last...
+var _number_at := -10.0  ## ...and when it last went up
 
 
 func _ready() -> void:
@@ -65,6 +71,10 @@ func _process(delta: float) -> void:
 		_meter = m
 		if _meter != null:
 			_meter.rank_changed.connect(_on_rank)
+	if _meter != null:
+		if _meter.number() > _number:
+			_number_at = _now()
+		_number = _meter.number()
 	queue_redraw()
 
 
@@ -91,11 +101,41 @@ func showing() -> Dictionary:
 			lines.append(((String(e.get("tag", "")) + " ") if String(e.get("tag", "")) != "" else "") + _line_text(e))
 	return {"letter": _meter.letter() if _meter != null else "", "word": _meter.rank_word if _meter != null else "",
 		"heals": _meter.heal_boost_now() if _meter != null else 1.0,
-		"feed": lines, "visible": _visible_now()}
+		"feed": lines, "visible": _visible_now(), "number": _number_text(), "key": _key_text(), "shown_letter": _letter_now()}
 
 
 func _visible_now() -> bool:
 	return shown and _meter != null and _meter.on and (_meter.rank >= 0 or not _meter.feed.is_empty() or _now() - _gone_at < rank_fade_out)
+
+
+## What the big letter says: the rank, or XXX while she malfunctions.
+func _letter_now() -> String:
+	var d := _meter.rank_def() if _meter != null else null
+	return "XXX" if d != null and _xxx().active else d.letter if d != null else String(_last.get("letter", ""))
+
+
+func _xxx() -> Malfunction:
+	return _meter.player.malfunction
+
+
+## "x2.5" ("" = nothing to say).
+func _number_text() -> String:
+	return "x%s" % String.num(_number, 2) if _meter != null and _meter.different_on and number_size > 0 and not _meter.row.is_empty() else ""
+
+
+## The key that lets her loose, as long as you never did it.
+func _key_text() -> String:
+	return Keys.name_of(Malfunction.KEY) if _meter != null and _xxx().shows_key() else ""
+
+
+## The letter's jerk now (pixels): short, uneven ones while she's ready, all the time while it's on.
+func _jerk(now: float) -> Vector2:
+	if stutter <= 0.0 or not (_xxx().active or _xxx().ready_now):
+		return Vector2.ZERO
+	var beat := floorf(now * 18.0)
+	if not _xxx().active and sin(beat * 1.7) + sin(beat * 0.61) < 0.6:   # (still for a moment, then a burst)
+		return Vector2.ZERO
+	return Vector2(sin(beat * 12.9), sin(beat * 78.2)) * Vector2(9.0, 4.0) * stutter
 
 
 func _draw() -> void:
@@ -109,14 +149,18 @@ func _draw() -> void:
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
 	# The letter (or the last one fading out after the rank's gone).
-	var letter := PixelHud.sign_of(d.letter if d != null else String(_last.get("letter", "")), PixelHud.RANK)
+	var letter := PixelHud.sign_of(_letter_now(), PixelHud.RANK)
+	var jerk := _jerk(now) * k
 	var col: Color = d.color if d != null else _last.get("color", Color.WHITE)
 	var a := 1.0 if d != null else clampf(1.0 - (now - _gone_at) / maxf(rank_fade_out, 0.001), 0.0, 1.0)
 	var ls := PixelHud.text(int(letter_size * k), PixelHud.RANK_SIZE, 84)
 	if letter != "" and a > 0.0:
 		var s := 1.0 + pop * clampf(1.0 - (now - _pop_at) / 0.18, 0.0, 1.0)
 		var w := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, ls).x
-		_slanted(font, base + Vector2(-w * s, 0.0), letter, int(ls * s), Color(col, a * solid), 6)
+		if jerk != Vector2.ZERO:   # (another one of it, out of place)
+			_slanted(font, base + Vector2(-w * s, 0.0) - jerk * 1.6, letter, int(ls * s), Color(col, a * solid * 0.4), 0)
+		_slanted(font, base + Vector2(-w * s, 0.0) + jerk, letter, int(ls * s), Color(col, a * solid), 6)
+		_beside(font, base + Vector2(-w - 14.0 * k, 0.0), k, now, a * solid)
 	# The one a hit broke: two halves falling apart.
 	if not _broke.is_empty():
 		var t := now - float(_broke["t"])
@@ -142,7 +186,7 @@ func _draw() -> void:
 		y += 7.0 * k
 		var bw := 150.0 * k
 		draw_rect(Rect2(right - bw, y, bw, 3.0 * k), Color(0, 0, 0, 0.45 * solid))
-		draw_rect(Rect2(right - bw, y, bw * _meter.progress(), 3.0 * k), Color(col, 0.9 * solid))
+		draw_rect(Rect2(right - bw, y, bw * (_xxx().share_left() if _xxx().active else _meter.progress()), 3.0 * k), Color(col, 0.9 * solid))   # (malfunctioning: how long still)
 		var hb := _meter.heal_boost_now()
 		if hb > 1.0:   # what the rank is worth: your heals (rally, parries) times this
 			var hs := PixelHud.text(int(heal_size * k))
@@ -171,6 +215,25 @@ func _draw() -> void:
 			var tgw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 			_slanted(font, Vector2(right - tw + slide - tgw - 8.0 * k, fy), tag, ts, Color(e.get("tag_color", Color.WHITE), 0.95 * fa), 3)
 		fy += fs + 4.0 * k
+
+
+## Left of the letter, ending at `at`: the number, and over it the key that lets her loose.
+func _beside(font: Font, at: Vector2, k: float, now: float, a: float) -> void:
+	var number := _number_text()
+	var ns := PixelHud.text(int(number_size * k), PixelHud.WORD_SIZE, 38)
+	if number != "":
+		var s := 1.0 + 0.35 * clampf(1.0 - (now - _number_at) / 0.15, 0.0, 1.0)
+		var said := PixelHud.sign_of(number, PixelHud.WORD)
+		var w := font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, int(ns * s)).x
+		_slanted(font, at + Vector2(-w, 0.0), said, int(ns * s), Color(1, 1, 1, (0.95 if _number > 1.0 else 0.45) * a), 5)
+	var key := _key_text()
+	if key != "":
+		var fs := PixelHud.text(int(feed_size * 1.3 * k))
+		var w := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var box := Rect2(at + Vector2(-w - 16.0 * k, -(ns + fs + 14.0 * k)), Vector2(w + 16.0 * k, fs + 8.0 * k))
+		draw_rect(box, Color(0, 0, 0, 0.6 * a))
+		draw_rect(box, Color(1, 1, 1, 0.9 * a), false, 2.0)
+		draw_string(font, box.position + Vector2(8.0 * k, fs + 1.0 * k), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
 
 
 func _line_text(e: Dictionary) -> String:

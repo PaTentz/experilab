@@ -38,6 +38,9 @@ const EVENTS := {
 	"won": "you won the fight",
 }
 
+## Things (thing) that only answer an enemy: they count as different, but never push your other things out.
+const ANSWERS: Array[String] = ["guard"]
+
 ## Its name in the book (and what repeats merge by).
 @export var id := &""
 ## The event it answers (pick one of the list; EVENTS in style_move_def.gd says when each happens).
@@ -57,6 +60,9 @@ const EVENTS := {
 ## pays less. Empty: never wears (kills, reactions, a fight won: those reward what you did,
 ## not one button).
 @export var verb := &""
+## The thing of yours it counts as when it's done ("guard", "dodge", "rip"), for how many different things you do (the number beside
+## the letter). A hit counts by itself, as what dealt it; this is for a move that isn't one, or that counts as another. Empty: none.
+@export var thing := &""
 ## How to do it, in plain words (the style book in the Codex shows it, found or not, so it
 ## teaches what our moves can do).
 @export_multiline var hint := ""

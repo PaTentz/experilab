@@ -4,6 +4,8 @@ extends PlayerPart
 ## and gives style points; enough points make a rank (D up to X). Going quiet drains it, higher
 ## ranks drain faster, and getting hit drops it by as much as the hit took from you. It is
 ## player.style. Its ranks, moves and modifiers are data: resources/style/style_book.tres.
+## How much it all pays: the more DIFFERENT things of yours landed lately, the more (number()). With that switched off,
+## the older rule: each thing wears out by itself (Freshness).
 ## Offline only for now (the plan: online it's off, nothing is sent).
 
 ## A move (or several at once) was named: its text in the feed and the points it gave.
@@ -14,6 +16,13 @@ signal rank_changed(rank: int, up: bool, by_hit: bool)
 signal found_move(id: StringName)
 
 const BOOK := "res://resources/style/style_book.tres"
+const SAME_BLOW := 0.15   ## seconds: the same thing landing again this soon is still the same blow (one swing through many, a shot's pellets)
+
+## Where a fight's points came from (fight["from"]): what you did, and what doing different things added to it.
+const KILLS := "kills"
+const DAMAGE := "damage"
+const MOVES := "moves"
+const DIFFERENT := "different"
 
 ## The meter works (off: no points, no feed, no rank).
 @export var on := true
@@ -40,6 +49,28 @@ const BOOK := "res://resources/style/style_book.tres"
 ## The first time ever you do a move it says NEW! and gives this many points on top (the style
 ## book in the Codex keeps what you found). 0 = just the NEW! tag.
 @export_range(0.0, 1000.0, 1.0, "or_greater") var new_bonus := 100.0
+
+@export_group("Different things")
+## The more different things you land, the more everything pays: it looks at the last few things of yours that landed (a cut, a shot,
+## a guard, a dodge, a slam...) and counts how many are different. That number stands beside the letter. Doing the same over and over
+## isn't punished, the number sinks by itself. Off: the older rule, Freshness (each thing pays less the more you use it).
+@export var different_on := true
+## How many of the last things you landed it looks at. More = a different thing counts for longer, less = you have to change more often.
+@export_range(2, 20, 1) var remembers := 6
+## What each different thing after the first adds to the number: 0.5 = two pay x1.5, three x2, four x2.5. More = changing is worth more.
+@export_range(0.0, 3.0, 0.05, "or_greater") var number_step := 0.5
+## The highest the number goes.
+@export_range(1.0, 10.0, 0.5, "or_greater") var number_max := 3.0
+## Points for finishing a normal enemy, before the number. (On the head: half as much again.) More = the horde feeds you faster.
+@export_range(0.0, 1000.0, 5.0, "or_greater") var kill_points := 150.0
+## Points for finishing a small one, before the number.
+@export_range(0.0, 1000.0, 5.0, "or_greater") var small_kill_points := 50.0
+## An enemy with at most this much health is a small one (Big Mouth has 4, the Headsman 19).
+@export_range(0.0, 100.0, 0.5, "or_greater") var small_health := 8.0
+## How much faster it drains once nothing of yours landed for a while (Time Until Fast Drain), or the fight is over. 6 = from X to nothing in about 20 seconds.
+@export_range(1.0, 20.0, 0.1, "or_greater") var number_quiet_drain := 6.0
+## At the end of a fight: the points each health you lost takes off the sum. 2 = a hit you take costs as much as the same hit on an enemy gives. 0 = getting hit costs no points.
+@export_range(0.0, 20.0, 0.1, "or_greater") var hurt_cost := 2.0
 
 @export_group("Heals")
 ## Your rank multiplies the life good play gives back (each rank's heal_mult in the book: D x1 up
@@ -72,6 +103,7 @@ var book: StyleBook
 var points := 0.0
 var rank := -1            ## index into book.ranks; -1 = no rank yet
 var rank_word := ""       ## the word picked for the rank now
+var overfed := false      ## it was filled past the top as far as it goes, and never left the top since: she can malfunction
 ## The feed, newest last: {key, text, count, points, t (last done), born, tag (STALE, DEAD, NEW!), tag_color}.
 var feed: Array[Dictionary] = []
 ## How worn each thing is (thing -> wear; freshness). A weapon action is "rifle/fire", a verb "hook".
@@ -85,6 +117,14 @@ var _quiet := 0.0             ## seconds without any style
 var _since_fight := 1.0e6     ## seconds since an enemy was fighting you
 var _last_kill := -1.0e6      ## when (_clock)
 var _was_in := false          ## the fight whose numbers `fight` holds is still on
+
+## The last things of yours that landed, newest last (Different things): "sword/slash", "pistol/fire", "guard"...
+var row: PackedStringArray = []
+var _landed := {}             ## thing -> when it last landed as a new blow
+var _blow := 0                ## counts your blows
+var _health_was := 0.0        ## your health a moment ago
+var _multi_blow := -1         ## the blow that had its MULTI KILL...
+var _move_blow := -1          ## ...and the one that was named as a move (SLAM)
 
 
 func setup() -> void:
@@ -116,8 +156,28 @@ func letter() -> String:
 	return r.letter if r != null else ""
 
 
-## How far into the rank now (0..1): the bar under the letter.
+## How many different things are among the last ones that landed.
+func different() -> int:
+	var seen := {}
+	for thing in row:
+		seen[thing] = true
+	return seen.size()
+
+
+## What everything pays now, times this (1 = nothing landed lately, the same thing all the time, or switched off).
+func number() -> float:
+	return clampf(1.0 + number_step * (different() - 1), 1.0, number_max) if different_on else 1.0
+
+
+## At the top rank.
+func at_top() -> bool:
+	return book != null and rank >= 0 and rank == book.ranks.size() - 1
+
+
+## How far into the rank now (0..1): the bar under the letter. (At the top it's full: what goes on filling there, you don't see. Malfunction.)
 func progress() -> float:
+	if different_on and at_top():
+		return 1.0
 	var p := _pos(points)
 	return p - floorf(p)
 
@@ -140,7 +200,7 @@ func heal_boost_now() -> float:
 ## How fresh this thing is now (a weapon action "rifle/fire", a verb "hook"); null = freshness off
 ## or no levels in the book. "" (a burn ticking, nothing to wear) is always the plain level.
 func fresh_of(thing: String) -> StyleFreshDef:
-	if not fresh_on or thing == "" or book == null or book.freshness.is_empty():
+	if different_on or not fresh_on or thing == "" or book == null or book.freshness.is_empty():
 		return null
 	return book.fresh_level(float(wear.get(thing, 0.0)))
 
@@ -154,7 +214,9 @@ func fresh_mult(thing: String) -> float:
 ## This fight in numbers (the death screen, the records, the run recordings):
 ##   score (style points earned), best_rank (-1 = none) and best_letter, top_time (seconds at that
 ##   best rank), rank_time (letter -> seconds), moves (lines named), used (thing -> damage dealt
-##   with it) and most_used, went_stale (times something wore to a tagged level: STALE, DEAD).
+##   with it) and most_used, went_stale (times something wore to a tagged level: STALE, DEAD),
+##   from (KILLS, DAMAGE, MOVES, DIFFERENT -> the points each gave: together the score), hurt (health you lost),
+##   best_number. FightScore makes the end of a fight out of them.
 func fight_stats() -> Dictionary:
 	if fight.is_empty():
 		_new_fight()
@@ -207,9 +269,15 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 	var ids: Array = []
 	var words: PackedStringArray = []
 	var base := 0.0
+	var for_kills := 0.0   # (what of it is a kill's)
 	for m: StyleMoveDef in ms:
 		ids.append(m.id)
-		base += m.points
+		var worth := _worth(m)
+		base += worth
+		if m.event == "kill" or m.event == "multi_kill":
+			for_kills += worth
+		if m.thing != &"":
+			_land(String(m.thing))
 		if thing == "" and m.verb != &"":
 			thing = String(m.verb)
 	var fresh := fresh_of(thing)
@@ -234,7 +302,8 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 			tag = fresh.word
 			tag_color = fresh.color
 			key_parts.append(tag)
-	var pts := base * mult
+	var plain := base * mult
+	var pts := plain * number()
 	var new_ids := _first_time(ms)
 	if not new_ids.is_empty():   # (the first time ever: NEW!, a bonus, a page in the style book)
 		tag = "NEW!"
@@ -243,7 +312,10 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 		pts += new_bonus * new_ids.size()
 	_ensure_fight()
 	fight["moves"] = int(fight["moves"]) + 1
-	add_points(pts)
+	_came_from(KILLS, for_kills * mult)
+	_came_from(MOVES, plain - for_kills * mult + new_bonus * new_ids.size())
+	_came_from(DIFFERENT, plain * (number() - 1.0))
+	_gain(pts)
 	_to_feed(" + ".join(key_parts), " + ".join(words), pts, tag, tag_color)
 	scored.emit(" + ".join(words) + ((" " + tag) if tag != "" else ""), pts)
 	for m: StyleMoveDef in ms:
@@ -252,14 +324,70 @@ func score(ms: Array[StyleMoveDef], at: Variant = null, flags := -1, thing := ""
 	return pts
 
 
-## Plain points (damage you dealt): no feed line.
+## Plain points (damage you dealt), times the number: no feed line.
 func add_points(p: float) -> void:
 	if p <= 0.0 or not _counts():
 		return
 	_ensure_fight()
+	_came_from(DAMAGE, p)
+	_came_from(DIFFERENT, p * (number() - 1.0))
+	_gain(p * number())
+
+
+func _came_from(what: String, p: float) -> void:
+	fight["from"][what] = float(fight["from"].get(what, 0.0)) + p
+
+
+func _gain(p: float) -> void:
+	if p <= 0.0:
+		return
 	fight["score"] = float(fight["score"]) + p
 	points = minf(points + p, _cap())
+	overfed = overfed or points >= _cap()
 	_quiet = 0.0
+	fight["best_number"] = maxf(float(fight["best_number"]), number())
+	_update_rank(false)
+
+
+## Points a move is worth before anything multiplies it. A kill's go by how big it was (Different things); on the head it is
+## as much more as the book says.
+func _worth(m: StyleMoveDef) -> float:
+	if not different_on or m.event != "kill":
+		return m.points
+	var usual := book.moves_for("kill")
+	var plain := usual[0].points if not usual.is_empty() else m.points
+	return (small_kill_points if _killed_small else kill_points) * m.points / maxf(plain, 0.001)
+
+
+## This thing of yours just landed: it goes in the row, and the oldest go out. One swing is one thing, however many it hits. What only
+## answers an enemy (StyleMoveDef.ANSWERS: a guard) never pushes your others out: they decide when you guard, not you.
+func _land(thing: String) -> void:
+	if not different_on or thing == "" or _clock - float(_landed.get(thing, -1.0e6)) < SAME_BLOW:
+		return
+	_landed[thing] = _clock
+	_blow += 1
+	var answers := StyleMoveDef.ANSWERS.has(thing)
+	if answers and row.has(thing):
+		row.remove_at(row.find(thing))
+	row.append(thing)
+	var yours := 0
+	var from := 0
+	for i in range(row.size() - 1, -1, -1):   # (newest first: as many of your own as it remembers, and the answers between them)
+		if StyleMoveDef.ANSWERS.has(row[i]):
+			continue
+		yours += 1
+		if yours == remembers:
+			from = i
+			break
+	row = row.slice(from)
+
+
+## Her malfunction ran out: still at the top, what filled up past it is gone, the number starts again.
+func came_down() -> void:
+	points = book.ranks[book.ranks.size() - 1].points * 1.25
+	overfed = false
+	_quiet = 0.0
+	forget_row()
 	_update_rank(false)
 
 
@@ -268,32 +396,53 @@ func reset() -> void:
 	points = 0.0
 	feed.clear()
 	wear.clear()
+	forget_row()
 	_was_in = false   # (a death, a retry: the next thing that counts is a new fight; its numbers stay till then)
 	_last_kill = -1.0e6
 	_quiet = 0.0
 	_update_rank(false)
 
 
+## The number starts again at x1.
+func forget_row() -> void:
+	row.clear()
+	_landed.clear()
+
+
 # ---------------------------------------------------------------- what it hears
 
-func _on_fighter_hit(hit: HitInfo, r: HitResult) -> void:
+var _killed_small := false   ## the last one you finished was a small one
+
+
+## `f`: whom it hit (none: a test's).
+func _on_fighter_hit(hit: HitInfo, r: HitResult, f: Fighter = null) -> void:
 	if hit == null or r == null or hit.by != player or not _counts():
 		return
 	_since_fight = 0.0   # (a hit on an enemy is a fight, even the one that ends it)
 	var thing := _thing_of(hit)
 	var fm := fresh_mult(thing)   # (how fresh it was when it hit: the wear comes after)
-	add_points(r.damage * points_per_damage * fm)
+	var flags := hit.moves if hit.moves != 0 else -1
+	var hurt := r.damage
+	if different_on:
+		_land(_counts_as(thing))
+		if f != null and r.killed:   # (more than it had is nothing)
+			hurt = minf(hurt, f.health.max_health)
+		hurt *= book.moving_mult(player.state, flags)
+	add_points(hurt * points_per_damage * fm)
 	var ms: Array[StyleMoveDef] = []
 	if r.killed:
+		_killed_small = f != null and f.health.max_health <= small_health
 		ms.append_array(book.moves_for("kill", ["crit"] if r.crit else []))
-		if multi_kill_window > 0.0 and _clock - _last_kill <= multi_kill_window:
+		if multi_kill_window > 0.0 and _clock - _last_kill <= multi_kill_window and not (different_on and _multi_blow == _blow):
+			_multi_blow = _blow   # (once a blow: a slam through ten isn't nine)
 			ms.append_array(book.moves_for("multi_kill"))
 		_last_kill = _clock
 	var kind := HitKinds.of(hit.kind)
-	if kind.style_move:   # (a hook, a slam, a parry: moves of their own)
+	if kind.style_move and not (different_on and _move_blow == _blow):   # (a hook, a slam, a parry: moves of their own; one blow is one, however many it hits)
+		_move_blow = _blow
 		ms.append_array(book.moves_for("hit", [kind.style_verb]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
-		score(ms, hit.at, hit.moves if hit.moves != 0 else -1, thing)
+		score(ms, hit.at, flags, thing)
 	if thing != "":
 		_ensure_fight()
 		fight["used"][thing] = float(fight["used"].get(thing, 0.0)) + r.damage
@@ -314,9 +463,17 @@ func _thing_of(hit: HitInfo) -> String:
 	return "%s/%s" % [hit.weapon.id, hit.action]
 
 
+## What a thing that landed counts as among the different ones: itself, or what its move in the book says (a shot sent back is a guard).
+func _counts_as(thing: String) -> String:
+	for m in book.moves_for("hit", [thing]):
+		if m.detail == thing and m.thing != &"":
+			return String(m.thing)
+	return thing
+
+
 ## Use wears `thing` by `amount`; every other thing rests by rest_on_other of it.
 func _wear(thing: String, amount: float) -> void:
-	if not fresh_on or thing == "" or amount <= 0.0:
+	if different_on or not fresh_on or thing == "" or amount <= 0.0:
 		return
 	for k: String in wear.keys():
 		if k != thing:
@@ -352,10 +509,18 @@ func _ensure_fight() -> void:
 
 
 func _new_fight() -> void:
-	fight = {"score": 0.0, "best_rank": rank, "top_time": 0.0, "rank_time": {}, "moves": 0, "used": {}, "went_stale": 0}
+	fight = {"score": 0.0, "best_rank": rank, "top_time": 0.0, "rank_time": {}, "moves": 0, "used": {}, "went_stale": 0,
+		"from": {}, "hurt": 0.0, "best_number": 1.0}
 
 
 func _on_hurt(amount: float) -> void:
+	if amount > 0.0 and _counts() and in_fight():
+		_ensure_fight()
+		fight["hurt"] = float(fight["hurt"]) + (amount if player == null or player.health > 0.0 else minf(amount, _health_was))   # (the last blow: only what you still had)
+	if player != null:
+		_health_was = player.health
+	if player != null and player.malfunction.active:   # (a blow costs no rank then)
+		return
 	if amount <= 0.0 or points <= 0.0 or player == null or player.max_health <= 0.0:
 		return
 	var ranks := amount / player.max_health * drop_ranks_per_health
@@ -372,7 +537,7 @@ func _hook_fighters() -> void:
 func _hook(f: Fighter) -> void:
 	if f == null or f.hit_taken.is_connected(_on_fighter_hit):
 		return
-	f.hit_taken.connect(_on_fighter_hit)
+	f.hit_taken.connect(_on_fighter_hit.bind(f))
 	f.part_broken.connect(func(_p: BodyPart) -> void: event("part_broken", [], Combat.center(f)))
 	f.windup_cut.connect(func() -> void: event("windup_cut", [], Combat.center(f)))
 	f.phase_changed.connect(func(_n: int) -> void: event("phase"))
@@ -403,20 +568,23 @@ func _on_won() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_health_was = player.health
 	_since_fight = 0.0 if _fighting() else _since_fight + delta
 	_quiet += delta
-	if not in_fight():
+	if not in_fight() and not _between_phases():
 		_was_in = false   # (the next thing that counts starts a new fight's numbers)
 	elif _was_in and rank >= 0:
 		var l := letter()
 		fight["rank_time"][l] = float(fight["rank_time"].get(l, 0.0)) + delta
 		if rank == int(fight["best_rank"]):
 			fight["top_time"] = float(fight["top_time"]) + delta
-	if points > 0.0:
+	if _quiet > quiet_time and not row.is_empty():
+		forget_row()
+	if points > 0.0 and not player.malfunction.active:
 		var r := rank_def()
 		var drain := r.drain if r != null else (book.ranks[0].drain if not book.ranks.is_empty() else 5.0)
 		if _quiet > quiet_time or not in_fight():
-			drain *= quiet_drain_mult
+			drain *= number_quiet_drain if different_on else quiet_drain_mult
 		points = maxf(points - drain * delta, 0.0)
 		_update_rank(false)
 	while not feed.is_empty() and (feed_left(feed[0]) < 0.0 or feed.size() > feed_lines):
@@ -443,6 +611,7 @@ func _to_feed(key: String, text: String, pts: float, tag := "", tag_color := Col
 func _update_rank(by_hit: bool) -> void:
 	var r := int(floorf(_pos(points)))
 	r = clampi(r, -1, book.ranks.size() - 1)
+	overfed = overfed and r == book.ranks.size() - 1
 	if r == rank:
 		return
 	var up := r > rank
@@ -481,13 +650,21 @@ func _points_at(pos: float) -> float:
 	return lo + (hi - lo) * frac
 
 
-## The most points it holds: the top rank and a quarter more.
+## The most points it holds: the top rank and a quarter more, or what it takes to malfunction (what you don't see).
 func _cap() -> float:
+	if player != null and not book.ranks.is_empty() and player.malfunction.can_come():
+		return book.ranks[book.ranks.size() - 1].points + player.malfunction.over_points
 	return book.ranks[book.ranks.size() - 1].points * 1.25 if not book.ranks.is_empty() else 0.0
 
 
 func _counts() -> bool:
 	return on and book != null and Net.state == Net.State.OFFLINE
+
+
+## A boss's fight that isn't decided yet: he may be down between two phases for longer than Fight Linger, it's the same fight.
+func _between_phases() -> bool:
+	var a := player.fight as FightArena
+	return a != null and a.has_boss() and not a.won and not a.lost
 
 
 func _fighting() -> bool:
@@ -496,6 +673,15 @@ func _fighting() -> bool:
 
 
 # ---------------------------------------------------------------- in the Lab (LabKnobs)
+
+func lab_needs() -> Dictionary:
+	var out := {"different_on": {"on": [true]}, "fresh_on": {"on": [true], "different_on": [false]}, "quiet_drain_mult": {"on": [true], "different_on": [false]}}
+	for p: String in ["remembers", "number_step", "number_max", "kill_points", "small_kill_points", "small_health", "number_quiet_drain", "hurt_cost"]:
+		out[p] = {"on": [true], "different_on": [true]}
+	for p: String in ["damage_per_wear", "verb_wear", "rest_on_other", "rest_per_second", "wear_max"]:
+		out[p] = {"on": [true], "different_on": [false], "fresh_on": [true]}
+	return out
+
 
 func _init() -> void:
 	lab_section = "Style meter"

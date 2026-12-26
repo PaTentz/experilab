@@ -7,12 +7,15 @@ const STYLE_RESULT := "res://scripts/combat/hit_result.gd"
 func sections() -> Array:
 	return [
 		section("style", "The style meter: points for each move, ranks, the style book", func() -> void: await _style_checks(_p(), current_scene)),
+		section("stylenumber", "The style meter: different things pay more, XXX, the points at the end of a fight", func() -> void: await _number_checks(_p(), current_scene)),
 	]
 
 
 func _style_checks(player, main) -> void:
 	var m = player.style
 	var keep := [m.on, m.multi_kill_window, player.invulnerable, player.health]
+	var different: bool = m.different_on
+	m.different_on = false   # (the meter's older rule, Freshness: the newer one has a section of its own)
 	m.on = true
 	player.invulnerable = false
 	player.health = player.max_health
@@ -29,10 +32,315 @@ func _style_checks(player, main) -> void:
 	_style_new_checks(player, m)
 	load(STYLE_FOUND).use_file(load(STYLE_FOUND).PATH)   # (back to the real one)
 	m.on = keep[0]
+	m.different_on = different
 	m.multi_kill_window = keep[1]
 	player.invulnerable = keep[2]
 	player.health = keep[3]
 	m.reset()
+
+
+# ---------------------------------------------------------------- different things pay more, XXX, the end of a fight
+
+class BossPause extends FightArena:
+	func has_boss() -> bool:
+		return true
+
+
+func _number_checks(player, main) -> void:
+	var m = player.style
+	var keep := [m.on, m.different_on, m.multi_kill_window, player.invulnerable, player.health, player.buttons.always_read]
+	m.on = true
+	m.different_on = true
+	player.invulnerable = false
+	player.health = player.max_health
+	m.reset()
+	_style_found_all(m)
+	_number_row_checks(player, m)
+	_number_kill_checks(player, m)
+	_number_score_checks(player, m, main)
+	await _malfunction_checks(player, m, main)
+	load(STYLE_FOUND).use_file(load(STYLE_FOUND).PATH)
+	m.on = keep[0]
+	m.different_on = keep[1]
+	m.multi_kill_window = keep[2]
+	player.invulnerable = keep[3]
+	player.health = keep[4]
+	player.buttons.always_read = keep[5]
+	m.reset()
+
+
+## A hit of yours that lands: `what` = "sword/slash" (a weapon's action) or a kind of hit ("slam"). `f`: on whom. The points it gave.
+func _lands(m, player, what: String, damage := 0.0, killed := false, f = null, moves := 0, crit := false) -> float:
+	var h = load(STYLE_HIT).make(damage, Vector3.FORWARD, "test")
+	h.by = player
+	h.at = player.global_position + Vector3(0, 0, -10)
+	h.moves = moves if moves != 0 else 1   # (on the ground, unless it says so)
+	if what.contains("/"):
+		h.weapon = load("res://resources/weapons/%s/%s_weapon.tres" % [what.get_slice("/", 0), what.get_slice("/", 0)])
+		h.action = StringName(what.get_slice("/", 1))
+		h.kind = &"hit"
+	else:
+		h.kind = StringName(what)
+	var r = load(STYLE_RESULT).new()
+	r.damage = damage
+	r.killed = killed
+	r.crit = crit
+	var before: float = m.points
+	m._on_fighter_hit(h, r, f)
+	return m.points - before
+
+
+func _number_row_checks(player, m) -> void:
+	var land := func(what: String) -> float:
+		m._clock += 1.0
+		_lands(m, player, what)
+		return m.number()
+	m.reset()
+	var same := [land.call("sword/slash"), land.call("sword/slash"), land.call("sword/slash")]
+	var up := [land.call("shotgun/fire"), land.call("shotgun/hold"), land.call("slam"), land.call("hook")]
+	var most: float = land.call("punch")
+	var sinks := []
+	for i in 6:
+		sinks.append(land.call("sword/slash"))
+	_check("style number: the same thing over and over stays x1; each different one adds a half (x1.5, x2, x2.5, x3) and x3 is the most; going back to only one lets it sink to x1 by itself",
+		same == [1.0, 1.0, 1.0] and up == [1.5, 2.0, 2.5, 3.0] and most == 3.0 and sinks[-1] == 1.0 and sinks[0] > sinks[-2], [same, up, most, sinks])
+	# A guard (and what it sends back: the same thing) counts, and pushes nothing out however often; a dodge counts.
+	m.reset()
+	m._since_fight = 0.0
+	for what: String in ["shotgun/fire", "sword/slash", "slam"]:
+		land.call(what)
+	var before_guards: float = m.number()
+	for i in 12:
+		m._clock += 1.0
+		m.event("perfect_guard")
+		_lands(m, player, "parry", 5.0)
+	var guards: float = m.number()
+	m._clock += 1.0
+	m.event("perfect_dodge")
+	var dodge: float = m.number()
+	_check("style number: guards and the blows they send back are one thing, and never push the others out (12 of them: x2 -> x2.5 and it stays); a perfect dodge is a thing of its own",
+		before_guards == 2.0 and guards == 2.5 and dodge == 3.0, [before_guards, guards, dodge, m.row])
+	# One blow through many is one thing; nothing landing for a while takes the number away.
+	m.reset()
+	for i in 5:
+		_lands(m, player, "slam", 1.0)
+	var one_blow: bool = m.row.size() == 1
+	_lands(m, player, "sword/slash", 1.0)
+	var two: float = m.number()
+	m._quiet = 0.0
+	m._since_fight = 0.0
+	_style_tick(m, m.quiet_time - 0.1)
+	var holds: float = m.number()
+	_style_tick(m, 0.2)
+	_check("style number: one swing through five is one thing; it holds while things land and is gone after Time Until Fast Drain with nothing",
+		one_blow and two == 1.5 and holds == 1.5 and m.number() == 1.0 and m.row.is_empty(), [one_blow, two, holds, m.number()])
+	# What it does: damage and moves pay that many times as much; freshness is out; plain hits pay for how you move.
+	m.reset()
+	var first := _lands(m, player, "sword/slash", 10.0)
+	var second := _lands(m, player, "shotgun/fire", 10.0)
+	m._since_fight = 0.0
+	var p0: float = m.points
+	m.event("riposte")
+	var move: float = m.points - p0
+	m.reset()
+	var on_wall := _lands(m, player, "sword/slash", 10.0, false, null, 2048)
+	m.reset()
+	m.wear["sword/slash"] = 6.5
+	var worn := _lands(m, player, "sword/slash", 10.0)
+	_check("style number: 10 damage pays 20, as the second different thing 30, a riposte then 60; a plain hit off a wall pays x1.75; nothing wears out any more",
+		is_equal_approx(first, 20.0) and is_equal_approx(second, 30.0) and is_equal_approx(move, 60.0) and is_equal_approx(on_wall, 35.0) and is_equal_approx(worn, 20.0),
+		[first, second, move, on_wall, worn])
+
+
+func _number_kill_checks(player, m) -> void:
+	var small = _spawn_fighter(player.global_position + Vector3(0, 0, -6), {"max_health": 4.0})
+	var normal = _spawn_fighter(player.global_position + Vector3(3, 0, -6), {"max_health": 19.0})
+	small.health.max_health = 4.0
+	normal.health.max_health = 19.0
+	m.multi_kill_window = 0.0
+	m.reset()
+	var a := _lands(m, player, "sword/slash", 20.0, true, small)   # (4 of the 20 was all it had: 8, and 50)
+	m.reset()
+	var b := _lands(m, player, "sword/slash", 19.0, true, normal)
+	m.reset()
+	var head := _lands(m, player, "sword/slash", 19.0, true, normal, 0, true)
+	_check("style kills: a small one pays 50 and the 4 health it had (not the 20 of the cut), a normal one 150, on the head half as much again",
+		is_equal_approx(a, 58.0) and is_equal_approx(b, 188.0) and is_equal_approx(head, 263.0), [a, b, head])
+	m.multi_kill_window = 1.5
+	m.reset()
+	for i in 10:
+		_lands(m, player, "slam", 0.0, true, small)
+	var ten: float = m.points
+	var said := 0
+	for line: Dictionary in m.feed:
+		if String(line["text"]).contains("MULTI KILL"):
+			said += int(line["count"])
+	_check("style kills: one slam through ten small ones is one SLAM and one MULTI KILL, not nine: 620 points, an A", said == 1 and is_equal_approx(ten, 620.0) and m.letter() == "A", [said, ten, m.feed])
+	small.queue_free()
+	normal.queue_free()
+	m.reset()
+
+
+# The end of a fight: its points by where they came from, the health you lost taken off, one letter by what that fight asks.
+func _number_score_checks(player, m, main) -> void:
+	var FS = load("res://scripts/style/fight_score.gd")
+	m.reset()
+	m.multi_kill_window = 0.0
+	_lands(m, player, "sword/slash", 100.0)                 # 200 damage
+	_lands(m, player, "shotgun/fire", 100.0, true)          # 200 + 150 kill, x1.5: 175 for being different
+	m._since_fight = 0.0
+	m.event("riposte")                                      # 40, x1.5: 20
+	m._on_hurt(50.0)
+	var s = FS.make(m, "blade_arena")
+	var lines := {}
+	var total := 0
+	for l: Array in s.lines:
+		lines[l[0]] = l[1]
+		total += l[1]
+	var kept: bool = is_equal_approx(float(m.fight["score"]), 200.0 + 350.0 * 1.5 + 60.0)
+	_check("fight score: kills 150, damage 400, moves 40, different things 195, hits you took -100: the sum is what they add up to (685), and without the hits exactly the style points you earned",
+		lines == {"KILLS": 150, "DAMAGE": 400, "MOVES": 40, "DIFFERENT THINGS": 195, "HITS YOU TOOK": -100} and s.sum == total and s.sum == 685 and kept, [lines, s.sum, m.fight])
+	var quick = FS.make(m, "blade_arena", 100.0)
+	var slow = FS.make(m, "blade_arena", 480.0)
+	m._on_hurt(100000.0)
+	var none = FS.make(m, "blade_arena")
+	_check("fight score: a win adds points for how fast it was (all of them in time, half at twice the time); hits never take it below 0; 685 is a C with the Blade; numbers are written 12,400",
+		quick.sum == 1685 and slow.sum == 1185 and none.sum == 0 and none.letter == "D" and s.letter == "C" and quick.letter == "B" and FS.written(12400) == "12,400" and FS.written(-450) == "-450",
+		[quick.sum, slow.sum, none.sum, s.letter, quick.letter])
+	m.fight["hurt"] = 0.0
+	m._health_was = 30.0
+	var health: float = player.health
+	player.health = 0.0
+	m._on_hurt(500.0)   # (your last blow, far more than you had)
+	player.health = health
+	_check("fight score: the blow that kills you counts only the health you still had (30, not 500)", is_equal_approx(m.fight["hurt"], 30.0), m.fight["hurt"])
+	var rec := {}
+	var FR = load("res://scripts/enemies/arena/fight_records.gd")
+	FR.add_sum(rec, quick)
+	FR.add_sum(rec, slow)
+	var ui = get_first_node_in_group("fight_ui")
+	var end = ui.end_screen
+	end._score(slow, rec, 1.5)
+	var row = end.get_node("%ScoreLines")
+	var half: bool = row.get_child(0).modulate.a == 1.0 and is_equal_approx(row.get_child(1).modulate.a, 0.5) and row.get_child(2).modulate.a == 0.0 \
+		and end.get_node("%Grade").modulate.a == 0.0
+	end._score(slow, rec, INF)
+	var whole: bool = end.get_node("%Sum").text == "1,185" and end.get_node("%Grade").modulate.a == 1.0 and end.get_node("%Grade").text == slow.letter
+	var best: String = end.get_node("%SumBest").text
+	_check("fight score on the end screen: after a win its lines come one by one and the letter last; the sum and your best are there",
+		half and whole and best == "best 1,685  B", [half, whole, best, end.get_node("%Sum").text])
+	# A boss down between two phases for longer than Fight Linger: still the same fight. Beaten: the next thing starts a new one.
+	var was = player.fight
+	var pause := BossPause.new()
+	player.fight = pause
+	m.reset()
+	_lands(m, player, "sword/slash", 100.0)
+	_style_tick(m, m.fight_linger + 2.0)
+	var out_of_it: bool = not m.in_fight()
+	_lands(m, player, "sword/slash", 100.0)
+	var both: float = m.fight["from"]["damage"]
+	pause.won = true
+	_style_tick(m, m.fight_linger + 2.0)
+	_lands(m, player, "sword/slash", 100.0)
+	_check("fight score: a pause between a boss's phases doesn't start the count again (200 + 200); after he's beaten the next fight does",
+		out_of_it and is_equal_approx(both, 400.0) and is_equal_approx(m.fight["from"]["damage"], 200.0), [out_of_it, both, m.fight["from"]])
+	player.fight = was
+	pause.free()
+	m.on = false
+	var off = FS.of(main.get_node_or_null("nothing"), player)
+	m.on = true
+	_check("fight score: none without a fight", off == null)
+	m.reset()
+
+
+# XXX: full past X = ready, only while at X; the key lets it out; holding the blade's attack takes her from one to the next far apart; a blow
+# costs no rank; it runs out by itself, still at X.
+func _malfunction_checks(player, m, main) -> void:
+	var x = player.malfunction
+	var home: Vector3 = player.global_position
+	var at := Vector3(-900, 0, 1700)
+	var floor_box := _test_box(at + Vector3(0, -0.5, 0), Vector3(90, 1, 90))
+	var hud = main.get_node("UI/StyleMeter")
+	var top: int = m.book.ranks.size() - 1
+	player.invulnerable = true
+	_put(player, at)
+	await _hold_weapon(player, load("res://scripts/weapons/weapons.gd").slot_of(&"sword"))
+	m.reset()
+	m.points = m.book.ranks[top].points + 10.0
+	m._since_fight = 0.0
+	m._update_rank(false)
+	await _frames(2)
+	var not_yet: bool = not x.ready_now and m.progress() == 1.0
+	m.add_points(m._cap())
+	await _frames(2)
+	var ready: bool = x.ready_now and hud.showing()["key"] == Keys_name()
+	m.points = m.book.ranks[top].points - 5.0
+	m._update_rank(false)
+	await _frames(2)
+	var gone: bool = not x.ready_now
+	_check("XXX: at X nothing shows till it's full past X; then she's ready and the key is shown (never done before); drop out of X and it's gone",
+		not_yet and ready and gone, [not_yet, ready, gone, x.over_points])
+	# Out.
+	var crowd := []
+	for i in 4:   # (12 m from each other, all in view)
+		var f = _spawn_fighter(at + Vector3(-18.0 + 12.0 * i, 0.05, -13.0 - 2.0 * (i % 2)), {"max_health": 100000.0})
+		crowd.append(f)
+	await _frames(3)
+	m._hook_fighters()
+	var hit := {}
+	for f in crowd:
+		f.hit_taken.connect(func(_h, _r) -> void: hit[f] = int(hit.get(f, 0)) + 1)
+	m.add_points(m._cap())
+	m._update_rank(false)
+	await _frames(2)
+	player.buttons.always_read = true
+	Input.action_press("throw")
+	await _frames(2)
+	Input.action_release("throw")
+	var on: bool = x.active and hud.showing()["shown_letter"] == "XXX" and hud.showing()["key"] == "" and not x.ready_now
+	var from: Vector3 = player.global_position
+	await _frames(20)
+	var stays: bool = player.global_position.distance_to(from) < 0.5   # (nothing held: she's yours)
+	Input.action_press("fire")
+	for f in [crowd[0], crowd[1], crowd[2], crowd[3]]:   # (you look from one to the next)
+		var seen := int(hit.get(f, 0))
+		await _until(func() -> bool:
+			_aim_at(player, Combat_center(f))
+			return int(hit.get(f, 0)) > seen, 200)
+	Input.action_release("fire")
+	var all_hit: bool = crowd.all(func(f) -> bool: return hit.has(f))
+	await _until(func() -> bool: return not player.sword.swinging(), 60)
+	var stopped: Vector3 = player.global_position
+	await _frames(20)
+	var lets_go: bool = Vector2(player.global_position.x - stopped.x, player.global_position.z - stopped.z).length() < 3.0
+	var rank_before: float = m.points
+	m._on_hurt(80.0)
+	var no_cost: bool = m.points == rank_before
+	_check("XXX: the letter says XXX; with nothing held she stands; holding the attack she throws herself at each one you look at, 12 m apart, and hits it; let go and she stops; a blow costs no rank",
+		on and stays and all_hit and lets_go and no_cost, [on, stays, hit.size(), lets_go, no_cost])
+	x.left = 0.05
+	await _frames(10)
+	var over: bool = not x.active and not x.ready_now and m.at_top() and m.number() == 1.0
+	m.add_points(m._cap())
+	await _frames(2)
+	var no_key: bool = x.ready_now and hud.showing()["key"] == ""   # (you know it now)
+	x.on = false
+	await _frames(2)
+	var off: bool = not x.ready_now and is_equal_approx(m._cap(), m.book.ranks[top].points * 1.25)
+	x.on = true
+	x.start()
+	player.respawned.emit()
+	_check("XXX: it runs out by itself: still at X, the number from x1 again; the key isn't shown again; switched off it never comes; a respawn ends it",
+		over and no_key and off and not x.active, [over, no_key, off, x.active])
+	for f in crowd:
+		f.queue_free()
+	floor_box.queue_free()
+	_put(player, home)
+	m.reset()
+
+
+func Keys_name() -> String:
+	return load("res://scripts/ui/keys.gd").name_of("throw")
 
 
 # The book: 8 ranks D..X in order, every word starts with its letter, more points and faster drain

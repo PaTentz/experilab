@@ -4,7 +4,7 @@ class_name FightRecords
 ##
 ## One fight's record: {tries, best, best_phase, won, wins, best_time, total_time (seconds, every try), cleared / died: {phase: times you
 ## got past it / a try ended in it}, killed_by: {what: times it killed you}, best_split: {phase: your fastest time through it}, best_style,
-## best_style_letter, best_style_score, wall_cuts, best_wave, best_wave_together (the endless mode: the furthest wave you reached, alone and with friends)}.
+## best_style_letter, best_style_score, best_sum, best_sum_letter (the points at the end), wall_cuts, best_wave, best_wave_together (the endless mode: the furthest wave you reached, alone and with friends)}.
 
 const PATH := "user://fight_records.json"
 
@@ -74,6 +74,7 @@ static func add_try(a: FightArena) -> void:
 		if a.killed_by != "":
 			_count(r, "killed_by", a.killed_by)
 	add_style(r)
+	add_sum(r, FightScore.of(a, Players.local()))
 	save()
 
 
@@ -96,6 +97,13 @@ static func add_style(r: Dictionary) -> void:
 		r["best_style"] = int(s["best_rank"])
 		r["best_style_letter"] = String(s["best_letter"])
 	r["best_style_score"] = maxf(float(r.get("best_style_score", 0.0)), roundf(float(s["score"])))
+
+
+## The most points a try in it gave you at its end, and the letter they were (FightScore).
+static func add_sum(r: Dictionary, score: FightScore) -> void:
+	if score != null and score.sum > int(r.get("best_sum", 0)):
+		r["best_sum"] = score.sum
+		r["best_sum_letter"] = score.letter
 
 
 # One more in one of its counts: r[what][key].

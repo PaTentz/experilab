@@ -57,6 +57,10 @@ func attach(p: Player) -> void:
 		var f := clampf(fall / 30.0, 0.3, 1.0)
 		_jolt(Vector3(0.0, -2.4 * f, 0.4 * f), Vector3(-5.0 * f, 0.0, 0.0)))
 	p.hurt.connect(_on_hurt)
+	var xxx := p.get_node_or_null(^"Malfunction") as Malfunction   # (by its place: the player isn't ready yet)
+	if xxx != null:   # (XXX: her arms jerk by themselves)
+		xxx.twitched.connect(func(strength: float) -> void: _jolt(Vector3(randf_range(-0.7, 0.7), randf_range(-0.3, 0.6), randf_range(-0.3, 0.3)) * strength,
+			Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-5.0, 5.0)) * strength))
 	p.dashed.connect(func() -> void: _dash_pending = true)   # (the dash's speed is there next frame)
 	p.did.connect(func(what: StringName) -> void:   # (the hook going out kicks the hands forward; catching tugs them back)
 		if what == &"hook_fired":

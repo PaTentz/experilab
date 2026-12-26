@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[node name="ScoreLine" type="VBoxContainer"]
+editor_description = "One line of the points at the end of a fight: what they're for, how many. scripts/ui/fight_end.gd puts one in the row for each."
+theme_override_constants/separation = 0
+
+[node name="What" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "DIFFERENT THINGS"
+horizontal_alignment = 1
+
+[node name="Points" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.95)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "1,100"
+horizontal_alignment = 1
