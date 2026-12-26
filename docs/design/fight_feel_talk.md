@@ -11,8 +11,10 @@ Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets buil
 - **What this talk is about, in their words:** "freezes, lifting enemies in the air, combos, splatters, gory stuff, slowmotions, or whatever else!", "HOW THE FIGHT FEELS!" Not how the enemies behave, not the waves.
 - **Set aside, not what they wanted to talk about:** THEY SAW THAT (what the enemies do when you kill one).
 - **They picked "Gore first" (2026-12-27).** UP YOU GO (lifting them, with every weapon) waits, no yes and no no.
-- **Claude's proposal for the gore (nothing agreed):** THERE'S LESS OF HIM. Their stages of a dead body, but while he's still alive.
-- **Asked by Claude:** his arm comes off: does he swing the stump at you, or does he lose that attack?
+- **They like the direction of THERE'S LESS OF HIM** (they come apart while they still live), "as PART of making the fights and kills makings dope, because there will be other parts and aspects too". Not a go to build.
+- **How to build it so it lasts:** Claude's plan is below (nothing agreed).
+- No answer yet: his arm comes off, does he swing the stump or lose that attack? Claude's pick: he swings it, unless an enemy is told otherwise.
+- **Asked by Claude:** should the ones with arms and legs take a few more sword cuts? They die in one or two, so you'd hardly see it on them.
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -133,6 +135,36 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - **Why:** the many small hits (fists, gatling) and the big ones that take long are where a hit shows least today. And it goes straight on into the dead bodies they already have: one line from alive to a stain.
 - **Worst:** with the sword most small ones die in one to three cuts, so there you hardly see it. You must still read his attacks when half of him is gone. Every enemy needs insides of his own, so it's work for each: one first. What it costs with 30 isn't measured.
 - **Arm off, Claude's pick:** he swings the stump, same attack, same timing, and it sprays you. So fights don't get easier. (Before, Claude said "arm off = that attack is gone". Theirs to say.)
+
+**User (2026-12-27), to THERE'S LESS OF HIM:** "i like this direction (as PART of making the fights and kills makings dope, because there will be other parts and aspects too). but we should be smart about the future and how we implement it. what do you think?"
+
+### How to build it so it lasts (Claude's plan, nothing agreed)
+Read for it: every body, every weapon's hit, the dead bodies, the cost, and how other games built theirs. Then three helpers tried to break it. Everything they found, with file and line: the sessions' shared notes folder, under fight-feel (gore-findings). Nothing was run.
+
+**Taken back:** "the last hit takes the rest". They said twice that enemies shouldn't explode when they die, and they play with the bodies. So alive he loses about half at most, the hit that kills does one big thing, and the rest is the body you go on hitting. The big splatter stays at the end of that.
+
+1. **Two lists that don't know each other, one system between them.** A weapon says how it wrecks. An enemy says what he is made of and which pieces he has, none to many. A new weapon works on every enemy, a new enemy with every weapon. The hits already work that way (`HitInfo`: what a hit is, never which weapon).
+   - Ways, by what is left: sliced, a hole, smashed (small bits fly, the jaw hangs), pushed in, chewed, blown off, skin off, pulled off. Made when a weapon needs them. A weapon may bring one nobody has.
+   - Every weapon has its own copy and its own settings, never a shared one.
+   - What he's made of says how that takes it: flesh is sliced, glass always shatters, stone breaks.
+   - A strange body may answer in its own way (the Tapeworm, Show of Hands, Potluck and the High Horse do already), or not at all.
+   - **Tried on paper,** 14 weapons on 13 enemies: the two lists alone get 68 of 182 right, with the last three lines 171, 9 make no sense (a fist through a cloud of insects).
+2. **Health decides how much is gone, your hit decides where.** Not the number of hits: a gatling would make a skeleton in a second (Dead Island 2 had that and [changed it](https://www.gosugamers.net/entertainment/features/67658-dead-island-2-developer-interview-we-got-to-start-again-from-scratch)). Small bits first, a limb from its tip inward, the trunk opens instead of coming off, the head goes with the kill.
+3. **One note for each enemy of what he has lost,** read by the living one and by the dead body. No rewrite of the dead bodies.
+4. **As it comes, a lost piece changes nothing in the fight:** same attack, same timing, the head bonus stays. 18 of 28 have one attack only. Any enemy can be told otherwise, piece by piece. So in the code it is not the `BodyPart` that breaks: that one takes the head bonus away and pays style points.
+5. **It says what happened** (who, what came off, by what), so lifting, combos, freezes and slow motion can start from it. A lost piece never freezes the game by itself, or a gatling would stutter.
+6. **Small loss, small effect.** A tooth just flies, an arm spurts and then drips, only the kill is big.
+7. **One small slot in the rigs** for a hanging jaw, a head pushed in, and for THE BODY GOES WITH THE CUT, which they kept. Built once for all of them.
+
+**First of all:** the sword has to know which limb it went through. Today a cut counts at the point nearest to your eyes, whatever the blade passed. For what you see first; if it should count for damage too, that's theirs to say.
+
+**In the way, small:** rigs that switch their own pieces on again; stumps that wouldn't turn red with the rest of him (red must stay readable); an explosion doesn't say where its middle was; the Headsman's arms and the Sidekick's legs aren't in the list of what hangs on what; loose pieces of the living have no limit and can't be hit.
+
+**Order:** the sword knows the limb; one enemy that fights back, the Sidekick, with more health just for the try, with sword, fist and pistol; they play it; then two that are very different; then they say which others. Measured with 30 of them before the second one. No live cutting at first: the piece comes off at the joint. Bosses only when they say so.
+
+**Worst:** the ones that fight with arms and legs (Sidekick 16 health, Headsman 19, Backbreaker 20) die in two sword cuts (10 a cut at running speed), in one when you're fast. 8 of 28 take three or more, and none of those swings an arm at you. They said on 2026-12-25, about the simple ones: "based on your judgement some of them could not die 1 hit" ([enemies_and_bosses_talk.md](enemies_and_bosses_talk.md)).
+**Asked:** should the ones with arms and legs take a few more cuts? **Claude's pick:** the big ones yes, the small crowds stay one cut.
+**Theirs to say later:** does a lost piece pay style points, may somebody lose his head early because it's funny.
 
 ## The whole fight today (2026-12-27)
 Only what the game does, whoever plays. Which weapons they used in the recordings is left out: they were testing.
