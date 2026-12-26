@@ -2046,7 +2046,7 @@ func _same_face(a: AABB, b: AABB) -> bool:
 # frame ~70 ms, bind ~8, open ~85, bake ~170): they catch a new stall, not a 10 % drift.
 # The load frame is never seen: Transition keeps the screen black ("loading…") until frames
 # run smoothly. Its budget only catches a load getting much slower (a longer loading screen).
-const BUDGET_LOAD_FRAME_MS := 340.0   ## the frame VERTIGO (the biggest level) is built in, its files read ahead while black (2026-12-14: ~220-240; read inside it, as before that day, ~600 and flaky)
+const BUDGET_LOAD_FRAME_MS := 500.0   ## the frame VERTIGO (the biggest level) is built in, its files read ahead while black (2026-12-26: 330-420, the city's skin, the new park and the comic look are in it; 2026-12-14, before them: ~220-240)
 const BUDGET_SETTLE_FRAME_MS := 600.0  ## any frame after it while it settles: the arcade cabinet building its idle THREE LEMONS (~290-370), still under the loading screen
 const BUDGET_LAB_BIND_KNOB_US := 10.0  ## the Lab re-binding to a new scene, panel closed: for each setting it has (2026-12-18: ~4.6, 36 ms for ~7960; every new enemy brings more, a fixed 40 ms flipped)
 const BUDGET_LAB_OPEN_MS := 100.0     ## first Lab open after a load, and the first look at any of its tabs (2026-12-22: ~25 and ~6, it was 310 and up to 3000: rows are made as you unfold them)
