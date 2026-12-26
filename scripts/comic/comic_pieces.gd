@@ -215,6 +215,8 @@ func new_place(another: bool) -> void:
 			_asked.erase(who)
 	for key: String in _looks.keys():
 		if not key.get_slice("/", 0) in YOURS and not key.begins_with("places/") and not _asked.has(key.get_base_dir()):
+			for what: Resource in _looks[key]:   # (nobody else has it any more)
+				LetGo.later(what)
 			_looks.erase(key)
 	for id: int in _own_of.keys():
 		if not is_instance_id_valid(id):

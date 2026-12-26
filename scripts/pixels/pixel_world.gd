@@ -41,6 +41,8 @@ func learn(what: Array[PaintedSet]) -> void:
 	if what == sets:
 		return
 	sets = what
+	for look: Material in _own_of:
+		LetGo.later(look)
 	_looks.clear()
 	_own_of.clear()
 	_worn.clear()
@@ -96,6 +98,7 @@ func wears(m: MeshInstance3D, i: int, copy: ShaderMaterial) -> void:
 
 ## Nobody wears this copy any more.
 func forget(copy: ShaderMaterial) -> void:
+	LetGo.later(copy)
 	_own_of.erase(copy)
 
 

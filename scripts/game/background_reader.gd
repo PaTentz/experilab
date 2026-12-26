@@ -127,8 +127,11 @@ static func _wait_for(path: String) -> void:
 
 ## Nobody needs it kept any more.
 static func forget(path: String) -> void:
-	if _thread != null and _kept.get(path) != null:
-		_let_go.append(_kept[path])
+	var what: Resource = _kept.get(path)
+	if what is Material or what is Mesh:   # (one that was never worn)
+		LetGo.later(what)
+	if _thread != null and what != null:
+		_let_go.append(what)
 	_kept.erase(path)
 
 

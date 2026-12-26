@@ -85,7 +85,7 @@ The picture is drawn on a processor core of its own (since 2026-12-26; Project S
 - **Many small things drawn as one that move** (hands, nails, drops): a `Swarm` (`scripts/fx/swarm.gd`), not a plain `MultiMesh`: `put()`, `jump()`, `tell()`, `drawn_by()`.
 - **Never ask the renderer something back** (`RenderingServer...get...`, `get_instance_shader_parameter`, a MultiMesh's own numbers): keep what you told it, or let `PaintTold` (`scripts/fx/paint_told.gd`) hand it on.
 
-A look with a texture of its own that you throw away while its node stays: `LetGo.later()` (`scripts/fx/let_go.gd`). What leaves with its node is seen to by itself.
+A list or cache of your own that keeps looks (materials, shapes) gives them to `LetGo.later()` (`scripts/fx/let_go.gd`) as it lets go of them; so does whoever takes a look off a node that stays. What a node wears as it leaves is seen to by itself.
 
 `bash tests/perf/apart.sh 34` plays them like mad that way for a minute and says what went wrong.
 

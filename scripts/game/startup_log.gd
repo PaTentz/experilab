@@ -81,7 +81,7 @@ static func _on_frame() -> void:
 		if not BackgroundReader.is_reading(p):
 			_reads.erase(p)
 			step("read done: " + p)
-	if _frames >= FRAMES and _reads.is_empty():
+	if _frames >= FRAMES and _reads.is_empty() and (_drawing.is_empty() or _drawing[0] >= FRAMES):
 		_stop()
 
 

@@ -69,7 +69,8 @@ func take_off(root: Node) -> void:
 		if g != null:
 			_give(g, e[1], null)
 	_stood.clear()
-	_flat.clear()
+	for id: int in _flat.keys():
+		_no_stand_in(id)
 	_living.clear()
 	_soft.reverse()
 	for e: Array in _soft:
@@ -107,7 +108,8 @@ func new_place(another: bool) -> void:
 	var came_before := _seen.keys()
 	_living.clear()
 	_feels.clear()
-	_flat.clear()   # (the city's are others)
+	for id: int in _flat.keys():   # (the city's are others)
+		_no_stand_in(id)
 	_seen.clear()
 	for id: int in came_before:
 		var n := instance_from_id(id) as Node
@@ -138,7 +140,7 @@ func _forget_the_gone() -> void:
 	_stood = _stood.filter(there)
 	for id: int in _flat.keys():
 		if (_flat[id][0] as WeakRef).get_ref() == null:
-			_flat.erase(id)
+			_no_stand_in(id)
 	for id: int in _seen.keys():
 		if not is_instance_id_valid(id):
 			_seen.erase(id)
@@ -339,6 +341,13 @@ static func _give(g: GeometryInstance3D, surface: int, m: Material) -> void:
 		if m == null:
 			m = (g as MeshInstance3D).get_surface_override_material(surface)
 		RenderingServer.instance_set_surface_override_material(g.get_instance(), surface, m.get_rid() if m != null else RID())
+
+
+# What stood in for this material isn't needed any more. (Only the renderer knew them: they were on no node.)
+func _no_stand_in(id: int) -> void:
+	for m: Variant in (_flat[id] as Array).slice(1):
+		LetGo.later(m as Resource)
+	_flat.erase(id)
 
 
 # What stands in for a plain material here (null: it's light, or see-through: it stays as it is).

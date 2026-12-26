@@ -19,9 +19,10 @@ func sections() -> Array:
 
 
 func _apart_checks() -> void:
+	_check("drawn apart: the game's own setting is to draw on a core of its own (their yes, 2026-12-26)", ProjectSettings.get_setting("rendering/driver/threads/thread_model") == 2)
 	await _swarm_checks()
 	_told_checks()
-	_goes_in_turn()
+	await _goes_in_turn()
 	_rules()
 
 
@@ -189,9 +190,22 @@ func _goes_in_turn() -> void:
 		went.append(there.call())
 	_check("drawn apart: what a node that's gone was drawn with stays for the next picture, then its materials go, and their textures a picture after them",
 		went == [[true, true, true, true], [true, true, true, true], [false, false, true, true], [false, false, false, false], [false, false, false, false]], went)
+	var alone := _in_its_own(shader)
+	root.add_child(alone)
+	var kept := StandardMaterial3D.new()
+	L.later(kept)
+	var left: Array = [weakref(alone.material_override), weakref(kept)]
+	kept = null
+	alone.queue_free()
+	await process_frame
+	var still: Array = left.map(func(r: WeakRef) -> bool: return r.get_ref() != null)
+	for i in L.NO_PICTURE + 4:
+		await process_frame
+	_check("drawn apart: it goes by itself, with every picture, and also while none is made (the tests make none); so does what somebody gives to later()",
+		still == [true, true] and left.all(func(r: WeakRef) -> bool: return r.get_ref() == null) and RenderingServer.frame_pre_draw.is_connected(L._is_drawn), [still, left.map(func(r: WeakRef) -> bool: return r.get_ref() != null)])
 	var many: Array = []
 	for i in 200:
-		many.append(node_like(shader))
+		many.append(_in_its_own(shader))
 	var from := Time.get_ticks_usec()
 	for n: Node in many:
 		L._out(n)
@@ -201,12 +215,15 @@ func _goes_in_turn() -> void:
 	var each := (Time.get_ticks_usec() - from) / 200.0
 	for n: Node in many:
 		n.free()
-	_check("drawn apart: letting go like that costs under 0.02 ms for each thing that goes", each < 20.0, [snappedf(each, 0.1)])
+	_check("drawn apart: letting go costs under 0.05 ms for each thing in a look of its own, with a picture of its own", each < 50.0, [snappedf(each, 0.1)])
 
 
-func node_like(shader: Shader) -> Node:
+func _in_its_own(shader: Shader) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
 	n.mesh = BoxMesh.new()
+	var plain := StandardMaterial3D.new()
+	plain.albedo_texture = GradientTexture2D.new()
+	(n.mesh as BoxMesh).material = plain
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	n.material_override = m

@@ -5,7 +5,8 @@ const LET := preload("res://scripts/fx/let_go.gd")
 
 var _nodes := {}     # every node that's drawn (its id -> a weak hold on it)
 var _known := {}     # a material (its id) -> [a weak hold on it, what it is]
-var _went := {}      # those LetGo had
+var _went := {}      # those LetGo has or had -> in which look
+var _looked := 0
 var _past := {}      # what it is -> how many died without
 var died := 0
 
@@ -23,14 +24,15 @@ func _came(n: Node) -> void:
 
 
 func _look() -> void:
+	_looked += 1
 	for all: Dictionary in [LET._gone, LET._before]:
 		for what: Resource in all:
 			for m: Material in _of(what):
-				_went[m.get_instance_id()] = true
+				_went[m.get_instance_id()] = _looked
 	for id: int in _known.keys():
 		if _known[id][0].get_ref() == null:
 			died += 1
-			if not _went.has(id):
+			if _looked - int(_went.get(id, -99)) > 2:   # (it left one node long ago, and went now with another holder)
 				_past[_known[id][1]] = _past.get(_known[id][1], 0) + 1
 			_known.erase(id)
 			_went.erase(id)
