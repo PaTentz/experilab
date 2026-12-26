@@ -629,7 +629,7 @@ Five fresh readers looked at it (a player, a builder, somebody with another way,
 
 ## 2026-12-26: the first try, built
 
-In its own copy (branch `two-hands`), not in the game until they say so. How it works: [../weapons.md](../weapons.md), "Two weapons at once".
+In the main game since the same day (**user:** "Put it in now"), off until Hold Two Weapons is switched on in the Lab. How it works: [../weapons.md](../weapons.md), "Two weapons at once".
 
 - **Sword in the left hand, cannon in the right** (theirs, from the example). Left click, right click. Her left arm is there too, so no "sword right at first".
 - **F and both side mouse buttons guard, B swaps the two** (theirs). The wheel went to the middle mouse button, R is the cannon's charged shot (Claude's picks).
