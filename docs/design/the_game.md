@@ -54,7 +54,8 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - It makes her faster, running and cutting, up to about 40% at X, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
 - How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
-- Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk. Asked after it: a currency.
+- Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk.
+- The currency: the style points themselves, kept after every fight, won or lost ("ok"). What they buy is open.
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -293,3 +294,10 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - The coins would become these points, so there's still one currency (theirs, 2026-12-09).
 - **Worst:** it's what ULTRAKILL does, and DMC's red orbs come faster with a better rank. And an easy fight can be played over and over for points. What would be its own is what you buy with them.
 **Asked by Claude:** the style points as the currency?
+
+**User (the style points as the currency?):** "ok"
+**In the plan for now: the style points are the currency.** What a fight earned is kept, won or lost; the coins become these points.
+**Claude's proposal for what they buy (nothing agreed): upgrades, not weapons.** A weapon is something you win or find, an upgrade makes the one thing it does crazier (upgrades_talk.md: also only Claude's so far). In Endless every try still starts the same (theirs: "No, just play better").
+- **Why:** taking a weapon from a boss is worth more than paying for it.
+- **Worst:** the bosses take days or weeks. If weapons came only from them, she'd have the sword and nothing else for a long time. So some have to lie in the places.
+**Asked by Claude:** do the points buy only upgrades, or weapons too?
