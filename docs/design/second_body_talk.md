@@ -147,15 +147,35 @@ The `secondalive` test holds all of this.
 
 - **Hair:** something close behind her pushes the camera near her, she goes see-through, and see-through she was drawn after the comic's last pass: only her black outline was left. Now her shaders paint her themselves while she's see-through (`fading`, `by_itself()` in `assets/shaders/comic/keres/paint.gdshaderinc`), body, hair and cloth. With the comic look off her paint stays as it is (`fading` below 0). Your own arms have a shader of their own (`your_arms.gdshader`, the same paint): see-through, they don't cut a piece out of a splash behind them.
 - **Arms:** her hands went from place to place in straight lines, right past her shoulders, so the arm folded up and threw its elbow out and over; leaning into a run, "elbow behind her" was up in the air. Now each hand goes round its shoulder in an arc (`Arc` in `scripts/third_person/keres_figure.gd`) and never nearer to it than an arm folds there; the elbow turns along with the arm (`_elbow_way`).
-- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm stays nearly still along her side, the blade lying level behind her: it used to pump with every step and the blade beat up and down 40 degrees with it.
+- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm swings only a little along her side (a little more since the evening, see "The hand cannon" below), the blade lying level behind her: it used to pump with every step and the blade beat up and down 40 degrees with it.
 - In a cut and in the guard the free arm is flung out to balance her. Its hand goes on from the forearm and bends back a little; it doesn't hang off it like a claw.
 - Nothing of her arms jumps from one picture to the next any more, whatever move follows whatever move: dying in the air or in a slide, guarding out of a run or a dash (the blade came round to the other side of her in one picture), throwing the hook again right after a miss (the hand went straight through her shoulder: the launcher's hand goes in an arc too now), letting go of the hook.
 - Measured at their settings, 180 pictures a second. In a run the blade moves 10 degrees (48 before), the sword's upper arm 22 (44 before). All 346 changes from one move to another: 324 jumps of more than 18 degrees between two pictures before, 145 now, most of them the first moment of a cut, which is meant to snap.
 - An elbow thrown out over its hand, over 30 moves: up to 80% of a move before, now none in most. An arm folded right up: 32% before (cuts), now 5% at most.
 
-2026-12-26, 01:15, with the old arms still in their game and test windows of both on their screen: "still her moves espcedially the fucking arms. i dont know what the fucking problem is and why it is so hard.  feel kinda unnatural. they dont feel how arms would work..... i dont know how to describe it....", "if you need to reword anything its ok. i dont know what would be best", and then "oh ok then. so maybe indeed i saw something else". So it's open until they have played with the new ones. What isn't like a real arm yet, by the code: her shoulders are fixed to her chest (`_shoulder` in `whole_body.gd`: no collarbone, a real one rises and goes along with the arm), and her hand goes first and the arm follows it, where a real arm starts at the shoulder.
+2026-12-26, 01:15, with the old arms still in their game and test windows of both on their screen: "still her moves espcedially the fucking arms. i dont know what the fucking problem is and why it is so hard.  feel kinda unnatural. they dont feel how arms would work..... i dont know how to describe it....", "if you need to reword anything its ok. i dont know what would be best", and then "oh ok then. so maybe indeed i saw something else". So it's open until they have played with the new ones. What isn't like a real arm yet, by the code: her shoulders were fixed to her chest (no collarbone, a real one rises and goes along with the arm: since the evening hers do, `_shoulder` in `keres_figure.gd`), and her hand goes first and the arm follows it, where a real arm starts at the shoulder.
 
-The `secondarms` test holds all of it, at 180 pictures a second too (8 of its 13 checks fail on the arms from before).
+The `secondarms` test holds all of it, at 180 pictures a second too (8 of its first 13 checks failed on the arms from before).
+
+## The hand cannon, and whether her moves make sense (2026-12-26, the user's)
+
+- "when i last played, in 3rd person, the way she holded the hand cannon, and her arms looked really weird"
+- "also i think you talked about her torso before? or something like that? check if there are still stuff that could be imporved in her animations 😉 smartly"
+- "her movements in general need to make sense. or at least cartoony sense. if what i say makes sense"
+- "you can do the sword test while holding the sword normally too if you want, because i can see it's hard for you with, backhand hold :/"
+
+Shown to them as pictures, before and after, then filmed on their monitor: "i saw it to be honest while you filmed it. so we are cool. yeah i kinda liked it its ok i think for now. unless you have objections". So it's in the game.
+
+What is different (how it is made is mine):
+
+- **The hand cannon** hangs down by her side as she goes, and that arm swings a little with her steps. A shot has it up at the crosshair in the very picture of the shot, on a long arm, her right shoulder ahead; it kicks the
+  whole arm up and goes down again after about a second. Charging a shot keeps it up. Its numbers: `resources/player/carry/one_hand.tres`, "Down by her side" (how far the arm swings, how long it stays up, how hard it kicks).
+  The boomerang goes the same way: by her side, up as she throws it. Guns for two hands point at the crosshair all the time, as before. The bullet leaves from the gun held up, also right after taking it up (`Gun.fires`).
+- **No scarecrow:** an arm that does nothing is bent, or hangs. It used to be held out straight at the height of her shoulder in a jump, a fall and when she was hit.
+- **Her shoulders** go along with her arms.
+- **Running with the sword** that arm swings a little too (half as far with Hand Grip on normal: that way round the blade would beat up and down with it).
+- **A slam:** the sword is up over her where you see it, her other hand is down. (Both hands were up and the blade was hidden behind her.)
+- **Hit as she stands** she's thrown back with her face to it. She used to turn her back on it.
 
 ## Not made
 

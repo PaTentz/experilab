@@ -683,7 +683,7 @@ func _gun_checks() -> void:
 	var p = _p()
 	var body = third.body
 	var view = p.gun.view
-	await _hold_weapon(p, Weapons.slot_of(&"pistol"))
+	await _hold_weapon(p, Weapons.slot_of(&"rifle"))
 	await _frames(20)
 	var worst := 0.0
 	var ran := 0.0
@@ -700,7 +700,8 @@ func _gun_checks() -> void:
 			ran = maxf(ran, Vector2(p.velocity.x, p.velocity.z).length())
 		if go != "":
 			Input.action_release(go)
-	_check_all("third person: his gun points at what's under the crosshair, whichever way he runs", {"he ran": ran > 5.0, "at it": worst < 6.0}, {"degrees off at worst": worst})
+	_check_all("third person: a gun in both hands points at what's under the crosshair, whichever way he runs", {"he ran": ran > 5.0, "at it": worst < 6.0}, {"degrees off at worst": worst})
+	await _hold_weapon(p, Weapons.slot_of(&"pistol"))   # (one in one hand hangs by Keres' side till she shoots: `secondarms`)
 	_put(p, OPEN)
 	await _frames(20)
 	var at: Vector3 = body._held().muzzle().global_position

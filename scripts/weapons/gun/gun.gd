@@ -8,6 +8,7 @@ extends WeaponHandler
 ## kick and shake), GunPush (how a shot throws you), GunView (how it looks in your hands), GunHud, GunSounds,
 ## GunRecording, GunLab (its settings in the Lab).
 
+signal fires                  ## a shot is about to leave the barrel: whoever is seen holding it has it up now
 signal fired
 ## Every bullet: the real way it went (camera to end point).
 signal shot(from: Vector3, to: Vector3, hit_target: bool, hit_world: bool)
@@ -512,6 +513,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	if second == null and not burning_out() and GunHeat.add_bullet(inst):
 		overheated.emit()
 		tell_used(def(), &"overheat")
+	fires.emit()
 	var i := spread.next_shot()
 	if not (second != null and s.throws()):   # (a thrown second shot goes straight down your aim)
 		s.spread = current_spread(i)

@@ -41,6 +41,7 @@ class Doing:
 	var blade: BladePose          ## ...and where it is while something knocks it about: a hit on the guard, a cut that's caught (null: nothing does)
 	var broken := 0.0             ## 0..1: his guard is broken, his arm thrown out
 	var aims_at: Variant = null   ## (a gun) what it points at, in the world (Vector3)
+	var charges := 0.0            ## (a gun) 0..1: he charges a shot
 	var changing := 0.0           ## he changes weapons: 0..1..0, how far down the one in his hand is
 	var keys: Variant = null      ## the way your movement keys push him (flat, in the world: Vector3; zero: none held down). null: nobody told (a friend online)
 	var gains := 0.0              ## m/s more each second: how fast his speed over the floor grows
@@ -557,9 +558,14 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 		_alive(1.8 if d.sliding else (1.0 if d.pulled or d.guard else 0.45))
 	if _thrown < 0.3 and d.broken <= 0.0 and d.on_floor and not d.sliding and d.dash < 0.5:   # (thrown, he comes back slowly)
 		_want_quick = minf(_want_quick, lerpf(0.8, 3.0, smoothstep(0.05, 0.3, _thrown)))
-	if _carry.aims and not d.dead:   # (a gun: his chest as that gun is carried)
-		_want[BodyPose.CHEST].y = -deg_to_rad(_carry.chest_turn)
-		_want[BodyPose.CHEST].x *= 0.55
+	if _carry.aims and not d.dead:
+		_carries_a_gun()
+
+
+## A gun: his chest as that gun is carried.
+func _carries_a_gun() -> void:
+	_want[BodyPose.CHEST].y = -deg_to_rad(_carry.chest_turn)
+	_want[BodyPose.CHEST].x *= 0.55
 
 
 ## How he stands as he brakes.
@@ -1172,6 +1178,11 @@ func _weapon() -> void:
 const SWAP := 0.16             ## seconds: how long another weapon takes up from where his hand was
 var _swapped := 9.0            ## seconds since he took it
 var _swapped_at := Vector3.ZERO   ## where his hand was, seen from his chest
+
+
+## A shot is about to leave the barrel: where that is now is where it comes from.
+func has_it_up() -> void:
+	pass
 
 
 func hold(def: WeaponDef, model: WeaponModel) -> void:

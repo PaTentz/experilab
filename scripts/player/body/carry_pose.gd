@@ -17,3 +17,16 @@ extends Resource
 @export var elbow_left := Vector3(-0.45, -0.9, 0.15)   ## the way his left elbow points
 @export_range(0.0, 0.3, 0.005) var kick := 0.05   ## how far a shot pushes it back (metres)
 @export_range(0.0, 60.0, 1.0) var kick_up := 6.0   ## how far a shot throws its muzzle up (degrees)
+
+## A gun in one hand, on Keres: she carries it down by her side, throws it up at the crosshair to shoot or charge, and lets it down again (KeresFigure).
+@export_group("Down by her side")
+@export var hangs := false   ## on: she carries it like that. Off: it points where she looks all the time, and the rest of these do nothing
+@export var low := Vector3(0.17, -0.50, -0.16)   ## where her hand is as she carries it, from her shoulder (metres)
+@export_range(0.0, 1.0, 0.01) var low_swings := 0.57   ## how much that arm swings with her steps as she runs, next to an empty one (1 = as far; 0 = it hangs still)
+@export_range(0.0, 0.4, 0.01) var low_aside := 0.16   ## how much further out to her side that arm swings as she runs than an empty one (metres). More: the gun stays clear of her leg
+@export_range(0.3, 0.75, 0.01) var reach := 0.66   ## how far from her shoulder she holds it as she shoots (metres). More: a straighter arm
+@export_range(0.0, 5.0, 0.1) var stays_up := 0.9   ## seconds it stays up after a shot
+@export_range(0.0, 0.5, 0.01) var goes_up := 0.06   ## seconds it takes up as she charges a shot. (A shot itself has it up at once.)
+@export_range(0.0, 2.0, 0.05) var goes_down := 0.4   ## seconds it takes down again
+@export_range(0.0, 60.0, 1.0) var kick_arm := 32.0   ## how far a shot throws her whole arm up (degrees)
+@export_range(0.0, 90.0, 1.0) var kick_gun := 40.0   ## ...and the gun's muzzle (degrees)

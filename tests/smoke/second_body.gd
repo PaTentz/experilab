@@ -390,6 +390,9 @@ func _shot_checks(p, third) -> void:
 	var moved := []
 	for hard: float in [-1.0, 0.3, 1.0]:   # (the first with the button)
 		await _frames(50)
+		her._since_shot = 0.0   # (up already: from down at her side her chest turns with it as well, `_cannon_checks`)
+		her._gun_up = 1.0
+		await _frames(20)
 		var chest: Basis = her._chest.basis
 		var hand: Vector3 = her._hand_at[1].origin
 		var aim: Vector3 = her.held.global_basis.z.normalized()
@@ -397,16 +400,18 @@ func _shot_checks(p, third) -> void:
 			Input.action_press("fire")
 		else:
 			her.shot(hard)
-		var most := [0.0, 0.0, 0.0]
-		for i in 20:
+		var most := [0.0, 0.0, 0.0, 0.0]
+		for i in 24:
 			await _frames(1)
+			var now: Vector3 = her.held.global_basis.z.normalized()
 			most[0] = maxf(most[0], rad_to_deg((chest.inverse() * her._chest.basis).get_rotation_quaternion().get_angle()))
 			most[1] = maxf(most[1], hand.distance_to(her._hand_at[1].origin))
-			most[2] = maxf(most[2], rad_to_deg(aim.angle_to(her.held.global_basis.z.normalized())))
+			most[2] = maxf(most[2], rad_to_deg(absf(Vector2(aim.x, aim.z).angle_to(Vector2(now.x, now.z)))))   # (to the side: up and back down is its kick)
+			most[3] = rad_to_deg(aim.angle_to(now))
 		Input.action_release("fire")
 		moved.append(most)
 	_check_all("another body: a shot goes through all of her, a charged one more, and her gun stays on what you aim at", {"she feels it": moved[0][0] > 5.0 and moved[0][1] > 0.06,
-		"more of it": moved[2][0] > moved[1][0] * 1.7, "her chest doesn't move the gun": moved[1][2] < 0.5 and moved[2][2] < 0.5}, {"chest (degrees), free hand (m), gun (degrees)": moved})
+		"more of it": moved[2][0] > moved[1][0] * 1.7, "her chest doesn't move the gun": moved.all(func(m: Array) -> bool: return m[2] < 0.5), "it comes back to it": moved.all(func(m: Array) -> bool: return m[3] < 1.0)}, {"chest (degrees), free hand (m), gun to the side, off in the end (degrees)": moved})
 	# Played as someone else with a gun in the hand: your shots don't look for the one in her hand any more.
 	var had: bool = p.gun.view.outside != null
 	third.body.who = 0
@@ -1125,8 +1130,249 @@ func _arm_checks() -> void:
 		{"upper arm (1 = straight ahead)": [ahead.min(), ahead.max()], "with the other leg": [with_leg, ahead.size()]})
 	await _sword_arm_checks(p, third, her)
 	await _arm_jump_checks(p, third, her)
+	await _scarecrow_checks(p, third, her)
+	await _cannon_checks(p, third, her)
 	await _solid_again(third)
 	await _mode_back()
+
+
+## An arm that does nothing is never held out straight at the height of her shoulder: neither one with an empty hand, nor the one the sword just hangs in.
+func _scarecrow_checks(p, third, her) -> void:
+	var plays := {   # [from, her keys, how many frames, hit in this one, whether she does it]
+		"jumps": [OPEN, [[0, "move_forward", true], [20, "jump", true], [30, "jump", false]], 75, -1, func() -> bool: return not p.is_on_floor()],
+		"falls": [HIGH, [], 60, -1, func() -> bool: return not p.is_on_floor()],
+		"is hit running": [OPEN, [[0, "move_forward", true]], 60, 25, func() -> bool: return her._shaken() > 0.0],
+		"slashes in the air": [OPEN, [[0, "move_forward", true], [20, "jump", true], [30, "jump", false], [40, "fire", true], [43, "fire", false]], 75, -1, func() -> bool: return third.body._state.act == "swing" and not p.is_on_floor()],
+	}
+	var told := {}
+	for what: String in plays:
+		var one: Array = plays[what]
+		var t := {"did": 0, "arms": 0, "scarecrow": 0}
+		await _plays(p, one[0], one[1], one[2], func(f: int) -> void:
+			if f == one[3]:
+				_is_hit(p)
+			if not one[4].call():
+				return
+			t.did += 1
+			var s = third.body._state
+			var two := _arms_now(her)
+			for i in 2:
+				if i == 0 and s.act == "swing" and s.act_t < s.act_length:
+					continue
+				var a: Array = two[i]
+				t.arms += 1
+				t.scarecrow += int(a[3] < 65.0 and a[1] - a[2] > -0.2 and a[4] > 0.4))   # (hers were bent 45 degrees out there, now 80 and more)
+		told[what] = t
+	_check_all("another body: an arm that does nothing is never held out straight at the height of her shoulder, like a scarecrow's", {"she did it all": told.values().all(func(t: Dictionary) -> bool: return t.did > 8),
+		"bent, or hanging": told.values().all(func(t: Dictionary) -> bool: return t.scarecrow <= t.arms * 0.1)}, told)
+	# Coming down in a slam her sword arm is up, the other isn't, and from behind you see the blade.
+	var slam := {"did": 0, "sword hand": 9.0, "other hand": -9.0, "seen": 180.0}
+	await _plays(p, HIGH + Vector3.UP * 6.0, [[6, "slide", true], [10, "slide", false]], 60, func(_f: int) -> void:
+		if not p.slam.active() or p.is_on_floor():
+			return
+		slam.did += 1
+		if slam.did < 10:   # (on her way there)
+			return
+		var two := _arms_now(her)
+		slam["sword hand"] = minf(slam["sword hand"], two[0][1] - two[0][2])
+		slam["other hand"] = maxf(slam["other hand"], two[1][1] - two[1][2])
+		var blade: Vector3 = her.held.global_basis.y.normalized()
+		var sees: Vector3 = (her.held.global_position - root.get_camera_3d().global_position).normalized()
+		slam.seen = minf(slam.seen, rad_to_deg(asin(clampf(blade.cross(sees).length(), 0.0, 1.0)))))
+	_check_all("another body: in a slam she has the sword up over her, where you see it, and her other hand down", {"she slammed": slam.did > 14, "sword up": slam["sword hand"] > 0.15, "the other down": slam["other hand"] < 0.0, "you see the blade": slam.seen > 30.0}, slam)
+	# Hit as she stands, she's thrown back on her feet: she doesn't turn her back on it.
+	var hit := {"thrown": 0, "turned": 0.0}
+	var glides := _set_for_now([[p, "instant_ground", false], [p, "ground_decel", 14.0]])   # (at their own she stops within a picture)
+	await _plays(p, OPEN, [], 100, func(f: int) -> void:
+		if f in [3, 50]:   # (a hard one, from ahead and then from ahead of her left)
+			p.invulnerable = false
+			p.take_hit(25.0, -Vector3.FORWARD.rotated(Vector3.UP, 0.8 if f == 50 else 0.0), "test melee")
+			p.health = p.max_health
+		hit.thrown += int(f > 3 and third.body._state.on_floor and _flat_of(p).length() > 1.5)
+		hit.turned = maxf(hit.turned, rad_to_deg((-her.global_basis.z).angle_to(Vector3.FORWARD))))
+	_set_for_now(glides)
+	_check_all("another body: hit as she stands she keeps her face to it", {"it threw her": hit.thrown > 8, "not turned away": hit.turned < 35.0}, hit)
+
+
+## The hand cannon: down by her side as she goes, up at the crosshair in the very picture of a shot, down again.
+func _cannon_checks(p, third, her) -> void:
+	await _hold_weapon(p, Weapons.slot_of(&"pistol"))
+	var usual: CarryPose = her._carry
+	var c := {"pictures": 0, "ran": 0, "elbow over shoulder": -9.0, "as she runs on": -9.0, "hand under shoulder": 9.0, "wrist": 0.0, "hand": [], "with her steps": []}
+	await _plays(p, OPEN, [[20, "move_forward", true]], 100, func(f: int) -> void:
+		var a: Array = _arms_now(her)[0]
+		c.pictures += 1
+		c.ran += int(her._steps > 0.9)
+		c["elbow over shoulder"] = maxf(c["elbow over shoulder"], a[1])
+		c["hand under shoulder"] = minf(c["hand under shoulder"], a[2] - a[1])
+		c.wrist = maxf(c.wrist, a[6])
+		if her._steps > 0.9 and f > 60:   # (setting off she leans far ahead for a moment, and both her elbows come up behind her)
+			c["as she runs on"] = maxf(c["as she runs on"], a[1])
+			c.hand.append(a[1] - a[2])
+			c["with her steps"].append(her._pumps[0]))
+	c.hand = c.hand.max() - c.hand.min()
+	var share: Array = c["with her steps"]
+	c["with her steps"] = [share.min(), share.max(), usual.low_swings]
+	_check_all("another body: she carries the hand cannon down by her side, and running that arm swings", {"she ran": c.ran > 30, "elbow never over her shoulder": c["elbow over shoulder"] < 0.0, "elbow down": c["as she runs on"] < -0.07, "hand down": c["hand under shoulder"] > 0.12,
+		"her wrist can": c.wrist < 6.0, "it swings": c.hand > 0.15, "as far as the carry file says": absf(share.min() - usual.low_swings) < 0.02 and absf(share.max() - usual.low_swings) < 0.02}, c)
+	# A shot, as she runs each way: how far off the crosshair the gun points to the side, and how far up. In the picture the shot is in, and when the kick is over.
+	var shots := {}
+	for go: String in ["", "move_forward", "move_left", "move_right", "move_back"]:
+		var s := {"was down": 0.0, "at once": [], "raised": 0.0, "hand": -9.0, "then": 0.0, "bend": 180.0, "down again": 1.0, "speed": 99.0}
+		_put(p, OPEN + Vector3(0, 0, -18.0) if go == "move_back" else OPEN)   # (a wall is close behind there)
+		p.rotation.y = 0.0
+		if go != "":
+			Input.action_press(go)
+		await _frames(45)
+		s["was down"] = her._gun_up
+		var off := func() -> Vector2:
+			var to: Vector3 = (third.view.aims_at - her._model.muzzle().global_position).normalized()
+			var way: Vector3 = -her.held.global_basis.z.normalized()
+			return Vector2(rad_to_deg(Vector2(way.x, way.z).angle_to(Vector2(to.x, to.z))), rad_to_deg(asin(way.y) - asin(to.y)))
+		Input.action_press("fire")
+		await _until(func() -> bool: return third.body._flash.visible, 30)
+		Input.action_release("fire")
+		var first: Vector2 = off.call()
+		s["at once"] = [snappedf(first.x, 0.1), snappedf(first.y, 0.1), her._gun_up]
+		for i in 30:
+			await _frames(1)
+			s.raised = maxf(s.raised, off.call().y)
+			s.hand = maxf(s.hand, _arm_now(her, 0)[2].y)
+			s.speed = minf(s.speed, _flat_of(p).length())
+			if i == 29:   # (how far the kick threw her hand up: from where it points)
+				s.hand -= _arm_now(her, 0)[2].y
+			if i >= 24:
+				s.then = maxf(s.then, off.call().length())
+				s.bend = minf(s.bend, _arms_now(her)[0][3])
+		await _frames(70)
+		s["down again"] = her._gun_up
+		if go != "":
+			Input.action_release(go)
+		shots[go if go != "" else "standing"] = s
+	var all := shots.values()
+	var ran := shots.keys().all(func(go: String) -> bool: return go == "standing" or shots[go].speed > 5.0)
+	_check_all("another body: a shot has the hand cannon up at the crosshair in its very picture, whichever way she runs; it kicks her arm up, and goes down by her side again", {
+		"she ran": ran, "it was down": all.all(func(s: Dictionary) -> bool: return s["was down"] == 0.0), "up at once": all.all(func(s: Dictionary) -> bool: return s["at once"][2] == 1.0 and absf(s["at once"][0]) < 8.0 and s["at once"][1] > -4.0 and s["at once"][1] < 30.0),
+		"it kicks": all.all(func(s: Dictionary) -> bool: return s.raised > 20.0), "all of her arm": all.all(func(s: Dictionary) -> bool: return s.hand > 0.12), "then at it": all.all(func(s: Dictionary) -> bool: return s.then < 4.0),
+		"a long arm": all.all(func(s: Dictionary) -> bool: return s.bend < 50.0), "down again": all.all(func(s: Dictionary) -> bool: return s["down again"] == 0.0)}, shots)
+	await _cannon_at_once_checks(p, third, her)
+	# It's up as long as she charges a shot, and the numbers are the carry file's.
+	_put(p, OPEN)
+	await _frames(30)
+	var charged := {"up": 0, "pictures": 0}
+	Input.action_press("aim")
+	for i in 40:
+		await _frames(1)
+		if i > 8 and p.gun.second_charge + p.gun.charge > 0.0:
+			charged.pictures += 1
+			charged.up += int(her._gun_up == 1.0)
+	Input.action_release("aim")
+	await _frames(90)
+	var own: CarryPose = usual.duplicate()
+	own.stays_up = 0.0
+	own.goes_down = 0.0
+	her._carry = own
+	her.shot(0.3)
+	charged["the shot"] = her._gun_up
+	await _frames(12)
+	charged["none of it"] = her._gun_up
+	her._carry = usual
+	await _frames(100)
+	_check_all("another body: charging a shot keeps the hand cannon up, and how long it stays up is the carry file's", {"she charged": charged.pictures > 15, "up": charged.up == charged.pictures, "at 0 it's down at once": charged["the shot"] == 1.0 and charged["none of it"] == 0.0}, charged)
+	# Hit with it down, it doesn't hang there as if nothing had been.
+	var flung := {"most": 0.0, "up": 0.0}
+	await _plays(p, OPEN, [], 40, func(f: int) -> void:
+		var at: Vector3 = her._chest.basis.inverse() * ((her._shown[0][1] as Node3D).transform.origin - her.bones.get_bone_global_pose(4).origin)   # (seen from her chest: that leans back by itself)
+		if f == 5:
+			flung.was = at
+			_is_hit(p)
+		elif f > 5 and f < 20:
+			flung.most = maxf(flung.most, at.distance_to(flung.was))
+			flung.up = maxf(flung.up, her._gun_up))
+	_check_all("another body: a hit flings the arm the hand cannon hangs in", {"it hung": flung.up == 0.0, "flung": flung.most > 0.12}, flung)
+	her.shot(0.3)
+	var up: float = her._gun_up
+	p.arsenal.set_weapon(Weapons.slot_of(&"sword"))
+	await _frames(3)
+	_check("another body: the sword taken up right after a shot, nothing of the gun is left in her arm", up == 1.0 and her._gun_up == 0.0, [up, her._gun_up])
+	await _hold_weapon(p, Weapons.slot_of(&"sword"))
+
+
+## What else could catch her with it down, or make it jump.
+func _cannon_at_once_checks(p, third, her) -> void:
+	# The bullet itself leaves from the gun held up: out of an arm that hung down, and right after taking it up in place of the sword.
+	var left := {}
+	for taken_up: bool in [false, true]:
+		_put(p, OPEN)
+		p.rotation.y = 0.0
+		await _frames(60)
+		if taken_up:
+			await _hold_weapon(p, Weapons.slot_of(&"sword"))
+			p.arsenal.switch_to(Weapons.slot_of(&"pistol"))
+		var was := {"down": her._gun_up == 0.0 or taken_up, "from": Vector3.ZERO, "swapped": 9.0}
+		var sees := func(_a, _b, _c, _d) -> void:
+			was["from"] = p.gun.view.muzzle_at() - p.global_position
+		p.gun.shot.connect(sees)
+		Input.action_press("fire")
+		await _until(func() -> bool:
+			was.swapped = her._swapped if was["from"] == Vector3.ZERO else was.swapped
+			return third.body._flash.visible, 60)
+		Input.action_release("fire")
+		p.gun.shot.disconnect(sees)
+		var way: Vector3 = -her.held.global_basis.z.normalized()
+		was["points up"] = rad_to_deg(asin(way.y))
+		await _frames(28)
+		was["off"] = (was["from"] as Vector3).distance_to(p.gun.view.muzzle_at() - p.global_position)
+		left["taken up just now" if taken_up else "from down"] = was
+		await _frames(80)
+	_check_all("another body: the bullet leaves the hand cannon where she holds it up, not down by her leg, also when she has just taken it up", {"it was down": left.values().all(func(w: Dictionary) -> bool: return w.down),
+		"just taken up": left["taken up just now"].swapped < 0.16, "from up there": left.values().all(func(w: Dictionary) -> bool: return w.off < 0.2), "pointing ahead": left.values().all(func(w: Dictionary) -> bool: return w["points up"] > -4.0 and w["points up"] < 30.0)}, left)
+	# A second shot, or a punch, while the first still throws it up: it never drops from one picture to the next.
+	Engine.time_scale = 1.0 / SHARP
+	var drops := {}
+	for what: String in ["a shot", "a punch"]:
+		_put(p, OPEN)
+		await _frames(60 * SHARP)
+		var d := {"kick": 0.0, "drop": 0.0, "did": false}
+		her.shot(0.3)
+		await _frames(1)
+		var was := rad_to_deg(asin(-her.held.global_basis.z.normalized().y))
+		for i in 40:
+			if i == 8:
+				d.kick = her._kicks()
+				if what == "a shot":
+					her.shot(0.3)
+				else:
+					third.body._act("punch")
+			await _frames(1)
+			d.did = d.did or i > 8 and (what == "a shot" and her._since_kick < 0.03 or third.body._state.act == "punch")
+			var now := rad_to_deg(asin(-her.held.global_basis.z.normalized().y))
+			d.drop = maxf(d.drop, was - now)
+			was = now
+		drops[what] = d
+	Engine.time_scale = 1.0
+	_check_all("another body: a second shot or a punch while a shot still throws the hand cannon up doesn't make it drop for a picture", {"it was thrown up": drops.values().all(func(d: Dictionary) -> bool: return d.kick > 0.3 and d.did),
+		"no drop": drops.values().all(func(d: Dictionary) -> bool: return d.drop < 4.0)}, drops)
+	# A look out of her own eyes and back, right after a shot: it hangs, that shot is long gone.
+	her.shot(0.3)
+	var up: float = her._gun_up
+	third.show_from_behind(false)
+	await _frames(20)
+	third.show_from_behind(true)
+	await _frames(3)
+	_check("another body: seen from behind again the hand cannon hangs, whatever she shot before", up == 1.0 and her._gun_up == 0.0, [up, her._gun_up])
+	# Two hands on a gun are two hands also while she isn't drawn (the camera right up against her); nothing else than what says so hangs by her side.
+	await _hold_weapon(p, Weapons.slot_of(&"rifle"))
+	her.visible = false
+	var two: bool = her._two_hands() and not her._one_handed_gun()
+	her.visible = true
+	var hang := PackedStringArray()
+	for f in ["blade", "bow", "long_sight", "one_hand", "swung", "two_hands"]:
+		if (load("res://resources/player/carry/%s.tres" % f) as CarryPose).hangs:
+			hang.append(f)
+	_check_all("another body: only a gun for one hand hangs by her side, and a rifle never does because she isn't drawn", {"two hands": two, "only that": hang == PackedStringArray(["one_hand"])}, {"hang": hang})
+	await _hold_weapon(p, Weapons.slot_of(&"pistol"))
+	await _frames(20)
 
 
 const SHARP := 3   # pictures for every one a test has: 180 a second
@@ -1174,7 +1420,7 @@ func _sword_arm_checks(p, third, her) -> void:
 	_check_all("another body: running with the sword her arm hangs by her side and the blade lies still behind her, whichever way round she holds it, while her chest turns with her steps", {
 		"she ran": all.all(func(s: Dictionary) -> bool: return s.ran > 30 * SHARP), "her chest turned": all.all(func(s: Dictionary) -> bool: return s["chest swings"] > 20.0),
 		"elbow down": all.all(func(s: Dictionary) -> bool: return s["elbow up"] < -0.15), "arm": all.all(func(s: Dictionary) -> bool: return s["arm swings"] < 30.0),
-		"blade": seen.reverse["blade swings"] < 20.0 and seen.normal["blade swings"] < 38.0}, seen)
+		"blade": seen.reverse["blade swings"] < 20.0 and seen.normal["blade swings"] < 38.0}, seen)   # (going along with her chest it is 34 and 51)
 	_check_all("another body: running, her left elbow stays by her side, it doesn't flick out with every step", {"she ran": seen.reverse.ran > 30 * SHARP, "by her side": seen.reverse["left elbow goes out"] < 0.26}, seen)
 
 

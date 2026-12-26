@@ -11,3 +11,4 @@ chest_turn = -18.0
 elbow_right = Vector3(0.6, -0.8, 0.1)
 kick = 0.06
 kick_up = 16.0
+hangs = true

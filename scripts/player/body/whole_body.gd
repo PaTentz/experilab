@@ -340,6 +340,11 @@ func _weapon() -> void:
 		held.transform = _blade()
 		held.position += _pulled_in(held.transform)
 		return
+	held.transform = _gun()
+
+
+## A gun: out ahead of him, pointing where he looks.
+func _gun() -> Transform3D:
 	var c := _carry
 	var at := c.grip.lerp(c.grip_fast, _fast).lerp(c.grip_aimed, _aim)
 	at += Vector3(0.03, 0.02, -0.06) * clampf((_hips.x - 0.1) / 0.7, 0.0, 1.0)   # (leaning back in a slide: further out, his arm stays clear of his chest)
@@ -354,7 +359,7 @@ func _weapon() -> void:
 		at.z += c.kick * k * k
 		tilt += deg_to_rad(c.kick_up) * k * k
 	var pocket := Vector3(at.x, minf(at.y, 0.0) * 0.6, -0.12 * maxf(-_s.pitch, 0.0))   # (it swings up and down round his shoulder, not through his belly)
-	held.transform = Transform3D(look * Basis(Vector3.RIGHT, tilt), _half() + pocket + look * (at - Vector3(pocket.x, pocket.y, 0.0)))
+	return Transform3D(look * Basis(Vector3.RIGHT, tilt), _half() + pocket + look * (at - Vector3(pocket.x, pocket.y, 0.0)))
 
 
 # ---------------------------------------------------------------- a blade: at rest, in a cut, in the guard

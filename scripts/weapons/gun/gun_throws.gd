@@ -29,6 +29,7 @@ static func throw_shot(gun: Gun, dir: Vector3, s: GunShot) -> void:
 static func toss(gun: Gun, a: WeaponAction) -> void:
 	var player := gun.player
 	var file := a.shot as TossDef
+	gun.fires.emit()
 	var ahead := -player.global_basis.z
 	var v := ahead * file.speed + Vector3.UP * file.toss_up + player.velocity * file.toss_carry
 	var power := (gun.stats.perfect_damage_mult if gun.perfect_buff > 0.0 else 1.0) * gun.speed_mult()
