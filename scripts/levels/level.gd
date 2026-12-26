@@ -208,29 +208,26 @@ func _draw_soon() -> void:
 ## One mesh per material per PATCH x PATCH m of the map, for everything added since the last
 ## time. The grid materials lie on the world, so merging doesn't change how anything looks.
 func _draw_pending() -> void:
-	var tools := {}   # [material, patch] -> SurfaceTool
+	var joins := {}   # [material, patch] -> MeshJoin
 	var boxes := {}   # size -> its mesh (one per size, never scaled: normals stay right)
 	for i in _pending:
 		var p := parts[i]
 		if not boxes.has(p["size"]):
 			boxes[p["size"]] = Piece.box_mesh(p["size"])
-		_merge(tools, boxes[p["size"]], p["xf"], p["mat"])
+		_merge(joins, boxes[p["size"]], p["xf"], p["mat"])
 	for l: Array in _pending_looks:
-		_merge(tools, l[0], l[1], l[2])
+		_merge(joins, l[0], l[1], l[2])
 	_pending.clear()
 	_pending_looks.clear()
-	for key: Array in tools:
+	for key: Array in joins:
 		var mi := MeshInstance3D.new()
-		mi.mesh = (tools[key] as SurfaceTool).commit()
+		mi.mesh = (joins[key] as MeshJoin).commit()
 		mi.material_override = key[0]
 		_world.add_child(mi)
 
 
-static func _merge(tools: Dictionary, mesh: Mesh, xf: Transform3D, mat: Material) -> void:
+static func _merge(joins: Dictionary, mesh: Mesh, xf: Transform3D, mat: Material) -> void:
 	var key := [mat, Vector2i(floori(xf.origin.x / PATCH), floori(xf.origin.z / PATCH))]
-	if not tools.has(key):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tools[key] = st
-	for s in mesh.get_surface_count():
-		(tools[key] as SurfaceTool).append_from(mesh, s, xf)
+	if not joins.has(key):
+		joins[key] = MeshJoin.new()
+	(joins[key] as MeshJoin).add(mesh, xf)

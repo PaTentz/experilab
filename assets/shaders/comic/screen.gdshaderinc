@@ -30,14 +30,32 @@ uniform float see_into = 0.0;    // ...or a flat dark colour, this strong: in ev
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 
 float near_at(vec2 uv, mat4 inv) {
-	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
-	return v.w / max(-v.z, 1e-4);
+	return inv[2][3] * texture(depth_tex, uv).r + inv[3][3];   // (1 / how far it is: of the whole sum only this is left)
 }
 
 bool past_the_screen(vec2 uv) { return uv != clamp(uv, vec2(0.0), vec2(1.0)); }
 
 // Which of the four lines goes round it: 0 you, 1 enemies and people, 2 what flies, 3 the place.
 const vec2 WAYS[8] = { vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(0.7, 0.7), vec2(0.7, -0.7), vec2(0.92, 0.38), vec2(0.38, 0.92), vec2(0.92, -0.38), vec2(0.38, -0.92) };   // (where the line looks to both sides)
+
+// kind_heard, only for the park's own marks.
+float kind_in_park(inout vec4 there, mat3 ax) {
+	if (there.a > 0.996 || (there.a > 0.77 && there.a < 0.99)) { return 0.0; }
+	vec3 m = (there.xyz * 2.0 - 1.0) * ax;
+	if (m.z <= 0.6 || dot(m.xy, m.xy) >= 0.024) { return 0.0; }
+	there.xyz = vec3(0.5, 0.5, 0.0);
+	return m.x < -0.03 ? KIND_GRASS : m.y > 0.0 ? KIND_SOMEBODY : KIND_GROWS;
+}
+
+// VERTIGO: is there a line between two spots of something painted? Where one is much darker, or another colour.
+float paint_line(vec2 at_a, vec2 at_b, float ra, float rb, float d) {
+	float line = smoothstep(0.40, 0.56, log2(max(ra, rb) / max(min(ra, rb), 0.02))) * smoothstep(0.007, 0.018, d);
+	if (d <= 0.010 || line >= 1.0) { return line; }
+	vec3 ca = texture(picture, at_a).rgb, cb = texture(picture, at_b).rgb;
+	float la = dot(ca, vec3(0.333)), lb = dot(cb, vec3(0.333));
+	float seen = smoothstep(0.03, 0.08, min(la / max(ra * ra * 4.34, 0.002), lb / max(rb * rb * 4.34, 0.002)));   // (the pen's own black is no other colour: no line round a stroke)
+	return max(line, smoothstep(0.75, 1.10, length(ca / max(la, 0.002) - cb / max(lb, 0.002))) * seen * smoothstep(0.010, 0.022, d));
+}
 
 int whose(float kind, float rough, float d) {
 	if (kind > 0.5) { return kind < 4.5 ? int(kind + 0.5) - 1 : kind < 5.5 ? 1 : 3; }
@@ -140,7 +158,31 @@ void fragment() {
 	bool blade = raw > 0.0 && kind == KIND_GRASS, mine = raw > 0.0 && (kind == KIND_SOMEBODY || kind == KIND_GROWS);   // (the park's)
 	float round_it = 0.0;
 	int own_line = whose(kind, nr.a, d);
-	for (int r = 0; r < 6; r++) {   // (so far from it its line is looked for, all four groups at once: ComicLook says how far there's anything to find)
+#ifdef ALONE
+	const bool ones = false;
+#else
+	bool ones = lines == vec4(1.0);
+#endif
+	for (int i = 0; i < 4 && ones; i++) {   // (all four lines as they were drawn, as nearly always: the same as below, without asking whose each spot is)
+		vec2 at_a = SCREEN_UV - WAYS[i] * one * w, at_b = SCREEN_UV + WAYS[i] * one * w;
+		if (past_the_screen(at_a) || past_the_screen(at_b)) { continue; }
+		float a = near_at(at_a, INV_PROJECTION_MATRIX), b = near_at(at_b, INV_PROJECTION_MATRIX), ka = 0.0, kb = 0.0;
+		vec4 sa = texture(normal_tex, at_a), sb = texture(normal_tex, at_b);
+		if (town > 0.5) {
+			ka = kind_in_park(sa, ax);
+			kb = kind_in_park(sb, ax);
+			if (!blade && ((ka == KIND_GRASS && a > d) || (kb == KIND_GRASS && b > d))) { continue; }
+			if (!mine && ((ka > 4.5 && ka < 6.5 && a > d * 1.01) || (kb > 4.5 && kb < 6.5 && b > d * 1.01))) { round_it = 1.0; }
+		}
+		edge = max(edge, smoothstep(0.06, 0.12, abs(a + b - 2.0 * d) / max(d, 1e-4)));
+		if (!mine && max(ka, kb) > 4.5) { continue; }
+		edge = max(edge, smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d));
+		if (town > 0.5 && raw > 0.0 && max(max(sa.a, sb.a), nr.a) < 0.495) {
+			beside = max(beside, max(sa.a, sb.a));
+			if (edge < 1.0 && !blade) { edge = max(edge, paint_line(at_a, at_b, sa.a, sb.a, d)); }
+		}
+	}
+	for (int r = 0; r < 6 && !ones; r++) {   // (so far from it its line is looked for, all four groups at once: ComicLook says how far there's anything to find)
 		float out_ = r < 4 ? rings[r] : more_rings[r - 4];
 		if (out_ <= 0.0) { break; }
 		bool out_there = out_ > 1.0;   // (a thick line grows outwards: what it's round isn't eaten, least of all its thin parts)
@@ -171,19 +213,14 @@ void fragment() {
 			if (out_there && it < 3 && it == own_line) { continue; }   // (the folds in it stay as thin as they are; a house's corners don't)
 			float line = smoothstep(0.5, 0.8, length(sa.xyz - sb.xyz)) * smoothstep(0.012, 0.03, d);
 			if (town > 0.5 && raw > 0.0 && max(max(sa.a, sb.a), nr.a) < 0.495) {
-				line = max(line, smoothstep(0.40, 0.56, log2(max(sa.a, sb.a) / max(min(sa.a, sb.a), 0.02))) * smoothstep(0.007, 0.018, d));
+				line = max(line, paint_line(SCREEN_UV - o, SCREEN_UV + o, sa.a, sb.a, d));
 				beside = max(beside, max(sa.a, sb.a));
-				vec3 ca = texture(picture, SCREEN_UV - o).rgb, cb = texture(picture, SCREEN_UV + o).rgb;
-				float la = dot(ca, vec3(0.333)), lb = dot(cb, vec3(0.333));
-				float seen = smoothstep(0.03, 0.08, min(la / max(sa.a * sa.a * 4.34, 0.002), lb / max(sb.a * sb.a * 4.34, 0.002)));   // (the pen's own black is no other colour: no line round a stroke)
-				ca /= max(la, 0.002);
-				cb /= max(lb, 0.002);
-				line = max(line, smoothstep(0.75, 1.10, length(ca - cb)) * seen * smoothstep(0.010, 0.022, d));
 			}
 			edge = max(edge, line * black);
 		}
 	}
-	for (int i = 0; i < 4; i++) {   // (a line of its own colour just inside the black one, always as wide: it still has a shape in the dark)
+	if (d > 2.5 || d < 0.01) { inside = vec3(0.0); }   // (what's in your hands: its pale line would come and go in dashes)
+	for (int i = 0; i < 4 && max(inside.r, max(inside.g, inside.b)) > 0.0; i++) {   // (a line of its own colour just inside the black one, always as wide: it still has a shape in the dark)
 		vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)) * one * w * (min(lines[own_line], 1.0) + 1.1);
 		if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 		float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
@@ -196,7 +233,6 @@ void fragment() {
 	if (mine) { edge *= drawn_in; }
 	edge = max(blade ? 0.0 : edge, round_it);
 	edge *= 1.0 - glows * (town > 0.5 ? smoothstep(beside * 0.84, beside * 0.95, nr.a) : 1.0);   // (never on what shines, only beside it: the mint edge of a ledge is a hair wide from far)
-	if (d > 2.5) { inside = vec3(0.0); }   // (what's in your hands: its pale line would come and go in dashes)
 	to += inside * rim * (1.0 - red_itself) * (1.0 - edge) * smoothstep(0.01, 0.04, d);
 	to = mix(to, ink, edge);
 	ALBEDO = to;

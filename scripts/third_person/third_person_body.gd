@@ -150,7 +150,7 @@ func _become() -> void:
 		_faded.clear()
 		arcs.clear()
 		left_behind.forget()
-	him = (FIGURE if who == 0 else BackgroundReader.here(BODIES[who]) as PackedScene).instantiate() as ThirdPersonFigure
+	him = (FIGURE if who == 0 else BackgroundReader.now(BODIES[who]) as PackedScene).instantiate() as ThirdPersonFigure   # (kept: it was read again, 25 ms, in every place)
 	him.size = player.eye_stand / WholeBody.EYES   # (his eyes where yours are)
 	add_child(him)
 	him.paint(glow)

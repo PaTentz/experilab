@@ -51,7 +51,7 @@ func _reader_checks() -> void:
 			break
 	var held: Resource = load("res://assets/materials/comic/hud.tres")
 	var other := BackgroundReader.now(held.resource_path)
-	_check("reader: a file that's in memory is there at once, without waiting for the one being read", other == held and BackgroundReader._on == path and BackgroundReader._got == null, [other, BackgroundReader._on])
+	_check("reader: a file that's in memory is there at once, without waiting for the one being read", other == held and BackgroundReader._on == path and BackgroundReader._got.is_empty(), [other, BackgroundReader._on])
 	BackgroundReader.forget(held.resource_path)
 	# What is for later: a door doesn't wait for it, and what is needed sooner goes first.
 	var ways := {"while something needed is read, a door waits": BackgroundReader.holds_up()}
@@ -71,7 +71,7 @@ func _reader_checks() -> void:
 		BackgroundReader._later.erase(p)
 	_check_all("reader: what is for later holds no door up and is read last", ways)
 	(func() -> void: got.theirs = BackgroundReader.now(path)).call_deferred()
-	got.reading = BackgroundReader._on == path and BackgroundReader._got == null and BackgroundReader._thread.is_alive()
+	got.reading = BackgroundReader._on == path and BackgroundReader._got.is_empty() and BackgroundReader._thread.is_alive()
 	got.mine = BackgroundReader.now(path)
 	got.meanwhile = got.theirs != null
 	await process_frame
@@ -79,6 +79,42 @@ func _reader_checks() -> void:
 		"the same": got.mine != null and got.mine == got.theirs, "whole": got.mine != null and got.mine.get_meta(&"many", PackedFloat32Array()).size() == LONG, "nothing is on": BackgroundReader._on == ""}, got)
 	BackgroundReader.forget(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	# A door waits for many small files: one thread reads them, not one a frame. What is for later goes alone.
+	var small: Array[String] = []
+	for i in 40:
+		small.append("user://_smoke_small_%d_%d.tres" % [OS.get_process_id(), i])
+		var one := Gradient.new()
+		one.set_meta(&"nr", i)
+		ResourceSaver.save(one, small[i])
+	await _until(func() -> bool: return not BackgroundReader.busy() and BackgroundReader._thread == null, 900)
+	var threads := BackgroundReader._nr
+	for f: String in small.slice(0, 36):
+		BackgroundReader.ask(f)
+	for f: String in small.slice(36):
+		BackgroundReader.ask(f, true)
+	var alone := []
+	await _until(func() -> bool:
+		if BackgroundReader._later.has(BackgroundReader._on):
+			alone.append(BackgroundReader._with.is_empty())
+		return not BackgroundReader.busy(), 900)
+	var whole := range(40).filter(func(i: int) -> bool: return BackgroundReader._kept.get(small[i]) is Gradient and BackgroundReader._kept[small[i]].get_meta(&"nr") == i)
+	_check("reader: small files a door waits for are read together, what is for later one by one", whole.size() == 40 and BackgroundReader._nr - threads <= 4 + 12 and alone.size() >= 4 and not false in alone,
+		[whole.size(), BackgroundReader._nr - threads, alone])
+	# One of them is needed in the middle of it: it's there, and none of the others is lost.
+	for f: String in small:
+		BackgroundReader.forget(f)
+	for f: String in small:
+		BackgroundReader.ask(f)
+	await _until(func() -> bool: return BackgroundReader._on != "", 300)
+	var in_a_row := BackgroundReader._with.size()
+	var last := BackgroundReader.now(small[39])
+	var were_in := small.all(func(f: String) -> bool: return BackgroundReader._kept.has(f) or BackgroundReader.is_reading(f))
+	await _until(func() -> bool: return not BackgroundReader.busy(), 900)
+	_check("reader: one of many is needed while they are read: it is there at once, and all the others come too", in_a_row == 39 and last != null and last.get_meta(&"nr") == 39 and were_in \
+		and small.all(func(f: String) -> bool: return BackgroundReader._kept.get(f) is Gradient), [in_a_row, last, were_in])
+	for f: String in small:
+		BackgroundReader.forget(f)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
 # Run loop, in a Fight Kit fight (the test dummy): countdown -> fight (the practice box gone) ->

@@ -251,6 +251,8 @@ static func own(m: Material) -> Material:
 static func warm(info: ModeInfo) -> void:
 	if _the_one != null and _the_one.comic_look:
 		_the_one.pieces.warm(info)
+		if info.comic_city:
+			_the_one.world.expect_city()
 		_the_one.effects.warm()
 
 

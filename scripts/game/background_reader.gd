@@ -10,9 +10,12 @@ extends RefCounted
 ##   to another worker, and on a busy PC that one waits for the scripts the first holds, and the first for the file that one reads;
 ## - never call load() or load_threaded_request yourself (a check says so): here() to have it now, ask() to have it later;
 ## - here() lets the read that is on finish first;
-## - a read asked for starts once nothing was read here for a few frames.
+## - a read asked for starts once nothing was read here for a few frames;
+## - a thread's end is only seen a frame later. So when a door waits for them, small files go together: a body's hundred parts, one a frame,
+##   were 0.7 s of black (on a slower screen 2 s).
 
 const CALM_FRAMES := 4   ## a level that just came in still reads things of its own for a few frames
+const TOGETHER := 30     ## a thread goes on with the next file as long as it has read for less than this (milliseconds)
 
 static var _kept := {}                    ## path -> what was read: it stays until somebody forget()s it
 static var _waiting: Array[String] = []   ## asked for, in turn
@@ -20,7 +23,8 @@ static var _later := {}                   ## ...and nobody waits for these yet
 static var _on := ""                      ## being read now
 static var _thread: Thread                ## what reads it; it ends a moment later, once the main thread has run its deferred calls
 static var _begun: Semaphore              ## it has started
-static var _got: Resource                 ## what it read
+static var _with: Array[String] = []      ## what the same thread goes on with after that, as far as it gets
+static var _got := {}                     ## what it has read: path -> the resource
 static var _reading: Reading              ## how it reads
 static var _nr := 0                       ## every read has its own
 static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
@@ -53,7 +57,7 @@ static func ask(path: String, later := false) -> void:
 
 ## This one is on its way: being read, or waiting for its turn.
 static func is_reading(path: String) -> bool:
-	return path == _on or path in _waiting
+	return path == _on or path in _with or path in _waiting
 
 
 ## Anything is on its way.
@@ -78,7 +82,7 @@ static func now(path: String) -> Resource:
 	_last_here = Engine.get_process_frames()   # (what is in it reads more as it comes in)
 	if _kept.has(path):
 		return _kept[path]
-	if path == _on or not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: it doesn't wait for the one that is on)
+	if path == _on or path in _with or not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: it doesn't wait for the one that is on)
 		settle()
 	_waiting.erase(path)
 	_later.erase(path)
@@ -101,10 +105,13 @@ static func _finish() -> void:
 		_begun.post()   # (while it waits, a deferred call may run that comes here, too)
 		_wait_for(Reading.PATH % _nr)
 	if _on != "":
-		_kept[_on] = _got
+		_got.get_or_add(_on, null)   # (it couldn't be read)
+		_kept.merge(_got, true)
 		_later.erase(_on)
+		_waiting = _with.filter(func(path: String) -> bool: return not _got.has(path)) + _waiting
 		_on = ""
-		_got = null
+		_with = []
+		_got = {}
 
 
 ## The read needs the main thread while that waits, for the drawing and the deferred calls: load_threaded_get does both.
@@ -123,6 +130,7 @@ static func stop() -> void:
 	_waiting.clear()
 	_later.clear()
 	settle()
+	_waiting.clear()   # (what it didn't get to)
 	while _thread != null and _thread.is_alive():
 		_wait_for(Reading.TURN)   # (it ends once the deferred calls have run)
 	_end()
@@ -141,6 +149,8 @@ static func _on_frame() -> void:
 
 static func _begin(path: String) -> void:
 	_on = path
+	while not _later.has(path) and not _waiting.is_empty() and not _later.has(_waiting[0]):   # (what is for later goes alone: a fight may have to wait for the end of it)
+		_with.append(_waiting.pop_front())
 	_nr += 1
 	_begun = Semaphore.new()
 	_reading = Reading.new()
@@ -149,12 +159,17 @@ static func _begin(path: String) -> void:
 	if _thread.start(func() -> void: ResourceLoader.load(Reading.PATH % _nr, "", ResourceLoader.CACHE_MODE_IGNORE)) != OK:
 		_later.erase(path)
 		_on = ""   # (no thread to be had: it's read when it's needed)
+		_waiting = _with + _waiting
+		_with = []
 
 
 ## (On its thread.)
 static func _read() -> void:
 	_begun.post()
-	_got = load(_on)
+	var since := Time.get_ticks_msec()
+	for path: String in [_on] + _with:
+		if _got.is_empty() or Time.get_ticks_msec() - since < TOGETHER:
+			_got[path] = load(path)
 
 
 static func _end() -> void:

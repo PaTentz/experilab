@@ -84,11 +84,10 @@ func _take(c: CityCover, new: Dictionary, xf: Transform3D, box: Vector3, mat: Ma
 ## Draws the squares again, the first time they're wanted: most of the time they never are.
 func _draw_squares() -> void:
 	for mat: Material in _plain:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var all := MeshJoin.new()
 		for b: Array in _plain[mat]:
-			st.append_from(Piece.box_mesh(b[0]), 0, b[1])
-		_draw(_squares, st.commit(), mat, true)
+			all.add(Piece.box_mesh(b[0]), b[1])
+		_draw(_squares, all.commit(), mat, true)
 	_plain.clear()
 
 

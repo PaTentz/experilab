@@ -32,11 +32,11 @@ func _close(reading: bool) -> void:
 
 
 func _in_the_read() -> void:
-	var still: bool = _reader._on == FILE and _reader._got == null
-	while _reader._got == null and Time.get_ticks_msec() < PATIENCE:
+	var still: bool = _reader._on == FILE and _reader._got.is_empty()
+	while _reader._got.is_empty() and Time.get_ticks_msec() < PATIENCE:
 		OS.delay_msec(1)
 	OS.delay_msec(100)
-	print("CLOSING  in a read: %s" % (still and _reader._got != null and _reader._thread.is_alive()))
+	print("CLOSING  in a read: %s" % (still and not _reader._got.is_empty() and _reader._thread.is_alive()))
 
 
 func _in_the_work() -> void:

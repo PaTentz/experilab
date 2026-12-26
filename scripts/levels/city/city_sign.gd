@@ -37,6 +37,8 @@ extends Node3D
 @export_range(0.0, 20.0, 0.5, "suffix:m") var light_range := 7.0   ## how far that reaches
 @export var flickers := false   ## a tube that's nearly gone
 
+static var _boards := {}   # size -> its box, colour -> what it's made of: the city's 170 boards share them (the card draws those that are the same in one go)
+
 var _label: Label3D
 var _lamp: OmniLight3D
 var _t := 0.0
@@ -67,13 +69,16 @@ func _build() -> void:
 	_keep(_label)
 	if board.x > 0.0 and board.y > 0.0:
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(board.x, board.y, 0.06)
-		mi.mesh = bm
-		var m := StandardMaterial3D.new()
-		m.albedo_color = board_color
-		m.roughness = 0.6
-		mi.material_override = m
+		if not _boards.has(board):
+			_boards[board] = Piece.box_mesh(Vector3(board.x, board.y, 0.06))
+		if not _boards.has(board_color):
+			var m := StandardMaterial3D.new()
+			m.albedo_color = board_color
+			m.roughness = 0.6
+			m.set_meta(ComicWorld.STAYS, true)
+			_boards[board_color] = m
+		mi.mesh = _boards[board]
+		mi.material_override = _boards[board_color]
 		_keep(mi)
 	if street_light > 0.0:
 		_lamp = OmniLight3D.new()

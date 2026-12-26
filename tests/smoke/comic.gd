@@ -920,6 +920,18 @@ func _ahead_checks() -> void:
 	_check("comic ahead: ...and of who comes in later too: they're read as the level starts, though the comic is on", ComicPieces.redraws(chest_own) and chest_own.has_meta(&"cut_points"))
 	_check("comic ahead: switched off in the middle of a fight, the game's own shapes are ready to be cut at once", drawn.size() > 1 and his.size() == drawn.size() and his.all(func(m: Mesh) -> bool: return m.has_meta(&"cut_points")),
 		[drawn.size(), his.size(), his.filter(func(m: Mesh) -> bool: return not m.has_meta(&"cut_points")).size()])
+	# VERTIGO comes next: what stands in for its plain materials is made while you're still somewhere else, not in the frame it's built in.
+	ComicWorld._plain.clear()
+	SceneLoader.warm_mode(Modes.VERTIGO)
+	var world: ComicWorld = _comic().world
+	await _until(func() -> bool:
+		OS.delay_msec(4)
+		return not BackgroundReader.busy() and not Array(world._to_come).any(func(p: String) -> bool: return p.begins_with(ComicWorld.WORLD)), 1500)
+	var ready_then: Array = ComicWorld._plain.keys()
+	await _switch_mode(Modes.VERTIGO, 20)
+	var too_late: Array = ComicWorld._plain.keys().filter(func(p: String) -> bool: return not p in ready_then and p.ends_with("cull_back.gdshader"))
+	_check("comic ahead: what stands in for VERTIGO's plain materials is made before it comes in", ready_then.size() >= 10 and too_late.is_empty() and ComicWorld._plain.size() <= ready_then.size() + 2, [ready_then.size(), too_late, ComicWorld._plain.size()])
+	_check("comic: in VERTIGO it follows only the materials whose colour may change, not every sign's board", world._living.size() > 0 and world._living.size() < 100, world._living.size())
 	await _mode_back(10)
 
 

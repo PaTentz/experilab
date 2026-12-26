@@ -12,7 +12,8 @@ const HIP := Vector3(0.074, -0.005, 0.0) * S          # from the middle of his h
 const SHOULDER := Vector3(0.165, 0.262, 0.015) * S
 const NECK := Vector3(0.0, 0.305, -0.030) * S
 const HEAD := Vector3(0.0, 0.095, -0.050) * S
-const FAR := 35.0   # (metres)
+const FAR := 35.0    # (metres) from there on, and where you don't look, he moves every fourth frame only
+const NEAR := 6.0    # (...but not this near: you could see his shadow)
 
 # Who has which head and body, his hair's and his skin's colour (null: as it was carved), how tall he is, how his face is stretched, and if he walks with a stick.
 # What each one wears comes from what the game gave him (crowns, flowers, top hats, bald heads, a stick).
@@ -55,8 +56,18 @@ var _foot: Array[Node3D] = []
 var _upper: Array[Node3D] = []
 var _fore: Array[Node3D] = []
 var _stick: Node3D
-var _waited := 0.0          # (far off he moves every few frames only)
-var _now := {}               # where everything is, going to where the pose wants it
+var _waited := 0.0          # (how long he hasn't moved)
+var _posed := false         # where everything is, going to where the pose wants it:
+var _o := 0.0
+var _tilt := Vector3.ZERO
+var _shift := Vector3.ZERO
+var _feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _pitch: Array[float] = [0.0, 0.0]
+var _hands: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _nod := 0.0
+var _knees := Vector3.ZERO
+var _lean := Vector3.ZERO
+var _turn := 0.0
 
 
 ## In the place of the round little man who stands there.
@@ -145,10 +156,18 @@ func _down(way: Vector3, front: Vector3) -> Basis:
 	return Basis(y.cross(z), y, z)
 
 
+# So far off, or where you don't look, that nobody can tell he moves in steps.
+func _is_unseen() -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return false
+	var d := cam.global_position.distance_to(global_position)
+	return d > FAR or d > NEAR and not cam.is_position_in_frustum(global_position + Vector3.UP * 0.5) and not cam.is_position_in_frustum(global_position + Vector3.UP * 1.0)
+
+
 func _process(delta: float) -> void:
 	_waited += delta
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if not _now.is_empty() and cam != null and cam.global_position.distance_to(global_position) > FAR and (Engine.get_process_frames() + get_instance_id()) % 4 != 0:
+	if _posed and (Engine.get_process_frames() + get_instance_id()) % 4 != 0 and _is_unseen():
 		return
 	delta = _waited
 	_waited = 0.0
@@ -158,7 +177,7 @@ func _process(delta: float) -> void:
 	var tilt := Vector3(-bent, 0, 0)   # (forward is minus)
 	var shift := Vector3(0.006 * sin(t * 0.7), 0.0, 0.0) * S
 	var feet: Array[Vector3] = [Vector3(-0.088, 0.045, 0.012) * S, Vector3(0.092, 0.045, -0.010) * S]
-	var pitch := [0.0, 0.0]
+	var pitch: Array[float] = [0.0, 0.0]
 	var hands: Array[Vector3] = [Vector3(-0.215, 0.040 + 0.006 * sin(t * 1.3), -0.075) * S, Vector3(0.225, 0.085, -0.170) * S]   # (seen from his hips)
 	var nod := bent
 	var knees := Vector3(0, 0, -1)
@@ -226,24 +245,33 @@ func _process(delta: float) -> void:
 			o += 0.003 * sin(t * 1.9) * S   # breathing
 			if _stick == null:
 				hands[1] = Vector3(0.215, 0.040 + 0.006 * sin(t * 1.3 + 1.0), -0.075) * S
-	var k := 1.0 - exp(-14.0 * delta) if not _now.is_empty() else 1.0
-	var want := {"o": o, "tilt": tilt, "shift": shift, "f0": feet[0], "f1": feet[1], "p0": pitch[0], "p1": pitch[1], "h0": hands[0], "h1": hands[1], "nod": nod, "knees": knees, "lean": lean, "turn": head_turn if pose != "lie" else 0.0}
-	for w: String in want:
-		_now[w] = lerp(_now[w], want[w], k if w != "turn" else 1.0 - exp(-6.0 * delta)) if _now.has(w) else want[w]
-	_hips.position = Vector3(0, _now.o, 0) + _now.shift
-	_hips.basis = Basis.from_euler(_now.tilt)
-	_neck.rotation = Vector3(_now.nod + (0.28 if pose in ["stand", "walk", "grab"] else 0.0) + 0.02 * sin(t * 1.1), _now.turn + 0.05 * sin(t * 0.43), 0.05 * sin(t * 0.57))
+	var k := 1.0 - exp(-14.0 * delta) if _posed else 1.0
+	_o = lerpf(_o, o, k)
+	_tilt = _tilt.lerp(tilt, k)
+	_shift = _shift.lerp(shift, k)
+	for i in 2:
+		_feet[i] = _feet[i].lerp(feet[i], k)
+		_pitch[i] = lerpf(_pitch[i], pitch[i], k)
+		_hands[i] = _hands[i].lerp(hands[i], k)
+	_nod = lerpf(_nod, nod, k)
+	_knees = _knees.lerp(knees, k)
+	_lean = _lean.lerp(lean, k)
+	_turn = lerpf(_turn, head_turn if pose != "lie" else 0.0, 1.0 - exp(-6.0 * delta) if _posed else 1.0)
+	_posed = true
+	_hips.position = Vector3(0, _o, 0) + _shift
+	_hips.basis = Basis.from_euler(_tilt)
+	_neck.rotation = Vector3(_nod + (0.28 if pose in ["stand", "walk", "grab"] else 0.0) + 0.02 * sin(t * 1.1), _turn + 0.05 * sin(t * 0.43), 0.05 * sin(t * 0.57))
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var hip: Vector3 = _hips.transform * (HIP * Vector3(side, 1, 1))
-		var ankle := _two(_thigh[i], _shin[i], hip, _now["f%d" % i], THIGH, SHIN, _now.knees + Vector3(side * 0.45, 0, 0))
-		_foot[i].transform = Transform3D(Basis(Vector3.UP, -side * 0.28) * Basis(Vector3.RIGHT, _now["p%d" % i]), ankle)
-		var to: Vector3 = _now["h%d" % i]
+		var ankle := _two(_thigh[i], _shin[i], hip, _feet[i], THIGH, SHIN, _knees + Vector3(side * 0.45, 0, 0))
+		_foot[i].transform = Transform3D(Basis(Vector3.UP, -side * 0.28) * Basis(Vector3.RIGHT, _pitch[i]), ankle)
+		var to := _hands[i]
 		var from := SHOULDER * Vector3(side, 1, 1)
 		var way := (to - from).normalized()
 		var hint: Vector3 = Basis(Vector3.RIGHT, PI * 0.5) * way
 		if i == 1 and stick_on:
-			hint = _hips.basis.inverse() * _now.lean
+			hint = _hips.basis.inverse() * _lean
 		var wrist := _two(_upper[i], _fore[i], from, to, ARM, FORE, Vector3(side * 0.7, -0.25, 0.75), hint)
 		if i == 1 and _stick != null:
 			_stick.visible = stick_on
