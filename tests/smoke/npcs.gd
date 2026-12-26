@@ -107,7 +107,7 @@ func _new_park_checks() -> void:
 	var cam := root.get_camera_3d()
 	var moves := {}
 	var edge := cam.to_local(cam.project_position(Vector2(root.get_visible_rect().size.x, root.get_visible_rect().size.y * 0.5), 15.0))   # (15 m off, right at the edge of the picture)
-	for spot: Array in [["before you", Vector3(0, 0, -5)], ["farther before you", Vector3(0, 0, -20)], ["half out of the picture", edge + Vector3(1, 0, 0)], ["well out of it", edge + Vector3(5, 0, 0)], ["right behind you", Vector3(0, 0, 3)], ["behind you", Vector3(0, 0, 15)], ["far off", Vector3(0, 0, -50)]]:
+	for spot: Array in [["before you", Vector3(0, 0, -5)], ["farther before you", Vector3(0, 0, -20)], ["half out of the picture", edge + Vector3(1, 0, 0)], ["well out of it", edge * 0.6 + Vector3(9, 0, 0)], ["right behind you", Vector3(0, 0, 3)], ["behind you", Vector3(0, 0, 15)], ["far off", Vector3(0, 0, -50)]]:
 		var man := WildMan.new()
 		man.models = folk[0].look.models
 		current_scene.add_child(man)
