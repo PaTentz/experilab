@@ -54,15 +54,18 @@ func _make(him: ThirdPersonFigure) -> One:
 	var g := One.new()
 	g.skin = him.ghost_look if him.ghost_look != null else _skin
 	add_child(g.node)
-	g.bones = him.bones.duplicate() as Skeleton3D
+	g.bones = _bones_like(him.bones)
 	g.node.add_child(g.bones)
-	for m: MeshInstance3D in g.bones.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, null)
-		m.material_override = g.skin
-		g.parts.append(m)
+	for m: Node in him.bones.get_children():
+		if m is MeshInstance3D:
+			var body := _like(m as MeshInstance3D)
+			body.material_override = g.skin
+			g.bones.add_child(body)
+			body.skeleton = ^".."
+			g.parts.append(body)
 	for c in _coat_of(him):
-		var cloth := c.duplicate() as GeometryInstance3D
+		var cloth := _like(c as MeshInstance3D)
+		cloth.material_override = c.material_override
 		g.node.add_child(cloth)
 		g.parts.append(cloth)
 	g.blade.material_override = g.skin
@@ -76,15 +79,51 @@ func _make(him: ThirdPersonFigure) -> One:
 		if look == null:
 			its.set_shader_parameter(&"hot", _hot)
 		else:   # (its own colours; where its strands are is set already)
-			for u: Dictionary in look.shader.get_shader_uniform_list():
-				if look.get_shader_parameter(u.name) != null:
-					its.set_shader_parameter(u.name, look.get_shader_parameter(u.name))
+			for n: StringName in _names_of(look.shader):
+				if look.get_shader_parameter(n) != null:
+					its.set_shader_parameter(n, look.get_shader_parameter(n))
 		shape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.node.add_child(shape)
 		g.soft.append(shape)
 	for p in g.parts:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return g
+
+
+# (Not Node.duplicate(): that asks the renderer what a thing's paint was told, and waits till it's done with the picture. One picture for every shape of a first dash.)
+static func _like(m: MeshInstance3D) -> MeshInstance3D:
+	var its := MeshInstance3D.new()
+	its.mesh = m.mesh
+	its.skin = m.skin
+	its.transform = m.transform
+	its.layers = m.layers
+	its.custom_aabb = m.custom_aabb
+	its.extra_cull_margin = m.extra_cull_margin
+	PaintTold.follow(m.get_instance(), its.get_instance(), {}, [] as Array[StringName])
+	return its
+
+
+static func _bones_like(his: Skeleton3D) -> Skeleton3D:
+	var its := Skeleton3D.new()
+	for i in his.get_bone_count():
+		its.add_bone(his.get_bone_name(i))
+		its.set_bone_parent(i, his.get_bone_parent(i))
+		its.set_bone_rest(i, his.get_bone_rest(i))
+	its.transform = his.transform
+	return its
+
+
+# What can be set in it: asked once (that waits for the renderer too).
+static func _names_of(s: Shader) -> Array:
+	var id := s.get_instance_id()
+	if not _names.has(id):
+		var out: Array[StringName] = []
+		for u: Dictionary in s.get_shader_uniform_list():
+			out.append(StringName(u.name))
+		_names[id] = out
+	return _names[id]
+
+static var _names := {}   # a shader (its id) -> those
 
 
 ## `dashing`: he leaves them now.

@@ -315,7 +315,7 @@ func _draw(from: Transform3D) -> void:
 			outer = (outer - way * way.dot(outer)).normalized()
 			out[n + i] = Vector4(outer.x, outer.y, outer.z, 0.0)
 	@warning_ignore("integer_division")
-	_picture.set_data(per, n * 2 / per, false, Image.FORMAT_RGBAF, out.to_byte_array())
+	_picture = Image.create_from_data(per, n * 2 / per, false, Image.FORMAT_RGBAF, out.to_byte_array())   # (a new one: the last one may still be on its way to the graphics card)
 
 
 func _draw_hair(from: Transform3D, out: PackedVector4Array) -> void:
