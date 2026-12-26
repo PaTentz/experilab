@@ -9,6 +9,7 @@ const SELDOM := ["heal", "reload", "throw", "interact"]
 var _dice := RandomNumberGenerator.new()
 var _made := 0
 var _jobs := {}
+var _asked := {}   # particles that came into sight while you play, not with the picture (WithThePicture) -> how often
 
 
 func _initialize() -> void:
@@ -32,6 +33,9 @@ func _go() -> void:
 		node_removed.disconnect(LetGo._out)
 	if P.arg("jobs", 0) == 1:
 		process_frame.connect(_job)
+	node_added.connect(func(n: Node) -> void:
+		if n is GPUParticles3D:
+			(n as GPUParticles3D).visibility_changed.connect(_comes.bind(n)))
 	var watch: RefCounted
 	var begun := false
 	for id: String in str(P.arg("modes", "33")).split("+"):
@@ -69,6 +73,8 @@ func _go() -> void:
 		watch.says()
 	for hurried: bool in _jobs:
 		print("APART small jobs%s: %d, of them on the drawing core: %d" % [" in a hurry" if hurried else "", _jobs[hurried].size(), _jobs[hurried].count(true)])
+	for who: String in _asked:
+		print("APART the game waited for the picture as these particles came into sight (WithThePicture): %d x %s" % [_asked[who], who])
 	if _made > 0:
 		print("APART other threads made ", _made, " materials meanwhile")
 	print("APART all done")
@@ -95,6 +101,12 @@ func _makes() -> void:
 				kept[-1][1].append(m)
 				_made += 1
 		OS.delay_usec(500)
+
+
+func _comes(p: GPUParticles3D) -> void:
+	if p.is_visible_in_tree() and not WithThePicture._due.has(p):
+		var who := p.owner.scene_file_path.get_file() + " " + p.name if p.owner != null else String(p.name)
+		_asked[who] = _asked.get(who, 0) + 1
 
 
 # Who does the jobs that scripts give away? One the drawing core takes keeps the picture waiting till it's done (Godot 4.8).

@@ -54,7 +54,7 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - It makes her faster, running and cutting, up to about 40% at X, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
 - How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
-- Not thought through yet (theirs): MALFUNCTION. A hidden count goes on at X, and at XXX she loses logic and is a pure killing machine for some time (at the end of the talk).
+- Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk. Asked after it: a currency.
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -266,3 +266,13 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - **Its own, honestly:** variety is DMC and ULTRAKILL, the number is near Tony Hawk (memory), the button at the top rank is DMC5. Its own is that the rank is her body: she runs by it, and XXX is her being overfed.
 - **For building:** speed damage and AT SPEED both measure from Run Speed; AT SPEED has to measure from her fed speed. Points for damage aren't capped to the health he had left (`fighter.gd`). MULTI KILL once per hit.
 **Asked by Claude:** does the style meter work like this?
+
+**User (should the style meter work like this?):** "yes we can try it. and also i think the player needs to get some kind of currency? or points? or what?"
+**Agreed to try: the style meter as described above, with XXX on G.** Whether it gets built right now: asked.
+**Looked up:** they had decided on ONE main currency (2026-12-09), "i will think how to use it later". It's in the game as coins: a wallet that is saved, kept when you die, a counter (off in their settings). Only the old enemies ever paid it, so no enemy does now. The slot machine in the arcade takes it, nothing else does.
+**Claude's proposal (nothing agreed): what she takes out of the dead IS the currency.** It's the last line of their list: "Additional resources for weapons and equipment."
+- Every kill within the 10 m pays, times the number beside the letter. So killing from far lifts the rank but pays nothing until she comes close enough: that's what the range is for.
+- It buys upgrades for weapons, so more ways to play, not plain strength. What those are is the weapons talk's.
+- One currency only: the coins become this, kept when she dies, and the slot machine takes it too. Name, if they like it: MEAT.
+- **Worst:** money makes people go round the same easy fight for more. With the number in it, playing well pays up to three times as much, but it doesn't stop that.
+- **Near:** ULTRAKILL pays its style points out as shop money, for other versions of the guns.

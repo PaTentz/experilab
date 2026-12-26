@@ -87,6 +87,8 @@ The picture is drawn on a processor core of its own (since 2026-12-26; Project S
 
 A list or cache of your own that keeps looks (materials, shapes) gives them to `LetGo.later()` (`scripts/fx/let_go.gd`) as it lets go of them; so does whoever takes a look off a node that stays. What a node wears as it leaves is seen to by itself.
 
+Particles (`GPUParticles3D`) on something that is shown and hidden while you play: hidden themselves to begin with, then `WithThePicture.shows()` (`scripts/fx/with_the_picture.gd`), or the game waits for the picture each time they come. Ones that only start and stop need nothing.
+
 `bash tests/perf/apart.sh 34` plays them like mad that way for a minute and says what went wrong.
 
 ## What each has to do

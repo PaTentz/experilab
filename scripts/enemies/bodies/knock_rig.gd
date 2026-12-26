@@ -60,6 +60,8 @@ func _ready() -> void:
 	_light = get_node("Light")
 	_under = get_node_or_null("Under")
 	_dust = get_node_or_null("Dust")
+	if _dust != null:
+		_dust.visible = false   # (WithThePicture)
 	_bright = _light.light_energy
 	if _f == null and frame == Transform3D.IDENTITY:   # (only put somewhere to look at)
 		frame = (get_parent() as Node3D).global_transform
@@ -85,6 +87,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		if _dust != null:
 			_dust.emitting = false
+			WithThePicture.shows(_dust, false)
 		reach = 0.0 if _f == null else reach
 		return
 	rattle = move_toward(rattle, 0.0, delta * 5.0)
@@ -101,6 +104,7 @@ func _process(delta: float) -> void:
 			(c as GeometryInstance3D).set_instance_shader_parameter(&"lit", glow * (0.6 + 1.6 * rattle))
 	if _dust != null:
 		_dust.emitting = dust and breath > 0.1
+		WithThePicture.shows(_dust, true)
 	_move_arm(delta)
 
 

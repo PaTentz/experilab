@@ -23,6 +23,7 @@ func _apart_checks() -> void:
 	await _swarm_checks()
 	_told_checks()
 	await _goes_in_turn()
+	_comes_with_the_picture()
 	_rules()
 
 
@@ -151,6 +152,40 @@ func _told_checks() -> void:
 	_check("drawn apart: the shadow of what you see through hears every change of its shape, and nothing of its colours", followed == [5.0, 5.0, 7.0] and kept != 1.0, [followed, kept])
 	for m in both:
 		m.queue_free()
+
+
+# Particles come into sight right before a picture is made: at any other moment Godot waits for the one being drawn.
+func _comes_with_the_picture() -> void:
+	var W = load("res://scripts/fx/with_the_picture.gd")
+	var S = load("res://scripts/fx/swarm.gd")
+	var was: bool = S.apart
+	var them: Array[Node3D] = []
+	for i in 4:
+		them.append(GPUParticles3D.new())
+		them[i].visible = false
+		root.add_child(them[i])
+	var seen := func() -> Array: return them.slice(0, 3).map(func(p: Node3D) -> bool: return p.visible)
+	S.apart = true
+	for p in them:
+		W.shows(p, true)
+		W.shows(p, true)   # (said every frame)
+	W.shows(them[1], false)
+	var waits: Array = seen.call()
+	var hooked: bool = RenderingServer.frame_pre_draw.is_connected(W._now)
+	them[3].free()
+	RenderingServer.frame_pre_draw.disconnect(W._now)   # (nobody draws here)
+	W._now()
+	var with_it: Array = seen.call()
+	W.shows(them[0], false)
+	var gone: Array = seen.call()
+	S.apart = false
+	W.shows(them[0], true)
+	var at_once: Array = seen.call()
+	S.apart = was
+	_check("drawn apart: particles come into sight with the next picture and go at once; not those hidden again before it, nor one that's gone by then; without a core of its own they come at once",
+		waits == [false, false, false] and hooked and with_it == [true, false, true] and gone == [false, false, true] and at_once == [true, false, true] and W._due.is_empty(), [waits, hooked, with_it, gone, at_once, W._due.size()])
+	for p in them.slice(0, 3):
+		p.queue_free()
 
 
 # Godot 4.8 can freeze for good when a material goes in the picture it was changed in, and a texture that goes before it counts as such a change.
