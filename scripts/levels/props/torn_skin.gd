@@ -86,6 +86,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(LevelEvents.GROUP)
 		LabKnobs.join(self)   # (its knobs in the Lab: lab_section below)
+		Sfx.warm(sound)   # (made now, on another thread: made as it tears, the game stood still for 50 to 60 ms)
 		var body := StaticBody3D.new()
 		body.collision_layer = Layers.SOLID
 		body.collision_mask = 0

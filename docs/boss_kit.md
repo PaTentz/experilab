@@ -393,7 +393,7 @@ are the arena's: `FightArena.retry`, `FightRecords`.
   a part of it comes off first (`loses`: the head), or it does an animation where it is. After which death: your blade, a shot, its own shot sent back. It counts as dead from your hit on and hurts nobody;
   any hit of yours on it ends it. Its rig and its AnimationPlayer go on working meanwhile (its rig mustn't stop at `died`), the dead body's pieces follow them.
   `AfterDeath.of(fighter).left()` tells the rig how many seconds it still goes on: for knees that go soft, kicks that get slower.
-- Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead, so they don't stutter.
+- Sounds: a `SoundDef` on the move (`tell`, `swing`) or on `Feel`. The first enemy of a kind gets its sounds built ahead (`Sfx.warm`), its shots' and its parts' too, so they don't stutter. Anything else with a `SoundDef` of its own (a level piece) calls `Sfx.warm(sound)` in its `_ready`.
 - Music: `music` on its `FighterDef`, or on a phase.
 
 ## Tuning and trying it
