@@ -4,8 +4,9 @@ Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets buil
 
 ## Where it stands (2026-12-26)
 - Looked up how other games do it and what people like about them (below), and what a hit and a kill do in this game today.
-- **Claude's pick for what is missing most (nothing agreed):** the enemies hardly feel your cuts. Proposal: THE BODY GOES WITH THE CUT.
-- **Asked by Claude:** make a short before and after of it first, on Sidekick, outside their game?
+- **Kept (the user: "lets keep that idea"), not to be built yet:** THE BODY GOES WITH THE CUT. The enemies hardly feel your cuts today.
+- They want to discuss more first. The before and after clip of it wasn't asked for: it waits.
+- **Asked by Claude:** when you kill somebody, should the half you cut off fly into the next one?
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -29,6 +30,23 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - **Known from:** nearly every good action game does it. The rule "small hits don't stop them, the big one always does" is Bayonetta's. Nearer to our own: the body goes along the very line you cut, and that same line cuts it in two when it dies. Two of ours have half of it already: Cold Cuts and Potluck.
 - **For building:** the bodies are stiff pieces turned by code, so it's a short extra turn on top of the pose, for the ones you just hit: expected cheap with 30, not measured. Cold Cuts (`cold_cuts_rig.gd`, `_on_hit`) and Potluck (`potluck_rig.gd`, `_hurt`) show how. Nearly every enemy has a `flinch` animation that your cuts never set off.
 - **Open:** whether the third cut really breaks attacks off or it's only looks; whether bosses do any of it (the Blade has his own rules); guns.
+
+**User (2026-12-26), to THE BODY GOES WITH THE CUT and the offer of a clip:** "lets keep that idea, but lets discuss more :D"
+**So: kept.** Not a yes to building it, and none to the third cut breaking attacks off (not talked about yet).
+
+**Next, what a kill leads to. Looked up:**
+- The half you cut off slides away at about 2 m/s and drops at your feet. A dead one you punch flies at 20 m/s, but through everybody: the dead touch only walls and floors.
+- What a kill gives you: health, the hook ready again, points. Nothing that has to do with the next enemy.
+- They aim their cuts already: 72 of the 258 cuts that landed went where they flicked the mouse.
+
+**Claude's proposal (nothing agreed): THE NEXT ONE GETS HIM IN THE FACE.** The half you cut off flies the way your blade went, into the next one.
+- Cut to the right, and the top half of the Sidekick flies right, into the Headsman. It hurts him and knocks him out of what he was doing. A small one goes down with it.
+- What's left stays at your feet, to go on hitting.
+- It bends a little toward whoever stands that way, or nobody would ever hit anything with it at her speed.
+- **Why:** it makes a kill the start of the next one, and gives you something to try for ("can I get him with that?"), which is what keeps people playing. It's the same rule as THE BODY GOES WITH THE CUT: everything goes where your blade goes, alive or dead.
+- **Worst:** waves are often 2 to 6 in a hall 72 m wide, so many times there is nobody to hit. And in a crowd it could kill for you, so a body thrown by a body shouldn't go on for ever.
+- **Near:** God Hand knocks the dead into others (from the weapons talk). The dead flying the way you cut them: not found in a quick look then.
+- It came up in the weapons talk as upgrades (WRONG WAY DOWN and PASS IT ON, [upgrades_talk.md](upgrades_talk.md)), no verdict there. Here it would be how the sword always kills.
 
 ## What the game does today (looked up in the code, with their MAIN)
 
