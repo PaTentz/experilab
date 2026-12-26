@@ -174,7 +174,7 @@ func at_top() -> bool:
 	return book != null and rank >= 0 and rank == book.ranks.size() - 1
 
 
-## How far into the rank now (0..1): the bar under the letter. (At the top it's full: what goes on filling there, you don't see. Malfunction.)
+## How far into the rank now (0..1): how full its word is. (At the top it's full: what goes on filling there, you don't see. Malfunction.)
 func progress() -> float:
 	if different_on and at_top():
 		return 1.0

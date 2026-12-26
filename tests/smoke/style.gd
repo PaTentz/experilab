@@ -300,7 +300,11 @@ func _malfunction_checks(player, m, main) -> void:
 	var on: bool = x.active and hud.showing()["shown_letter"] == "XXX" and hud.showing()["key"] == "" and not x.ready_now
 	var from: Vector3 = player.global_position
 	await _frames(20)
-	on = on and absf(hud.showing()["blood"] - x.share_left()) < 0.1   # (the blood in the letters is how much of it is left)
+	var was_left: float = x.left
+	x.left = x.lasts * 0.4
+	await _frames(20)
+	on = on and x.share_left() < 0.45 and absf(hud.showing()["blood"] - x.share_left()) < 0.1   # (the blood in the letters is how much of it is left)
+	x.left = was_left
 	var stays: bool = player.global_position.distance_to(from) < 0.5   # (nothing held: she's yours)
 	Input.action_press("fire")
 	for f in [crowd[0], crowd[1], crowd[2], crowd[3]]:   # (you look from one to the next)
@@ -558,6 +562,10 @@ func _style_ui_checks(player, m, main) -> void:
 	m._update_rank(false)
 	await _frames(1)
 	var next_one: float = ui.showing()["blood"]   # (up: the next one starts empty)
+	m.points = m._points_at(3.8)
+	m._update_rank(false)
+	await _frames(1)
+	var dropped: float = ui.showing()["blood"]   # (down: the one before starts full, and sinks)
 	var back: float = await fill.call(3.8)
 	ui.blood_fills = false
 	await _frames(1)
@@ -566,8 +574,8 @@ func _style_ui_checks(player, m, main) -> void:
 	m.reset()
 	await create_timer(0.5).timeout
 	_check("style UI: the word fills with blood as far as you are to the next rank (a fifth, then four fifths), the next one starts empty, and it sinks again as you drop; switched off, or with no rank, there's none",
-		absf(low - 0.2) < 0.03 and absf(high - 0.8) < 0.03 and next_one < 0.1 and absf(back - 0.8) < 0.03 and plain < 0.0 and ui.showing()["blood"] < 0.0,
-		[low, high, next_one, back, plain, ui.showing()["blood"]])
+		absf(low - 0.2) < 0.03 and absf(high - 0.8) < 0.03 and next_one < 0.1 and dropped > 0.9 and absf(back - 0.8) < 0.03 and plain < 0.0 and ui.showing()["blood"] < 0.0,
+		[low, high, next_one, dropped, back, plain, ui.showing()["blood"]])
 	# The letter and its word are one: its first letter big. Two and three letters: a word for each, on each other.
 	var written := {}
 	for r in m.book.ranks.size():

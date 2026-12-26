@@ -37,7 +37,7 @@ const BLOOD := Color(0.42, 0.02, 0.04)   ## (darker than any red that means "onl
 @export_range(8, 100, 1) var word_size := 38
 ## Two and three words on each other (SS, SSS): each this big, of one alone.
 @export_range(0.3, 1.0, 0.05) var stack_size := 0.75
-## The "heals x1.8" line under the bar (what your rank does to your heals), in pixels.
+## The "heals x1.8" line under the word (what your rank does to your heals), in pixels.
 @export_range(8, 40, 1) var heal_size := 15
 ## Feed lines, in pixels.
 @export_range(8, 40, 1) var feed_size := 17
@@ -59,6 +59,7 @@ var _last := {}         ## the last rank shown: {letter, word, color} (it fades 
 var _gone_at := -10.0
 var _t := 0.0            ## its clock: game seconds, not slowed by hit-stop or slow-mo
 var _blood: BloodLetter  ## the letter's face, when it fills with blood
+var _over: Control       ## what a hit broke falls in front of it all
 var _number := 1.0       ## the number shown last...
 var _number_at := -10.0  ## ...and when it last went up
 
@@ -71,6 +72,11 @@ func _ready() -> void:
 	_blood = BloodLetter.new()
 	_blood.name = "BloodLetter"
 	add_child(_blood)
+	_over = Control.new()
+	_over.name = "Broken"
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.draw.connect(_draw_broken)
+	add_child(_over)
 
 
 func _process(delta: float) -> void:
@@ -90,6 +96,7 @@ func _process(delta: float) -> void:
 		if _meter.rank >= 0:
 			_blood.fills(_filled(), delta / maxf(Engine.time_scale, 0.001))
 	queue_redraw()
+	_over.queue_redraw()
 
 
 func _on_rank(r: int, up: bool, by_hit: bool) -> void:
@@ -159,7 +166,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var now := _now()
 	var k := size_mult
-	var solid := rank_opacity * (clampf((now - _came_at) / rank_fade_in, 0.0, 1.0) if rank_fade_in > 0.0 else 1.0)
+	var solid := _solid(now)
 	var right := size.x - from_right * k
 	var base := Vector2(right, size.y * from_top)   # the letter's baseline, right edge
 	var d := _meter.rank_def()
@@ -172,17 +179,6 @@ func _draw() -> void:
 		_blood.shows([])
 	else:
 		y = _draw_word(font, lines, base, k, now, col, a * solid)
-	# The one a hit broke: two halves of its big letters falling apart.
-	if not _broke.is_empty():
-		var t := now - float(_broke["t"])
-		if t > 0.5:
-			_broke = {}
-		else:
-			var c := Color(BLOOD if blood_fills else Color(_broke["color"]), 0.8 * (1.0 - t / 0.5) * solid)
-			var fall := Vector2(0.0, 260.0 * t * t + 30.0 * t)
-			for b: Array in _broke["at"]:
-				_slanted(font, b[2] + Vector2(-78.0 * t, 0.0) + fall, b[0], b[1], c, 4, -0.9 * t)
-				_slanted(font, b[2] + Vector2(78.0 * t, 0.0) + fall * 1.2, b[0], b[1], Color(c, c.a * 0.7), 4, 0.9 * t)
 	if d == null and _meter.feed.is_empty():
 		return
 	if d != null:
@@ -219,6 +215,28 @@ func _draw() -> void:
 			var tgw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 			_slanted(font, Vector2(right - tw + slide - tgw - 8.0 * k, fy), tag, ts, Color(e.get("tag_color", Color.WHITE), 0.95 * fa), 3)
 		fy += fs + 4.0 * k
+
+
+## How solid the word is, coming in.
+func _solid(now: float) -> float:
+	return rank_opacity * (clampf((now - _came_at) / rank_fade_in, 0.0, 1.0) if rank_fade_in > 0.0 else 1.0)
+
+
+## The one a hit broke: two halves of its big letters falling apart.
+func _draw_broken() -> void:
+	if _broke.is_empty() or not _visible_now():
+		return
+	var now := _now()
+	var t := now - float(_broke["t"])
+	if t > 0.5:
+		_broke = {}
+		return
+	var font := get_theme_default_font()
+	var c := Color(BLOOD if blood_fills else Color(_broke["color"]), 0.9 * (1.0 - 4.0 * t * t) * _solid(now))
+	var fall := Vector2(0.0, 260.0 * t * t + 30.0 * t)
+	for b: Array in _broke["at"]:
+		_slanted(font, b[2] + Vector2(-78.0 * t, 0.0) + fall, b[0], b[1], c, 4, -0.9 * t, _over)
+		_slanted(font, b[2] + Vector2(78.0 * t, 0.0) + fall * 1.2, b[0], b[1], Color(c, c.a * 0.7), 4, 0.9 * t, _over)
 
 
 ## The rank's word as it's written: [[its big letters, the rest]], a line for each letter of the rank when it has a word for each (SS: Skull Splitter). While
@@ -269,7 +287,8 @@ func _draw_word(font: Font, lines: Array, base: Vector2, k: float, now: float, c
 	var pieces := []
 	_letters_at = []
 	for i in said.size():
-		var at := from + Vector2(0.0, gap * s * i) + jerk * (1.0 if i % 2 == 0 else -1.0)
+		var at := from + Vector2(0.0, gap * (said.size() - 1) - gap * s * (said.size() - 1 - i)) + jerk * (1.0 if i % 2 == 0 else -1.0)
+		# (its last line stays where it is while it slams in: what's under it is never covered)
 		var up := gap * (said.size() - 1 - i) / whole
 		_letters_at.append([said[i][0], ls, at])
 		if jerk != Vector2.ZERO:   # (another one of it, out of place)
@@ -278,13 +297,13 @@ func _draw_word(font: Font, lines: Array, base: Vector2, k: float, now: float, c
 			var place := _leaning(at + Vector2(part[2] * s, 0.0), 0.0, s)
 			if blood_fills:
 				_edge(font, place, part[0], part[1], a)
-				pieces.append([part[0], part[1], place, up])
+				pieces.append([part[0], part[1], place, up, part[2] / maxf(wide, 1.0)])
 			else:
 				draw_set_transform_matrix(place)
 				draw_string_outline(font, Vector2.ZERO, part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, part[1], part[3], Color(0, 0, 0, a * 0.8))
 				draw_string(font, Vector2.ZERO, part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, part[1], Color(part[4], a))
 				draw_set_transform_matrix(Transform2D.IDENTITY)
-	_blood.shows(pieces, font, tall, whole, a)
+	_blood.shows(pieces, font, tall, whole, wide, a)
 	_beside(font, from + Vector2(-14.0 * k, 0.0), k, now, a)
 	return base.y + gap * (said.size() - 1)
 
@@ -326,13 +345,13 @@ func _leaning(at: Vector2, rot := 0.0, bigger := 1.0) -> Transform2D:
 	return Transform2D(rot, Vector2.ONE * bigger, 0.0 if PixelHud.on else slant, at)   # (a positive skew leans the tops forward)
 
 
-## Text leaning forward, with a dark outline. `rot`: a turn (the broken halves).
-func _slanted(font: Font, at: Vector2, text: String, fsize: int, col: Color, outline: int, rot := 0.0) -> void:
-	draw_set_transform_matrix(_leaning(at, rot))
+## Text leaning forward, with a dark outline. `rot`: a turn (the broken halves), `on`: what draws it.
+func _slanted(font: Font, at: Vector2, text: String, fsize: int, col: Color, outline: int, rot := 0.0, on: CanvasItem = self) -> void:
+	on.draw_set_transform_matrix(_leaning(at, rot))
 	if outline > 0:
-		draw_string_outline(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, outline, Color(0, 0, 0, col.a * 0.8))
-	draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		on.draw_string_outline(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, outline, Color(0, 0, 0, col.a * 0.8))
+	on.draw_string(font, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _now() -> float:

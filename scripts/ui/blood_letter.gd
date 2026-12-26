@@ -20,7 +20,7 @@ var _side := 1.0
 var _meant := 0.0
 var _clock := 0.0
 var _font: Font
-var _pieces: Array = []       ## [[words, their size, where their line begins, how high that line is over the lowest one (0..1)]]
+var _pieces: Array = []       ## [[words, their size, where their line begins, how high that line is over the lowest one (0..1), how far along it they begin (0..1)]]
 var _alpha := 1.0
 
 
@@ -52,18 +52,19 @@ func fills(to: float, delta: float) -> void:
 	_paint.set_shader_parameter(&"clock", _clock)
 
 
-## What it shows: `pieces` (as above). How high a big letter is, and all of it. No pieces: nothing.
-func shows(pieces: Array, font: Font = null, tall := 1.0, whole := 1.0, alpha := 1.0) -> void:
+## What it shows: `pieces` (as above). How high a big letter is, all of it, and how wide. No pieces: nothing.
+func shows(pieces: Array, font: Font = null, tall := 1.0, whole := 1.0, wide := 1.0, alpha := 1.0) -> void:
 	visible = not pieces.is_empty() and alpha > 0.0
 	_pieces = pieces
 	_font = font
 	_alpha = alpha
 	_paint.set_shader_parameter(&"tall", maxf(tall, 1.0))
 	_paint.set_shader_parameter(&"whole", maxf(whole, 1.0))
+	_paint.set_shader_parameter(&"wide", maxf(wide, 1.0))
 	queue_redraw()
 
 
 func _draw() -> void:
 	for p: Array in _pieces:
 		draw_set_transform_matrix(p[2])
-		draw_string(_font, Vector2.ZERO, p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, p[1], Color(p[3], 1, 1, _alpha))
+		draw_string(_font, Vector2.ZERO, p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, p[1], Color(p[3], p[4], 1, _alpha))
