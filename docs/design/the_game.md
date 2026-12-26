@@ -231,3 +231,17 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - **Worst:** the bosses. Against the Blade it would have happened 17 times in these recordings, and 10 s in which she can't die are a gift in a fight that has to be learnt.
 - **Near (memory):** rage modes (God of War, Devil May Cry, DOOM's berserk), but those you switch on; Evangelion, where the machine goes berserk by itself. MadWorld is black and white with red blood.
 **Asked by Claude:** do you still steer her while she malfunctions? Claude's pick: yes.
+
+**User (do you still steer her while she malfunctions?):** "i kinda like that concept. but i m still not sure about stuff, like what happens when the effect ends. or, the player should feel like they are able to "control?" when they want to "activate" XXX. i may not be describing it correctly. what i basically mean, is that XXX should NOT feel like it's getting in the way. if you know what i am saying"
+- **Kinda liked: the concept.** Not sure yet: what happens when it ends.
+- **Theirs: the player has a say in when XXX starts, and it must NOT feel like it's getting in the way.**
+**Out (Claude's, they get in the way):** it starts by itself; she shuts down and is at her slowest after it; no guard; the screen falls to pieces.
+**Claude's new version (nothing agreed):**
+- **Ready:** after 15 s at X in one go, still hidden. You only see it on her: her arms twitch, the red light in them flickers. No bar, no text.
+- **You let it out** with a button, or you don't. Fall out of X and it's gone.
+- **While it lasts,** about 10 s: every button does what it always does, only each attack throws her at the nearest one. Press again and it stops at once.
+- **When it ends:** nothing is taken from her, she's still at X. To have it again: another 15 s at X.
+- She can still be hurt and die, and the warnings stay as they are (the ring, red, white), so it's no free pass against a boss. The bare ink look stays an idea: red has to go on meaning a blow.
+- **Worst:** a mode you switch on is what Devil May Cry has (memory). What's left of its own: nobody tells you it's there, and you have to hold X for it.
+- **Open:** which button, and how you find out about it if it's hidden.
+**Asked by Claude:** she shows it's ready, and you decide when: like that?
