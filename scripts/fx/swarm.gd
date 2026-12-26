@@ -5,15 +5,18 @@ extends MultiMesh
 ## two steps. Godot can do the gliding, but not while it draws on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread
 ## Model: Separate): it would work on the same numbers from two cores at once. So then it's done here, over there. Otherwise it's left to Godot.
 ## Put them with put() and jump(), tell their paint something with tell(), never with MultiMesh's own set_instance_...(), and hand it to its node with drawn_by().
+## (Only a colour of its own is still set with set_instance_color(): that's safe, it just doesn't glide then.)
 ## Another MultiMesh that changes while it's shown doesn't glide then (Swarm.begins): two cores on the same numbers can end the game.
 
 const NOTHING := Color(0, 0, 0, 0)        ## what a paint hears that was never told anything
+const NOWHERE := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)   ## where one is that was never put anywhere: of no size
 const MOST_DUE := 6                       ## steps nobody drew (the window is down): past this all of them are put in their place at once
 
 static var apart := false                 ## the picture is drawn on a core of its own (begins)
 
 static var _gliding: Array[Swarm] = []    # the ones with something on its way
 
+var _by: MultiMeshInstance3D              # what draws it
 var _at: Array[Transform3D] = []          # where each was put last
 var _step := -1                           # the step these are of:
 var _who := PackedInt32Array()            # those put somewhere in it...
@@ -39,7 +42,8 @@ static func begins(tree: SceneTree) -> void:
 
 
 func _init() -> void:
-	transform_format = MultiMesh.TRANSFORM_3D
+	if transform_format != MultiMesh.TRANSFORM_3D:   # (read out of a saved scene it is already, and full: Godot says no then)
+		transform_format = MultiMesh.TRANSFORM_3D
 
 
 ## Room for this many. What was in there is gone.
@@ -47,6 +51,7 @@ func make_room(many: int) -> void:
 	instance_count = many
 	_at.clear()
 	_at.resize(many)
+	_at.fill(NOWHERE)
 	_nth.clear()
 	_nth.resize(many)
 	_step = -1
@@ -73,6 +78,7 @@ static func like(other: MultiMesh, many: int) -> Swarm:
 ## `node` draws it.
 func drawn_by(node: MultiMeshInstance3D) -> void:
 	node.multimesh = self
+	_by = node
 	if apart:
 		_not_by_godot(self)
 
@@ -154,10 +160,13 @@ func _place_of(i: int) -> int:
 	var now := Engine.get_physics_frames()
 	if now != _step:
 		_next_step(now)
-	elif _lent:   # (put between two steps, and they were drawn already)
+	elif _lent:   # (put between two steps, and they were handed over already. Every list: packed ones are the same one over there too)
+		_who = _who.duplicate()
 		_from = _from.duplicate()
 		_to = _to.duplicate()
-		_lent = false   # (packed lists copy themselves)
+		_said_from = _said_from.duplicate()
+		_said_to = _said_to.duplicate()
+		_lent = false
 	var n := _nth[i]
 	if n < _who.size() and _who[n] == i:
 		return n
@@ -194,10 +203,15 @@ func _next_step(now: int) -> void:
 
 static func _before_picture() -> void:
 	var now := Engine.get_physics_frames()
-	var part := Engine.get_physics_interpolation_fraction()
+	var now_at := Engine.get_physics_interpolation_fraction()
 	for i in range(_gliding.size() - 1, -1, -1):
-		if not _gliding[i]._glide(now, part):
+		if not _gliding[i]._glide(now, now_at if _gliding[i]._does_glide() else 1.0):
 			_gliding.remove_at(i)
+
+
+# Not when its node says it's to be where it's put at once (its Physics Interpolation: Off, or of what it hangs on).
+func _does_glide() -> bool:
+	return not is_instance_valid(_by) or _by.is_physics_interpolated_and_enabled()
 
 
 # Handed over for this picture. False: nothing is on its way any more.
@@ -209,7 +223,7 @@ func _glide(now: int, part: float) -> bool:
 		_next_step(now)
 		_step = -1
 	if _all_due:   # (each where it is now; those on their way come after)
-		_due = [[PackedInt32Array(range(_at.size())), _at.duplicate(), _said]]
+		_due = [[PackedInt32Array(range(_at.size())), _at.duplicate(), _said.duplicate()]]
 		_all_due = false
 	elif _due.size() == 1 and _due[0][0] == _who:   # (the same ones go on: as always)
 		_due = []
@@ -238,6 +252,6 @@ static func _put_them(which: RID, due: Array, who: PackedInt32Array, from: Array
 
 ## Part of the way from `a` to `b`, as Godot does it. `turns`: it stays as big as it is while it turns.
 static func between(a: Transform3D, b: Transform3D, part: float, turns := false) -> Transform3D:
-	if turns:
+	if turns and not is_zero_approx(a.basis.determinant()) and not is_zero_approx(b.basis.determinant()):   # (what has no size has no turn)
 		return a.interpolate_with(b, part)
 	return Transform3D(a.basis.x.lerp(b.basis.x, part), a.basis.y.lerp(b.basis.y, part), a.basis.z.lerp(b.basis.z, part), a.origin.lerp(b.origin, part))

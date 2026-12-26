@@ -32,11 +32,13 @@ func _go() -> void:
 			load("res://scripts/game/game_flow.gd").play(int(id))
 			for i in 40:
 				await process_frame
+		var played := 0
 		for i in P.arg("frames", 600):
 			await physics_frame
 			var you: Node3D = get_first_node_in_group("player")
 			if you == null or not you.is_inside_tree():
 				continue
+			played += 1
 			you.set("invulnerable", _dice.randf() < 0.98)
 			if i == 5:
 				_later_wave()
@@ -47,7 +49,9 @@ func _go() -> void:
 				you.arsenal.switch_to(_dice.randi_range(0, 9))
 			if i % 25 == 3:
 				_something(_dice.randi_range(0, 9), you, fighters.all())
-		print("APART mode ", id, ": done, ", fighters.all().size(), " enemies there")
+		if played < int(P.arg("frames", 600)) / 2:
+			print("APART nobody played in mode ", id, ": ", played, " ticks")
+		print("APART mode ", id, ": done, ", played, " ticks played, ", fighters.all().size(), " enemies there")
 	print("APART all done")
 	OS.kill(OS.get_process_id())   # (as fast as it goes: closing the game is looked at elsewhere)
 

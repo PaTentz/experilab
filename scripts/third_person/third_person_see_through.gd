@@ -15,7 +15,7 @@ var _parts := {}   ## Fighter -> its pieces: each with how see-through it is by 
 var _layers := {}  ## Fighter -> the most of its pieces that were in front of each other between them (hide, ribs, guts). Not in the comic: there it's one picture
 var _drawn := false   ## they're drawn as in the comic now
 
-static var _rooms := {}   # a swarm -> the room it takes (_room_of)
+static var _rooms := {}   # a swarm -> [the room it takes, the picture it was last asked for in] (_room_of)
 
 const LOOKS_AGAIN := 10   ## frames: has it grown new pieces meanwhile (a hand, a slice), or lost some?
 
@@ -130,9 +130,12 @@ static func _room_of(g: GeometryInstance3D) -> AABB:
 	if not _rooms.has(which):
 		if _rooms.size() > 100:   # (most of them long gone)
 			_rooms.clear()
-		_rooms[which] = g.get_aabb()
-	RenderingServer.call_on_render_thread(ThirdPersonSeeThrough._ask_room.bind(which))
-	return _rooms[which]
+		_rooms[which] = [g.get_aabb(), -1]
+	var known: Array = _rooms[which]
+	if known[1] != Engine.get_process_frames():   # (once a picture)
+		known[1] = Engine.get_process_frames()
+		RenderingServer.call_on_render_thread(ThirdPersonSeeThrough._ask_room.bind(which))
+	return known[0]
 
 
 static func _ask_room(which: RID) -> void:
@@ -140,7 +143,8 @@ static func _ask_room(which: RID) -> void:
 
 
 static func _hear_room(which: RID, room: AABB) -> void:
-	_rooms[which] = room
+	if _rooms.has(which):
+		_rooms[which][0] = room
 
 
 ## How see-through each of so many pieces in front of each other must be for all of them together to be `all`: one by one at 0.8, Rawhide's hide, ribs and guts

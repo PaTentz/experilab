@@ -2,14 +2,13 @@ extends "res://tests/helpers/suite.gd"
 ## The picture is drawn on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread Model: Separate): what that needs of our scripts.
 ## (Whether it draws the same, and holds: bash tests/perf/apart.sh, hidden, about a minute.)
 
-const RIGHT := {   ## what asks the renderer something back all the same, and why that's fine
-	"scripts/fx/paint_told.gd": "it asks where the picture is made",
-	"scripts/third_person/third_person_see_through.gd": "it asks where the picture is made",
-	"scripts/projectiles/spread.gd": "only when the Lab changes how many there may be",
-	"scripts/projectiles/cut_slit.gd": "once, as it's cut",
-	"scripts/enemies/bodies/deepmouth_remains.gd": "once, as it dies",
-	"scripts/enemies/bodies/big_mouth_rig.gd": "once, as it's thrown",
-	"scripts/game/hitch_watch.gd": "only after a frame that was slow already",
+const RIGHT := {   ## the functions that ask the renderer something back all the same, and why that's fine
+	"scripts/fx/paint_told.gd: _copy": "it asks where the picture is made",
+	"scripts/fx/paint_told.gd: _follow": "it asks where the picture is made",
+	"scripts/third_person/third_person_see_through.gd: _ask_room": "it asks where the picture is made",
+	"scripts/projectiles/cut_slit.gd: floor_goes": "once, as the floor it's in goes",
+	"scripts/enemies/bodies/deepmouth_remains.gd: take": "once, as it dies",
+	"scripts/game/hitch_watch.gd: report": "only after a frame that was slow already",
 }
 
 
@@ -85,7 +84,38 @@ func _swarm_checks() -> void:
 	_check("drawn apart: what a swarm tells a paint goes over within the step too, and stays; what jumps hears it at once; who was told nothing hears nothing",
 		at_once == Color(0, 1, 0, 0) and between.is_equal_approx(Color(0.25, 0.75, 0, 0)) and then == red and m.heard_at(1, 0.5) == Color(0, 0, 0, 0), [at_once, between, then, m.heard_at(1, 0.5)])
 
+	await physics_frame
+	m.put(0, _at(3.0))
+	S._before_picture()   # (handed over: the other core may be reading these from now on)
+	var over_there: Array = [m._who, m._from, m._to, m._said_from, m._said_to]
+	var as_it_was: Array = over_there.map(func(l: Variant) -> Variant: return l.duplicate())
+	m.put_at_once(1, _at(9.0))
+	m.tell(0, Color(0, 0, 1, 0))
+	_check("drawn apart: what was handed over for a picture stays as it is, whatever is put or told after it (or the other core reads what moves)",
+		over_there == as_it_was and m._who.size() == 2, [as_it_was, over_there, m._who])
+
+	m.make_room(2)
+	await physics_frame
+	m.put(1, _at(6.0))
+	var grows: Transform3D = m.seen_at(1, 0.5)
+	_check("drawn apart: one that was never put anywhere grows out of nothing, as with Godot's own gliding", is_equal_approx(grows.basis.x.length(), 0.5), [grows])
+
+	var node := MultiMeshInstance3D.new()
+	root.add_child(node)
+	m.drawn_by(node)
+	var with_it: Array = [m._does_glide()]
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	with_it.append(m._does_glide())
+	node.queue_free()
+	_check("drawn apart: a swarm whose node has its Physics Interpolation off is where it's put at once (the Witness's burn marks)", with_it == [true, false], with_it)
+
+	ResourceSaver.save(m, "user://a_swarm.tres")
+	var again := ResourceLoader.load("user://a_swarm.tres", "", ResourceLoader.CACHE_MODE_IGNORE) as MultiMesh
+	DirAccess.remove_absolute("user://a_swarm.tres")
+	_check("drawn apart: a swarm saved with a scene in Godot loads again (an error here fails the section)", again != null and again.get_script() == S and again.instance_count == 2, [again])
+
 	var turned := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+	S.between(S.NOWHERE, turned, 0.5, true)   # (no error: what has no size has no turn)
 	var wide: float = S.between(_at(0.0), turned, 0.5, true).basis.x.length()
 	_check("drawn apart: what turns fast stays as big as it is, half way between two steps", is_equal_approx(wide, 1.0), [wide])
 	S.apart = was
@@ -108,6 +138,15 @@ func _told_checks() -> void:
 	T.copy(both[0], both[1], [&"shift"] as Array[StringName])
 	var heard: Variant = both[1].get_instance_shader_parameter(&"shift")
 	_check("drawn apart: a slice, a shadow or what's left of something looks like it (its paint is told the same)", heard == 3.0, [heard])
+	var told := {}
+	var followed: Array = []
+	for shift: float in [5.0, 5.0, 7.0]:
+		both[0].set_instance_shader_parameter(&"shift", shift)
+		both[0].set_instance_shader_parameter(&"over", 1.0)
+		T.follow(both[0].get_instance(), both[1].get_instance(), told, [&"over"] as Array[StringName])
+		followed.append(RenderingServer.instance_geometry_get_shader_parameter(both[1].get_instance(), &"shift"))
+	var kept: Variant = RenderingServer.instance_geometry_get_shader_parameter(both[1].get_instance(), &"over")
+	_check("drawn apart: the shadow of what you see through hears every change of its shape, and nothing of its colours", followed == [5.0, 5.0, 7.0] and kept != 1.0, [followed, kept])
 	for m in both:
 		m.queue_free()
 
@@ -121,12 +160,21 @@ func _rules() -> void:
 	for path in _scripts("res://scripts"):
 		var code := FileAccess.get_file_as_string(path)
 		var short := path.trim_prefix("res://")
-		if asks.search(code) != null and not RIGHT.has(short):
-			waits.append(short)
+		for m in asks.search_all(code):
+			var where := "%s: %s" % [short, _function_at(code, m.get_start())]
+			if not RIGHT.has(where) and not where in waits:
+				waits.append(where)
 		if moves.search(code) != null and short != "scripts/fx/swarm.gd" and not short.begins_with("scripts/levels/") and not "PHYSICS_INTERPOLATION_MODE_OFF" in code:
 			glides.append(short)
 	_check("drawn apart: no script asks the renderer something back while you play (PaintTold tells it on without asking): the game would stand still till the picture is done", waits.is_empty(), waits)
 	_check("drawn apart: many small things that move each step are a Swarm (put, jump), not a plain MultiMesh: two cores on the same numbers can end the game", glides.is_empty(), glides)
+
+
+# The function this place in it is in.
+func _function_at(code: String, at: int) -> String:
+	var from := code.rfind("\nfunc ", at)
+	from = maxi(from, code.rfind("\nstatic func ", at))
+	return code.substr(from, code.find("(", from) - from).strip_edges().trim_prefix("static ").trim_prefix("func ")
 
 
 func _scripts(folder: String) -> PackedStringArray:
