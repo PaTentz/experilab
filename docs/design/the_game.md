@@ -245,3 +245,24 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - **Worst:** a mode you switch on is what Devil May Cry has (memory). What's left of its own: nobody tells you it's there, and you have to hold X for it.
 - **Open:** which button, and how you find out about it if it's hidden.
 **Asked by Claude:** she shows it's ready, and you decide when: like that?
+
+**User (she shows it's ready, and you decide when to let it out: like that?):** "look basically want the style to work one way or another like dmc and ultrakill. ! so suggest your optimal suggestions.."
+**Wanted (theirs): the style works like in DMC and ULTRAKILL.**
+**Looked up (the web, our code, the 40 newest recordings: 150 fights with the Blade, only 7 of Endless):**
+- DMC: different moves lift the letter, the same move stops counting. In DMC5 Dante's top rank makes his big form ready at once: press to go in, press again soon and nothing is spent. ULTRAKILL: points times moving (up to x3) times how fresh the weapon is; the rank only helps healing. A super mode you save up was cut there, people hoarded it.
+- Ours has a rule against repeating (freshness), but it never bites: all 1,405 perfect guards against the Blade paid the full price, because the blow sent back counts as another thing and rests the guard. 94% of the named points against the Blade are guard, blow sent back and the cut after.
+- In a crowd it does bite, wrongly: one slam wears out on the many it hits, and a kill with a worn weapon pays nothing. Endless took 51 to 126 s to reach X (4 fights), the Blade 19 s (middle).
+- Correction: "15 s or more at X, 19 times" (above) is 8 when the freezes and short dips are left out.
+
+**Claude's pick (nothing agreed; tried on paper with those recordings, not played):**
+- **One rule.** The last six things that landed: how many of them are different? 1 = x1, 2 = x1.5, 3 = x2, 4 = x2.5, 5 = x3. That number stands beside the letter and multiplies all points. Doing the same thing over and over isn't punished, it pushes the others out and the number sinks by itself. Freshness goes out.
+- **A thing** is what looks like its own move: cut, shot, charged shot, guard, perfect dodge, slam, punch, hook punch, the cut bullet. Only when it lands; one swing is one thing, however many it hits. So a weapon change counts when the new weapon hits. Guard and blow sent back are one thing, and a guard never pushes others out.
+- **Kills** never pay nothing: 150 for a normal one, 50 for a small one (60 today, times freshness).
+- **Moving** (air, wall, rope, slide) pays for plain hits too.
+- **After 3 s of nothing** the number is gone and the meter runs out twice as fast as today, X to nothing in about 20 s. Her speed follows the meter smoothly, not in jumps.
+- **XXX:** at X the meter goes on filling, hidden. Full: the X stutters and her arms twitch. G lets it out (does nothing today; shown once, the very first time). Ready only while she's at X, it can't be saved. 8 s: hold the attack of a blade or fist and she throws herself from one to the next, nearest to the crosshair, up to 15 m (6 today); let go and she stops, everything else works as always. She can be hurt, but it costs no rank. It runs out, she's at X, nothing is taken.
+- **On paper:** X 20% of the time against the Blade (22% today), 25% in Endless (18%). XXX ready in 15 of 150 Blade fights and 3 of 7 of Endless. Guard and cut hold x1.5, what guards pay today.
+- **Worst:** with only the sword the number hardly moves (x1 for 80% of Endless). It comes alive with two weapons at once, or if the sword's own cuts out of a dash, slide, dive or off the hook (off in their MAIN) come back. With two weapons the ranks must be set again.
+- **Its own, honestly:** variety is DMC and ULTRAKILL, the number is near Tony Hawk (memory), the button at the top rank is DMC5. Its own is that the rank is her body: she runs by it, and XXX is her being overfed.
+- **For building:** speed damage and AT SPEED both measure from Run Speed; AT SPEED has to measure from her fed speed. Points for damage aren't capped to the health he had left (`fighter.gd`). MULTI KILL once per hit.
+**Asked by Claude:** does the style meter work like this?
