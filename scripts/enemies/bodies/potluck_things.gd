@@ -41,7 +41,7 @@ class Thing:
 
 var _all: Array[Thing] = []      # the oldest first
 var _of: Array[Array] = []       # each kind's own
-var _many: Array[MultiMesh] = []
+var _many: Array[Swarm] = []
 var _you: Player
 var _cracks := 0.0               # (a heap of them doesn't clack all at once)
 
@@ -69,13 +69,12 @@ static func lying() -> Array[int]:
 func _ready() -> void:
 	add_to_group(DeadBodies.LEFTOVERS)
 	for mesh in MESHES:
-		var m := MultiMesh.new()
-		m.transform_format = MultiMesh.TRANSFORM_3D
+		var m := Swarm.new()
 		m.mesh = mesh
-		m.instance_count = ROOM
+		m.make_room(ROOM)
 		m.visible_instance_count = 0
 		var n := MultiMeshInstance3D.new()
-		n.multimesh = m
+		m.drawn_by(n)
 		n.custom_aabb = AABB(Vector3.ONE * -400.0, Vector3.ONE * 800.0)
 		add_child(n)
 		_many.append(m)
@@ -99,14 +98,14 @@ func _throw(kind: int, from: Vector3, speed: Vector3, rules: Dictionary, flops: 
 	_all.append(t)
 	var m := _many[kind]
 	if its.size() > m.instance_count:   # (that empties it: all of them are put in again)
-		m.instance_count *= 2
+		m.make_room(m.instance_count * 2)
 		for old: Thing in its:
 			_show(old)
-			m.reset_instance_physics_interpolation(old.place)
+			m.jump(old.place)
 	m.visible_instance_count = its.size()
 	_fly(t, from, speed)
 	_show(t)
-	m.reset_instance_physics_interpolation(t.place)
+	m.jump(t.place)
 	var most: int = t.rig["most"] * (SCRAPS_EACH if kind == SCRAP else 1)
 	var too_many: int = its.reduce(func(n: int, o: Thing) -> int: return n + int(not o.sinks), 0) - most
 	for old: Thing in _all:
@@ -129,7 +128,7 @@ func _fly(t: Thing, at: Vector3, speed: Vector3) -> void:
 
 func _show(t: Thing) -> void:
 	var b := t.turn
-	_many[t.kind].set_instance_transform(t.place, Transform3D(b, t.at - b * _middle(t.kind)))
+	_many[t.kind].put(t.place, Transform3D(b, t.at - b * _middle(t.kind)))
 
 
 # (the arm is made from its elbow on, everything else round its middle)
@@ -247,7 +246,7 @@ func _out(t: Thing) -> void:
 		its[t.place] = last
 		last.place = t.place
 		_show(last)
-		_many[t.kind].reset_instance_physics_interpolation(last.place)
+		_many[t.kind].jump(last.place)
 	_many[t.kind].visible_instance_count = its.size()
 	_all.erase(t)
 

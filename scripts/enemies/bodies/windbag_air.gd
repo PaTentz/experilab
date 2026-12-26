@@ -13,7 +13,7 @@ var alone := false     ## he's gone: with the last puff this goes too
 var by: Node3D         ## whose air it is
 
 var _gusts: MultiMeshInstance3D
-var _puffs: MultiMesh
+var _puffs: Swarm
 var _phase := 0.0
 var _much := 0.0
 var _at := PackedVector3Array()
@@ -40,10 +40,10 @@ func _init() -> void:
 	top_level = true
 	_gusts = _flock(_streak(), GUST, GUSTS, true)
 	for i in GUSTS:
-		_gusts.multimesh.set_instance_transform(i, Transform3D.IDENTITY)
-		_gusts.multimesh.set_instance_custom_data(i, Color(fmod(i * 0.618, 1.0), fmod(i * 0.381 + 0.1, 1.0), fmod(i * 0.755, 1.0), fmod(i * 0.569, 1.0)))
+		(_gusts.multimesh as Swarm).put_at_once(i, Transform3D.IDENTITY)
+		(_gusts.multimesh as Swarm).tell(i, Color(fmod(i * 0.618, 1.0), fmod(i * 0.381 + 0.1, 1.0), fmod(i * 0.755, 1.0), fmod(i * 0.569, 1.0)))
 	_gusts.visible = false
-	_puffs = _flock(_cloud(), PUFF, PUFFS, true).multimesh
+	_puffs = _flock(_cloud(), PUFF, PUFFS, true).multimesh as Swarm
 	_at.resize(PUFFS)
 	_go.resize(PUFFS)
 	_size.resize(PUFFS)
@@ -51,16 +51,16 @@ func _init() -> void:
 	_long.resize(PUFFS)
 	for i in PUFFS:
 		_age[i] = -1.0
-		_puffs.set_instance_transform(i, NOWHERE)
+		_puffs.put_at_once(i, NOWHERE)
 
 
 func _flock(mesh: Mesh, skin: Material, many: int, custom: bool) -> MultiMeshInstance3D:
 	var m := MultiMeshInstance3D.new()
-	m.multimesh = MultiMesh.new()
-	m.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	m.multimesh.use_custom_data = custom
-	m.multimesh.mesh = mesh
-	m.multimesh.instance_count = many
+	var s := Swarm.new()
+	s.use_custom_data = custom
+	s.mesh = mesh
+	s.make_room(many)
+	s.drawn_by(m)
 	m.material_override = skin
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
@@ -91,8 +91,7 @@ func puff(at: Vector3, speed: Vector3, size: float, time: float) -> void:
 	_size[i] = size * randf_range(0.75, 1.25)
 	_long[i] = time * randf_range(0.8, 1.2)
 	_age[i] = 0.0
-	_puffs.set_instance_transform(i, Transform3D(NOWHERE.basis, at))
-	_puffs.reset_instance_physics_interpolation(i)
+	_puffs.put_at_once(i, Transform3D(NOWHERE.basis, at))
 
 
 ## A ring of them along the floor.
@@ -117,13 +116,13 @@ func _physics_process(delta: float) -> void:
 		if t >= 1.0:
 			_age[i] = -1.0
 			_here -= 1
-			_puffs.set_instance_transform(i, NOWHERE)
+			_puffs.put(i, NOWHERE)
 			continue
-		_puffs.set_instance_custom_data(i, Color(t, fmod(i * 0.618, 1.0), 0.0, 0.0))
+		_puffs.tell(i, Color(t, fmod(i * 0.618, 1.0), 0.0, 0.0))
 		_go[i] *= exp(-3.2 * delta)
 		_at[i] += (_go[i] + Vector3.UP * 0.5) * delta
 		var big := _size[i] * (0.5 + 0.5 * (1.0 - pow(1.0 - minf(t * 2.6, 1.0), 2.0))) * (1.0 - 0.45 * pow(t, 3.0))
-		_puffs.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * maxf(big, 0.001)), _at[i]))
+		_puffs.put(i, Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * maxf(big, 0.001)), _at[i]))
 
 
 # A streak of dust: a thin spindle along Z, 1 m long.

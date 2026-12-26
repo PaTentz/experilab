@@ -19,7 +19,7 @@ var kick := 1.0            ## how hard you kick them, running through
 var twitching := 0.15      ## this many of them go on twitching (0.15 = 15 in 100)...
 var twitches_for := 7.0    ## ...for about this many seconds
 
-var _many: Array[MultiMesh] = []
+var _many: Array[Swarm] = []
 var _next := PackedInt32Array()      # which place of its kind is taken next
 var _is := PackedByteArray()
 var _at := PackedVector3Array()
@@ -30,6 +30,7 @@ var _from := PackedVector3Array()    # where it flew off
 var _floor := PackedFloat32Array()   # the floor under it
 var _since := PackedFloat32Array()   # when it began to fly, lie or sink (this node's clock)
 var _still := PackedFloat32Array()   # it twitches until then
+var _looks := PackedColorArray()     # what its paint is told: which hand it looks like, how much it moves, how dark it is
 var _t := 0.0
 var _here := 0                       # how many there are
 
@@ -53,6 +54,7 @@ static func make(kinds: Array[Mesh], skins: Array[Material]) -> FallenHands:
 	n._floor.resize(all)
 	n._since.resize(all)
 	n._still.resize(all)
+	n._looks.resize(all)
 	for i in all:
 		n._show(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN * 5000.0))
 	Fx.world().add_child(n)
@@ -67,15 +69,16 @@ func throw(kind: int, from: Transform3D, speed: Vector3, tone: float) -> void:
 	_from[i] = from.origin
 	_turn[i] = from.basis.orthonormalized()
 	_still[i] = _t + (twitches_for * randf_range(0.5, 1.5) if randf() < twitching else 0.0)
-	_many[kind].set_instance_custom_data(i % EACH, Color(randf(), 1.0, tone, 0.0))
+	_looks[i] = Color(randf(), 1.0, tone, 0.0)
+	_many[kind].tell(i % EACH, _looks[i])
 	_fly(i, from.origin, speed)
 	_show(i, from)
-	_many[kind].reset_instance_physics_interpolation(i % EACH)
+	_many[kind].jump(i % EACH)
 
 
 func _show(i: int, t: Transform3D) -> void:
 	@warning_ignore("integer_division")
-	_many[i / EACH].set_instance_transform(i % EACH, t)
+	_many[i / EACH].put(i % EACH, t)
 
 
 func _fly(i: int, at: Vector3, speed: Vector3) -> void:
@@ -127,10 +130,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _wriggle(i: int, much: float) -> void:
+	_looks[i].g = much
 	@warning_ignore("integer_division")
-	var m := _many[i / EACH]
-	var c := m.get_instance_custom_data(i % EACH)
-	m.set_instance_custom_data(i % EACH, Color(c.r, much, c.b, 0.0))
+	_many[i / EACH].tell(i % EACH, _looks[i])
 
 
 func _out(i: int) -> void:

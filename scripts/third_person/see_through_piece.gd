@@ -12,7 +12,7 @@ var throws := true   ## ...and does it now? (Not while the piece is hidden)
 
 var _layers := 0  # its own, as it is
 var _base: RID    # the mesh its shadow is of
-var _shape := {}  # what its shader is told about its shape, and what it was told last
+var _shape := {}  # what its shader is told about its shape, as its shadow heard it last (PaintTold.follow)
 
 
 func _init(g: GeometryInstance3D) -> void:
@@ -44,9 +44,6 @@ func _make_shadow() -> void:
 				RenderingServer.instance_set_surface_override_material(shadow, i, paint.get_rid())
 		if m.get_skin_reference() != null:
 			RenderingServer.instance_attach_skeleton(shadow, m.get_skin_reference().get_skeleton())
-	for p in RenderingServer.instance_geometry_get_shader_parameter_list(of.get_instance()):
-		if not StringName(p["name"]) in NO_SHAPE:
-			_shape[StringName(p["name"])] = null
 	follow()
 
 
@@ -72,11 +69,7 @@ func follow() -> void:
 		_base = of.get_base()
 		RenderingServer.instance_set_base(shadow, _base)
 	RenderingServer.instance_set_transform(shadow, of.get_global_transform_interpolated())
-	for what: StringName in _shape:
-		var v: Variant = of.get_instance_shader_parameter(what)
-		if not is_same(v, _shape[what]) and v != null:
-			_shape[what] = v
-			RenderingServer.instance_geometry_set_shader_parameter(shadow, what, v)
+	PaintTold.follow(of.get_instance(), shadow, _shape, NO_SHAPE)
 	var m := of as MeshInstance3D
 	if m != null:
 		for i in m.get_blend_shape_count():

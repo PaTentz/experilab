@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Does the game hold while the picture is drawn on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread Model:
+# Separate)? Hidden, about a minute. Run it for a new enemy, boss or effect: it says what stops the game, what asks the renderer something back every
+# frame (then both cores wait), and which numbers two cores work on at once (that can end the game).
+# Usage: bash tests/perf/apart.sh [modes with +] [seed] [ticks in each]     (33+34: the endless mode from wave 18, the new ones; ids: resources/modes)
+cd "$(dirname "$0")/../.." || exit 1
+. tests/helpers/common.sh
+log=$(mktemp)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/quiet_run.ps1 "$(cygpath -w "$log")" 115 --audio-driver Dummy --path . --render-thread separate \
+	--resolution 1920x1080 --fixed-fps 120 -s res://tests/perf/apart.gd -- --lab-defaults "modes=${1:-33+34}" "seed=${2:-1}" "frames=${3:-900}" > /dev/null 2>&1
+grep -a "^APART" "$log"
+bad=0
+grep -aq "^APART all done" "$log" || { echo "FAIL: it stopped before the end"; bad=1; }
+for what in "SCRIPT ERROR" "can only be called from the render thread" "causing RenderingServer synchronizations on every frame"; do
+	n=$(grep -a -c "$what" "$log")
+	[ "$n" -gt 0 ] || continue
+	bad=1
+	echo "FAIL: $n times \"$what\", from:"
+	grep -a -A8 "$what" "$log" | grep -a "\[0\]" | sort | uniq -c | sort -rn | head -5
+done
+if [ $bad -eq 0 ]; then echo "ALL OK"; rm -f "$log"; else echo "all it said: $log"; fi
+exit $bad

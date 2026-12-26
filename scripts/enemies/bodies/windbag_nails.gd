@@ -23,7 +23,7 @@ var longest := 3.0          ## seconds it flies at most
 var alone := false          ## he's gone: with the last nail this goes too
 var by: Node3D              ## whose they are (Volley.clear_all takes them away with his fight)
 
-var _many: MultiMesh
+var _many: Swarm
 var _is := PackedByteArray()
 var _at := PackedVector3Array()
 var _go := PackedVector3Array()
@@ -56,12 +56,11 @@ static func make(most: int, beside: Node) -> WindbagNails:
 	n.by = beside as Node3D
 	n.set_meta(&"from", beside)   # (he's gone before them: a fight's end takes them all the same)
 	n.add_to_group("projectiles_left")
-	n._many = MultiMesh.new()
-	n._many.transform_format = MultiMesh.TRANSFORM_3D
+	n._many = Swarm.new()
 	n._many.mesh = MESH
-	n._many.instance_count = most
+	n._many.make_room(most)
 	var m := MultiMeshInstance3D.new()
-	m.multimesh = n._many
+	n._many.drawn_by(m)
 	m.material_override = MESH.surface_get_material(0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
@@ -77,7 +76,7 @@ static func make(most: int, beside: Node) -> WindbagNails:
 	n._clear.resize(most)
 	n._turn.resize(most)
 	for i in most:
-		n._many.set_instance_transform(i, NOWHERE)
+		n._many.put_at_once(i, NOWHERE)
 	beside.get_parent().add_child(n)
 	return n
 
@@ -166,9 +165,9 @@ func _moves(i: int, how: int) -> void:
 
 # (`jumps`: it wasn't there a tick ago: not drawn on its way to there)
 func _show(i: int, at: Transform3D, jumps := false) -> void:
-	_many.set_instance_transform(i, at)
+	_many.put(i, at)
 	if jumps:
-		_many.reset_instance_physics_interpolation(i)
+		_many.jump(i)
 
 
 static func _along(way: Vector3) -> Basis:

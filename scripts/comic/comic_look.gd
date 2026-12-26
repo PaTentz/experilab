@@ -125,6 +125,7 @@ func _sync() -> void:
 	else:
 		get_tree().node_added.disconnect(_came)
 		RenderingServer.frame_pre_draw.disconnect(effects.before_picture)
+		Look.pixels.read_ahead()   # (before the shaders get their own words back: what's read right after that would clean them up on the wrong core)
 		world.take_off(get_tree().root)
 		for f in get_tree().get_nodes_in_group("fighters"):   # (they wear the game's own shapes again: ready to be cut)
 			BodyCutter.warm(f)

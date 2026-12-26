@@ -136,13 +136,12 @@ func _ready() -> void:
 	for n: String in JAWS:
 		_jaws.append(_slab(n, Vector3.ZERO, JAW_SIZE))
 	_all = _middle + _arms + _jaws
-	var lines := MultiMesh.new()
-	lines.transform_format = MultiMesh.TRANSFORM_3D
+	var lines := Swarm.new()
 	lines.mesh = LINE
-	lines.instance_count = _all.size()
+	lines.make_room(_all.size())
 	for i in _all.size():
-		lines.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-	_lines.multimesh = lines
+		lines.put_at_once(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	lines.drawn_by(_lines)
 	_lines.set_instance_shader_parameter(&"shine", 2.4)
 	if Engine.is_editor_hint():
 		set_physics_process(false)
@@ -413,9 +412,9 @@ func _line(i: int, s: Slab) -> void:
 		return
 	var much := minf(s.big / 0.08, 1.0) * (1.0 - smoothstep(OPENS_AT, LINE_TILL, s.big)) if on else 0.0
 	var wide := smoothstep(0.0, OPENS_AT, s.big) * 0.66 * s.size * _scale()
-	_lines.multimesh.set_instance_transform(i, Transform3D(s.hangs.scaled_local(Vector3(wide, much, much)), s.at + s.shove))
+	(_lines.multimesh as Swarm).put(i, Transform3D(s.hangs.scaled_local(Vector3(wide, much, much)), s.at + s.shove))
 	if on and not s.line:
-		_lines.multimesh.reset_instance_physics_interpolation(i)
+		(_lines.multimesh as Swarm).jump(i)
 	s.line = on
 
 

@@ -6,6 +6,7 @@ extends Node3D
 const MOST := 8
 const NEAR := Vector2(2.5, 6.0)   ## metres from the camera: nearer than x you don't see them, from y on wholly
 const BESIDE := Vector2(0.7, 1.4)   ## metres beside him, as far away as he is: nearer than x a solid shape isn't drawn, from y on wholly
+const HANGS: Array[StringName] = [&"blow", &"leg", &"ground"]   ## how his coat hangs: a ghost has it as he had it then
 const SHADER: Shader = preload("res://assets/shaders/third_person/ghost.gdshader")
 const SOFT: Shader = preload("res://assets/shaders/third_person/ghost_strands.gdshader")
 
@@ -140,8 +141,7 @@ func _leave(him: ThirdPersonFigure, going: Vector3, off := Vector3.ZERO) -> void
 	for i in coat.size():
 		var c := g.parts[g.parts.size() - 1 - coat.size() + i]
 		c.transform = coat[i].transform
-		for p: StringName in [&"blow", &"leg", &"ground"]:
-			c.set_instance_shader_parameter(p, coat[i].get_instance_shader_parameter(p))
+		PaintTold.copy(coat[i], c, HANGS)
 	for i in g.soft.size():
 		him.soft()[i].leave(g.soft[i], off)
 	g.blade.visible = false

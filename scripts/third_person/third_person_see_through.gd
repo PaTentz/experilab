@@ -15,6 +15,8 @@ var _parts := {}   ## Fighter -> its pieces: each with how see-through it is by 
 var _layers := {}  ## Fighter -> the most of its pieces that were in front of each other between them (hide, ribs, guts). Not in the comic: there it's one picture
 var _drawn := false   ## they're drawn as in the comic now
 
+static var _rooms := {}   # a swarm -> the room it takes (_room_of)
+
 const LOOKS_AGAIN := 10   ## frames: has it grown new pieces meanwhile (a hand, a slice), or lost some?
 
 
@@ -91,7 +93,7 @@ func _draw(cam: ThirdPersonCamera, most: float) -> void:
 		for g: Variant in _parts[f]:
 			if not is_instance_valid(g) or not (g as GeometryInstance3D).is_visible_in_tree():
 				continue
-			var its := (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
+			var its := (g as GeometryInstance3D).global_transform * _room_of(g)
 			if _parts[f][g] is SeeThroughPiece:
 				box = its if box == AABB() else box.merge(its)
 			else:
@@ -114,9 +116,31 @@ func _draw(cam: ThirdPersonCamera, most: float) -> void:
 			if piece == null or not is_instance_valid(g):
 				continue
 			if (g as GeometryInstance3D).is_visible_in_tree():
-				piece.put_on(SeeThroughPicture.layers_for(g, picture.lights.reach(g.get_instance_id(), g.global_transform * g.get_aabb().get_center(), bodies, space)))
+				piece.put_on(SeeThroughPicture.layers_for(g, picture.lights.reach(g.get_instance_id(), g.global_transform * _room_of(g).get_center(), bodies, space)))
 			piece.follow()
 	picture.draw(who, boxes, over, far)
+
+
+# The room it takes (its own space). A swarm's is known where it's drawn: while that's a core of its own it's asked over there, and the answer of a picture ago is taken.
+static func _room_of(g: GeometryInstance3D) -> AABB:
+	var many := g as MultiMeshInstance3D
+	if many == null or many.multimesh == null or not Swarm.apart:
+		return g.get_aabb()
+	var which := many.multimesh.get_rid()
+	if not _rooms.has(which):
+		if _rooms.size() > 100:   # (most of them long gone)
+			_rooms.clear()
+		_rooms[which] = g.get_aabb()
+	RenderingServer.call_on_render_thread(ThirdPersonSeeThrough._ask_room.bind(which))
+	return _rooms[which]
+
+
+static func _ask_room(which: RID) -> void:
+	ThirdPersonSeeThrough._hear_room.call_deferred(which, RenderingServer.multimesh_get_aabb(which))
+
+
+static func _hear_room(which: RID, room: AABB) -> void:
+	_rooms[which] = room
 
 
 ## How see-through each of so many pieces in front of each other must be for all of them together to be `all`: one by one at 0.8, Rawhide's hide, ribs and guts

@@ -78,6 +78,15 @@ Its shader is `drawn_body.gdshader`. (One of its own, like the sack's `drawn_sac
 - `tests/smoke/NAME.gd`, on `tests/helpers/comic_suite.gd`.
 - It bleeds slime, or oil, or nothing? **Color** and **Blood** in its `wounds.tres` ([comic_look.md](comic_look.md#blood-that-stays)). In a recipe: `wounds` in `tools/comic/files.js`.
 
+## For the frames a second
+
+The picture can be drawn on a processor core of its own (Project Settings > Rendering > Driver > Threads > Thread Model: Separate). For that, two things (the `apart` section of the tests finds them):
+
+- **Many small things drawn as one that move** (hands, nails, drops): a `Swarm` (`scripts/fx/swarm.gd`), not a plain `MultiMesh`: `put()`, `jump()`, `tell()`, `drawn_by()`.
+- **Never ask the renderer something back** (`RenderingServer...get...`, `get_instance_shader_parameter`, a MultiMesh's own numbers): keep what you told it, or let `PaintTold` (`scripts/fx/paint_told.gd`) hand it on.
+
+`bash tests/perf/apart.sh 34` plays them like mad that way for a minute and says what went wrong.
+
 ## What each has to do
 
 - It works at your real speed (15 m/s running, 12 jump, a dash of 60): made for you never standing still.

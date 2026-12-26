@@ -107,11 +107,10 @@ func _ready() -> void:
 			if mode == Mode.BURN:
 				burnt(_f.target))
 	_capsule.shape = _capsule.shape.duplicate()
-	var mm := (_marks.multimesh.duplicate() as MultiMesh)
-	mm.instance_count = PATCHES
+	var mm := Swarm.like(_marks.multimesh, PATCHES)
 	for i in PATCHES:
-		mm.set_instance_custom_data(i, Color(-1000.0, 0.0, 0.0, 0.0))
-	_marks.multimesh = mm
+		mm.tell(i, Color(-1000.0, 0.0, 0.0, 0.0))
+	mm.drawn_by(_marks)
 	_marks.custom_aabb = AABB(Vector3.ONE * -400.0, Vector3.ONE * 800.0)
 	for n: Node3D in [_tube, _lamp, _spot]:
 		n.visible = false
@@ -259,8 +258,8 @@ func _burn_place(delta: float) -> void:
 	_mark_at = ends
 	var side := _on_wall.cross(Vector3.UP if absf(_on_wall.y) < 0.9 else Vector3.RIGHT).normalized()
 	var b := Basis(side, _on_wall.cross(side), _on_wall).rotated(_on_wall, randf() * TAU).scaled(Vector3.ONE * burn_width * randf_range(2.6, 3.4))
-	_marks.multimesh.set_instance_transform(_mark, Transform3D(b, ends + _on_wall * (0.03 + 0.0004 * _mark)))
-	_marks.multimesh.set_instance_custom_data(_mark, Color(_clock, randf(), 0.0, 0.0))
+	(_marks.multimesh as Swarm).put(_mark, Transform3D(b, ends + _on_wall * (0.03 + 0.0004 * _mark)))
+	(_marks.multimesh as Swarm).tell(_mark, Color(_clock, randf(), 0.0, 0.0))
 	_mark = (_mark + 1) % PATCHES
 
 
