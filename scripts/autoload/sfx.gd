@@ -5,7 +5,7 @@ extends Node
 ## `at`: where it is in the world (null: right at you). Your body, your hits, the NPCs and the run are heard by
 ## themselves: this listens to their signals (_bind). A weapon, the fist and the hook play their own.
 ## A sound without a file is made from its SoundLayers (tones and noise, "sfxr" style) once and kept, on other threads:
-## the bank's while the game starts, an enemy's as it appears (warm).
+## the bank's while the game starts, an enemy's as it appears, a level piece's as the level loads (warm).
 ## Volumes and one volume and pitch per sound are in the Lab's Sound tab.
 
 const RATE := 22050       ## samples per second of the sounds made here
@@ -255,8 +255,9 @@ func _make_bank() -> void:
 
 
 ## Everything `o` can sound like starts being made now, on other threads (making one takes up to 25 ms:
-## a hitch when it was done as it first played). `o`: a SoundDef, or anything that holds some.
-func warm(o: Object, deep := 3, seen := {}) -> void:
+## a hitch when it was done as it first played; the ceiling's, 60). `o`: a SoundDef, or anything that holds some. `deep`: how many files inside
+## each other it looks through (a fighter > a phase > a move > a volley > its shot > its slit).
+func warm(o: Object, deep := 6, seen := {}) -> void:
 	if o == null or seen.has(o):
 		return
 	seen[o] = true
