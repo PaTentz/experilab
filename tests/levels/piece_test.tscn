@@ -14,6 +14,14 @@
 [ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/hill.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/fence.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/tree.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/level_kit/pieces/rock.tscn" id="15"]
+
+[sub_resource type="Curve3D" id="Curve3D_way"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
 
 [node name="PieceTest" type="Node3D" unique_id=1827712215]
 script = ExtResource("1")
@@ -63,9 +71,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -15)
 
 [node name="Hill" parent="." unique_id=543883207 instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 15)
-radius = 5.0
+size = Vector2(12, 10)
 height = 2.0
-sides = 24
+top = Vector2(-1.5, 0)
+uneven = 0.3
+
+[node name="Way" type="Path3D" parent="Hill" unique_id=543883208]
+curve = SubResource("Curve3D_way")
+
+[node name="Rock" parent="." unique_id=543883209 instance=ExtResource("15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 3)
+
+[node name="Dome" parent="." unique_id=543883210 instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -8)
+radius = 5.0
+height = 1.0
 
 [node name="Fence" parent="." unique_id=1448187738 instance=ExtResource("13")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 15)

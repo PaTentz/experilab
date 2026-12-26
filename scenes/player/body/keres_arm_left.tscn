@@ -10,7 +10,7 @@
 
 [node name="KeresArmLeft" instance=ExtResource("1")]
 editor_description = "Keres's left arm as you see it yourself: the hunter's joints, her own armour and hands."
-hand_size = 1.7
+hand_size = 1.5
 
 [node name="Upper" parent="." index="0"]
 mesh = ExtResource("upper")

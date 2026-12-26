@@ -134,3 +134,5 @@ through what grows there. It blows harder in an aurora storm, hardest in a light
   node tools/park/carve.js tree <any folder outside the project>
   "$GODOT" --headless --path . -s res://tools/park/save.gd -- --lab-defaults <that folder>/tree.*.json
   ```
+- The hill (2026-12-26) is a HillPiece with RockPieces on it ([level_pieces.md](level_pieces.md)): what you see in the editor is what you get. Its rocks are carved the same way (`rocks` in place of `tree`; `tools/park/rocks.js` says
+  how each is made and what of it is solid).

@@ -1,5 +1,5 @@
 // Keres's hands: strong black gloves under sharp plates, the fingers set close together. From the wrist: fingers -Y, palm -Z, thumb +X (the left ones are mirrored). Where the fingers close is given by what they hold,
-// cut across (y, z): how far a point is outside it. Her hands are drawn BIG times as large as they are here (Hand Size), what they hold isn't: so here it's that much smaller, against the same palm.
+// cut across (y, z): how far a point is outside it. Her hands are drawn BIG times as large as they are here (Hand Size), what they hold isn't: so here it's that much smaller, against the same palm. (Made for a Hand Size of 1.7. It is 1.5 now: her fingers lie 2 mm into the handle, which doesn't show.)
 // The middle of what each one holds is its "Grip" in scenes/third_person/keres.tscn: keep the two alike.
 const K = require('./kit.js'), { hood, solid } = require('./arms.js'), { V, part, abs, sin, cos, PI, TAU, max, min, hypot, add3, mul, sub, norm, SKIN, PLATE, PALE } = K;
 const round = (y, z, r) => (a, b) => hypot(a - y, b - z) - r;

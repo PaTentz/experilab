@@ -4,7 +4,8 @@ extends Node3D
 ## Lots of small things sprinkled over a patch: grass tufts or flowers. Looks only (you walk
 ## through them), drawn in one go however many there are. Round patch (radius) or a rectangle
 ## (size, when radius is 0), around this node. Keep places clear with ScatterHole children
-## (paths, a pond, a statue). On a hill (a BallPiece in the same scene) they sit on its slope.
+## (paths, a pond, a statue). On a hill (a HillPiece, or the top of a BallPiece, in the same scene) they sit on its slope,
+## beside its path. None in a RockPiece.
 ## Shows in the editor as you change it; `variety` shuffles where they go.
 
 enum Kind { GRASS, FLOWERS }
@@ -82,11 +83,16 @@ func points() -> Array:
 	for c in get_children():
 		if c is ScatterHole:
 			holes.append(c)
-	var hills: Array[BallPiece] = []
+	var hills: Array = []   # (each can tell how high it is somewhere: top_at)
 	var root := owner if owner != null else self
 	for b in root.find_children("*", "BallPiece", true, false):
 		if not (b as BallPiece).whole():
 			hills.append(b)
+	var lands: Array[HillPiece.Land] = []
+	for h in root.find_children("*", "HillPiece", true, false):
+		lands.append((h as HillPiece).land())
+	hills.append_array(lands)
+	var rocks := root.find_children("*", "RockPiece", true, false)
 	var out: Array = []
 	for i in count:
 		var local: Vector3
@@ -98,10 +104,11 @@ func points() -> Array:
 			local = Vector3(rng.randf_range(-size.x, size.x) * 0.5, 0, rng.randf_range(-size.y, size.y) * 0.5)
 		var r := [rng.randf(), rng.randf(), rng.randf(), rng.randi()]
 		var p := global_transform * local
-		if holes.any(func(h: ScatterHole) -> bool: return h.covers(p)):
+		if holes.any(func(h: ScatterHole) -> bool: return h.covers(p)) or lands.any(func(l: HillPiece.Land) -> bool: return l.off_way(p.x, p.z) < 0.0) \
+				or rocks.any(func(s: RockPiece) -> bool: return s.covers(p)):
 			continue
-		for h: BallPiece in hills:
-			p.y = maxf(p.y, h.top_at(p.x, p.z))
+		for h: Object in hills:
+			p.y = maxf(p.y, h.call("top_at", p.x, p.z))
 		out.append([p, r])
 	return out
 

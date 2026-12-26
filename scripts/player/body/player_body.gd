@@ -14,7 +14,7 @@ signal became   ## you play another one now (`who`)
 		if who != was and is_node_ready():
 			_become()
 			became.emit()
-@export_range(0.5, 2.5, 0.05) var hand_size := 1.7   ## how big her hands are next to her arms. More = like a cartoon: you see from far what they do, but what she holds looks smaller in them
+@export_range(0.5, 2.5, 0.05) var hand_size := 1.5   ## how big her hands are next to her arms. More = like a cartoon: you see from far what they do, but what she holds looks smaller in them
 @export var arms := true   ## you see your own arms: one holds your weapon, the left one punches, and holds the hook's launcher while you use it. Off: no arm on the sword or the pistol, and the punch is the plain block arm again
 @export var legs := false   ## you see your own boots and shins when you look down
 @export var legs_in_slide := false   ## your boots are out in front of you while you slide

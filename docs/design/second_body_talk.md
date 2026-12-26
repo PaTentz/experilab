@@ -70,7 +70,7 @@ She began as an experiment ("just to experiment"). Since 2026-12-25 she is who y
 
 ## Bigger hands, and moves for settings that are off now (2026-12-25, mine)
 
-- Her hands are 1.7 times as big as her arms ask for (tried 1, 1.5, 1.8 and 2.1: at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person. Only the hands grow, from the wrist.
+- Her hands are 1.5 times as big as her arms ask for (2026-12-26: "her hands should be a tad smaller"; 1.7 before; tried 1, 1.4, 1.5, 1.6, 1.8 and 2.1: at 1.4 they begin to look like anybody's, at 2.1 the sword's handle looks like a toy). Lab (F1) > Camera & controls > Your body > Hand Size, for first and third person. Only the hands grow, from the wrist.
 - What was missing for settings that are off or different now, turned on one by one and looked at. The hunter has none of these: he goes on as he was.
   - Instant Ground off, a slow Ground Decel: let go of the keys she turns side on, front boot dug in, the sword's tip dragging sparks behind her, till she stands. Before, she ran on the spot.
   - Turning right round with a slow Ground Accel: she whips round at once, slides on backwards low with a hand on the floor, and shoots off out of it.
@@ -122,7 +122,7 @@ The user: "are you sure there is nothing else to do to her? her animations, her 
 - Jump: going up, at the top and coming down are three poses. The leg in front is the one that was in front in the run. In it both legs show from behind too.
 - Hair: it streams out behind her in one piece as she runs, isn't thrown over her head at the top of a jump, and stays out of her face.
 - A hit goes through all of her, standing, running, in a slide and in the air. In first person it knocks the sword or the gun in your hand.
-- Running, the sword arm swings with her steps. On the hook her legs hang apart.
+- On the hook her legs hang apart.
 - A slash that goes all round her turns her with it in the air and in a slide, never on her feet.
 - No arm, leg, hand or sword turns over from one picture to the next. Out of a wide stance she steps a foot at a time. In a slide her boots lie on the floor, not in it.
 - The cloth at her hip is curved round it: no thin line from any side.
@@ -140,6 +140,22 @@ The `secondalive` test holds all of this.
 "Do I put Keres into the main game now?" The user: "Put her in".
 
 - The black line round her (body, hair, cloth, her cut) goes by Lab (F1) > World > Comic look > Comic Line You, like everything of yours; her landing dust by Comic Line Flying. Her shaders say so (`assets/shaders/comic/keres/`).
+
+## Her arms and her black hair (2026-12-26, the user's)
+
+"i played and there is something wrong with the hair man....", "also dude.. the fucking arms, elbows and shoulders... what the fuck is that movement.......", "the wrists are crap too...."
+
+- **Hair:** something close behind her pushes the camera near her, she goes see-through, and see-through she was drawn after the comic's last pass: only her black outline was left. Now her shaders paint her themselves while she's see-through (`fading`, `by_itself()` in `assets/shaders/comic/keres/paint.gdshaderinc`), body, hair and cloth. With the comic look off her paint stays as it is (`fading` below 0). Your own arms have a shader of their own (`your_arms.gdshader`, the same paint): see-through, they don't cut a piece out of a splash behind them.
+- **Arms:** her hands went from place to place in straight lines, right past her shoulders, so the arm folded up and threw its elbow out and over; leaning into a run, "elbow behind her" was up in the air. Now each hand goes round its shoulder in an arc (`Arc` in `scripts/third_person/keres_figure.gd`) and never nearer to it than an arm folds there; the elbow turns along with the arm (`_elbow_way`).
+- Running, a hand with nothing in it swings from the shoulder with the elbow bent, against her legs, a fist at the end of it (both hands have one now). The sword arm stays nearly still along her side, the blade lying level behind her: it used to pump with every step and the blade beat up and down 40 degrees with it.
+- In a cut and in the guard the free arm is flung out to balance her. Its hand goes on from the forearm and bends back a little; it doesn't hang off it like a claw.
+- Nothing of her arms jumps from one picture to the next any more, whatever move follows whatever move: dying in the air or in a slide, guarding out of a run or a dash (the blade came round to the other side of her in one picture), throwing the hook again right after a miss (the hand went straight through her shoulder: the launcher's hand goes in an arc too now), letting go of the hook.
+- Measured at their settings, 180 pictures a second. In a run the blade moves 10 degrees (48 before), the sword's upper arm 22 (44 before). All 346 changes from one move to another: 324 jumps of more than 18 degrees between two pictures before, 145 now, most of them the first moment of a cut, which is meant to snap.
+- An elbow thrown out over its hand, over 30 moves: up to 80% of a move before, now none in most. An arm folded right up: 32% before (cuts), now 5% at most.
+
+2026-12-26, 01:15, with the old arms still in their game and test windows of both on their screen: "still her moves espcedially the fucking arms. i dont know what the fucking problem is and why it is so hard.  feel kinda unnatural. they dont feel how arms would work..... i dont know how to describe it....", "if you need to reword anything its ok. i dont know what would be best", and then "oh ok then. so maybe indeed i saw something else". So it's open until they have played with the new ones. What isn't like a real arm yet, by the code: her shoulders are fixed to her chest (`_shoulder` in `whole_body.gd`: no collarbone, a real one rises and goes along with the arm), and her hand goes first and the arm follows it, where a real arm starts at the shoulder.
+
+The `secondarms` test holds all of it, at 180 pictures a second too (8 of its 13 checks fail on the arms from before).
 
 ## Not made
 

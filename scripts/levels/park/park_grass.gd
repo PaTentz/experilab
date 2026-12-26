@@ -29,10 +29,11 @@ var lawn := Rect2()
 var pond := Rect2()
 var paths: Array[Patch] = []
 var hedges: Array[Patch] = []
+var rocks: Array[Patch] = []       ## about where each one is: ferns grow round it
 var trees: Array[Vector3] = []     ## x, z: where; y: how thick
 var ring_middle := Vector3.ZERO    ## the path round the statue...
 var ring := Vector2.ZERO           ## ...from this far out to this far
-var hill := []                     ## [where, its ball's radius, how high]
+var hills: Array[HillPiece.Land] = []
 var flowers := []                  ## what grows in the park's own beds (Scatter.points)
 var space: PhysicsDirectSpaceState3D
 var walkers: Array[RID] = []       ## who only happens to stand there (no bald spot under a leprechaun)
@@ -106,6 +107,8 @@ func sow() -> void:
 		for f: Array in beds.get(sq, []):
 			_at = f[0]
 			_slope = Vector3.UP
+			if _at.y > 0.01 and (_edge(_at) <= NONE or not _down(_at)):   # (on a hill: not on its path or its rocks)
+				continue
 			_put(f[1], Vector3.ONE * f[2], 60.0, 2.0 + f[3])
 		_draw()
 	done = true
@@ -163,6 +166,11 @@ func _spots() -> Dictionary:
 		for k in _rng.randi_range(3, 6):
 			var p := Vector3(t.x, 0, t.z) + Vector3(t.y * 1.6 + _rng.randf_range(0.15, 0.60), 0, 0).rotated(Vector3.UP, _rng.randf() * TAU)
 			_note(out, p, [p, true])
+	for h: Patch in rocks:
+		for k in int((h.half.x + h.half.y) * 1.5):   # (those that end up in the rock have no ground there)
+			var way := Vector2.RIGHT.rotated(_rng.randf() * TAU) * _rng.randf_range(0.75, 1.15)
+			var p := h.inv.affine_inverse() * Vector3(way.x * h.half.x, 0, way.y * h.half.y)
+			_note(out, p, [p * Vector3(1, 0, 1), true])
 	for h: Patch in hedges:
 		var at := h.inv.affine_inverse()
 		for k in int((h.half.x + h.half.y) * 0.9):
@@ -231,12 +239,14 @@ func _edge(p: Vector3) -> float:
 		d = minf(d, maxf(absf(p.x - c.x) - pond.size.x * 0.5, absf(p.z - c.y) - pond.size.y * 0.5))
 	for h: Patch in _near:
 		d = minf(d, h.away(p))
+	for l in hills:   # (the path up a hill)
+		d = minf(d, l.off_way(p.x, p.z))
 	for t: Vector3 in _near_trees:
 		d = minf(d, Vector2(p.x - t.x, p.z - t.z).length() - t.y * 1.35)
 	return d
 
 
-# Is there lawn there, with nothing on it? (The hill counts.)
+# Is there lawn there, with nothing on it? (A hill is lawn too.)
 func _down(p: Vector3) -> bool:
 	var cell := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 	if not _bare.has(cell):
@@ -246,10 +256,8 @@ func _down(p: Vector3) -> bool:
 		_slope = Vector3.UP
 		return true
 	var y := 0.0
-	if not hill.is_empty():
-		var d := Vector2(p.x - hill[0].x, p.z - hill[0].z).length()
-		if d < hill[1]:
-			y = maxf(sqrt(hill[1] * hill[1] - d * d) - hill[1] + hill[2], 0.0)
+	for l in hills:
+		y = maxf(y, l.top_at(p.x, p.z))
 	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 1.1, p.z), Vector3(p.x, y - 0.5, p.z), Layers.SOLID, walkers)
 	ray.hit_from_inside = true
 	var hit := space.intersect_ray(ray)
@@ -261,6 +269,9 @@ func _down(p: Vector3) -> bool:
 
 
 func _is_bare(cell: Vector2i) -> bool:
+	for l in hills:
+		if l.is_by((cell.x + 0.5) * CELL, (cell.y + 0.5) * CELL):
+			return false
 	var box := BoxShape3D.new()
 	box.size = Vector3(CELL, 1.0, CELL)
 	var q := PhysicsShapeQueryParameters3D.new()
