@@ -276,3 +276,20 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - One currency only: the coins become this, kept when she dies, and the slot machine takes it too. Name, if they like it: MEAT.
 - **Worst:** money makes people go round the same easy fight for more. With the number in it, playing well pays up to three times as much, but it doesn't stop that.
 - **Near:** ULTRAKILL pays its style points out as shop money, for other versions of the guns.
+
+**User:** ""Additional resources for weapons and equipment" this is an old note though to be honest. i want us to check and think of the most fitting "currency" or points system or whatever"
+**So: the text at the top is an old note of theirs.** Don't argue from its words; what they say in the talk counts. The currency is open.
+**Weighed (Claude's):**
+
+| What you'd get | For | Against |
+|---|---|---|
+| Something out of the dead (MEAT, from above) | fits a killer, the 10 m would matter | a boss leaves nothing till he's dead, and beating one can take weeks: weeks of nothing |
+| Souls: more for dying enemies, lost when you die | tension | punishes trying a hard boss again and again |
+| No money, bosses and places give things | no grinding | nothing to look forward to after a try you lost |
+| **The style points themselves** | already there and counted, every try pays, also a lost one | close to ULTRAKILL |
+
+**Claude's pick (nothing agreed; MEAT is out): the style points are the currency.** What a fight earned stays yours, won or lost. No second thing to collect or to look at. The rank still falls when she stops: that's her strength now, the points are what she keeps.
+- **Looked up:** the game already adds up each fight's points. Their fights with the Blade: 142, nearly all lost, about 1,370 points in a middle one, 13,082 in the best (named moves only).
+- The coins would become these points, so there's still one currency (theirs, 2026-12-09).
+- **Worst:** it's what ULTRAKILL does, and DMC's red orbs come faster with a better rank. And an easy fight can be played over and over for points. What would be its own is what you buy with them.
+**Asked by Claude:** the style points as the currency?
