@@ -75,6 +75,7 @@ In [design/](design/). What was said, decided and left open. The pages above say
 | [many_at_once_plan.md](design/many_at_once_plan.md) | The plan for many enemies and shots at once |
 | [weapons_redesign.md](design/weapons_redesign.md) | Weapons for a fast game: step 1 is built, the rest is a proposal |
 | [upgrades_talk.md](design/upgrades_talk.md) | The talk about upgrades and synergies |
+| [fight_feel_talk.md](design/fight_feel_talk.md) | How hits and kills should feel: how other games do it, what ours does today |
 | [weapon_looks.md](design/weapon_looks.md) | How the weapons look, and the talk about the parry |
 | [vertigo_look.md](design/vertigo_look.md) | How VERTIGO looks |
 | [leprechaun_park.md](design/leprechaun_park.md) | The park and its people |
