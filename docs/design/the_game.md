@@ -322,3 +322,15 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 **User (build the new style meter, XXX and the end score now?):** "yes. and i dont know if you can do it simultaneously. or whether it should be done simultaneously at all, or by another session or whatever. but i think we also need to rework the ui/hud style meter. and maybe add some kind of visual on keres? animation? or something. i dont know maybe i m talking nonsense"
 **Being built: the new style meter, XXX and the end score**, behind a switch in the Lab, on the branch `style-number`. Her speed by rank comes later.
 **Wanted (theirs, to talk about): a reworked style meter on the screen, and maybe something you see on Keres (an animation, or something).** After the rules, because the new look has to show them.
+
+## The new style meter is in, and an idea for its look (2026-12-26, evening)
+
+**Built** (how it works: [style_meter.md](../style_meter.md)): the number beside the letter, XXX on G, the points at the end of a fight. Off again: Lab > Health & style > Style meter: points and ranks > Different Things Pay More.
+What an S takes is a first guess from their recordings (4,000 with the Blade, 10,000 in the endless mode): to be tuned after they have played.
+
+**Claude's idea for the look (nothing agreed): the blood she takes fills the letter, and her hair.** The letter is pale and fills up with dark blood from below, where the thin bar is now: full = the next letter. Her white hair
+soaks up the same blood from the tips: more with every rank, all of it at X. She stops, and both run dry again. At XXX the blood runs over the letter's edge and her body jerks.
+
+- **Why:** one thing says it in both places, and it's what she does anyway: she lives on what she kills. From behind, her hair is what you look at all the time.
+- **Worst thing:** in first person you never see your hair. There the blood would climb up her fingers and arms instead. And it has to stay a dark red: bright red means "only dodge".
+- **What others do:** hair or a body that changes with power is old (Devil May Cry's Devil Trigger, Dragon Ball), clothes that get bloody are Bloodborne's. That it's the meter itself, filling and drying, is ours as far as I know.
