@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/wax.gdshader: don't change it here. (made from: cfc427adaf321990f7292aad6adb6d91)
+// Written by tools/comic/writer from res://assets/shaders/wax.gdshader: don't change it here. (made from: d85ffefe15bc9ce64645b9e9141fa386)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

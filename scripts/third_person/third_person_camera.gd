@@ -78,7 +78,7 @@ func _init() -> void:
 	LabKnobs.join(self)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	top_level = true
-	cull_mask = cull_mask & ~ThirdPerson.UNSEEN
+	cull_mask = cull_mask & ~(ThirdPerson.UNSEEN | Layers.SEEN_THROUGH | Layers.BOSS_LIGHT)   # (an enemy you see through is in a picture of its own, a boss with the light on him too)
 
 
 ## The next frame it stands where it belongs at once (a respawn, switched to).

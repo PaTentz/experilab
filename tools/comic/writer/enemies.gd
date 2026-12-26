@@ -203,7 +203,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float a = max(max(mix(0.42, 0.66, pale), shine_ * 0.92), max(ink, max(up_ * 0.8, max(burn * 0.94, over.a * 0.8))));
-	ALPHA = FRONT_FACING ? a : a * 0.45;
+	ALPHA *= FRONT_FACING ? a : a * 0.45;   // (it starts at 1, less when it's between you and the camera behind you: ThirdPersonSeeThrough)
 }
 """
 ## Wet hair: black, every few strands with a band of light across.

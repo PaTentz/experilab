@@ -47,6 +47,9 @@ int whose(float kind, float rough, float d) {
 }
 
 void fragment() {
+#ifdef ALONE
+	if (seen_outside(SCREEN_UV)) { discard; }
+#endif
 	vec2 one = 1.0 / VIEWPORT_SIZE;
 	vec3 c = texture(picture, SCREEN_UV).rgb;
 	vec4 nr = texture(normal_tex, SCREEN_UV);

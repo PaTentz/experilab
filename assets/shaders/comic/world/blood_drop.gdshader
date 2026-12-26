@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/blood_drop.gdshader: don't change it here. (made from: 667daa1f84126446d635cdbd2e3538f0)
+// Written by tools/comic/writer from res://assets/shaders/blood_drop.gdshader: don't change it here. (made from: 40d53988362026955643e33b30560bf3)
 shader_type spatial;
 // A drop of blood in the air (Blood): the graphics card flies it. What it needs sits where its place and size would be: [0] = how it
 // left, [1] = when it left, how long it flies, how thick it is, [3] = from where. No light on it: dark in every place, never a bright side.

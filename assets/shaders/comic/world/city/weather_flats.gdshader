@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/weather_flats.gdshader: don't change it here. (made from: 2dc6b0327073f9dbf71bf11c13c593ca)
+// Written by tools/comic/writer from res://assets/shaders/city/weather_flats.gdshader: don't change it here. (made from: 7727ac244101c0fe628b6497814199b6)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

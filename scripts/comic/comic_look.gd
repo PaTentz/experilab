@@ -146,6 +146,11 @@ static func bleeds() -> bool:
 	return on and _the_one.comic_blood
 
 
+## What the last pass over the picture is told now: how dark this place is, how thick the lines are (null: the comic is off).
+static func last_pass() -> ShaderMaterial:
+	return _the_one._screen.material_override as ShaderMaterial if _the_one != null and _the_one._screen != null else null
+
+
 # The last pass, over everything the camera sees.
 func _put_screen() -> void:
 	if not on:

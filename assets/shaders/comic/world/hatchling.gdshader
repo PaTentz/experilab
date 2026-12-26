@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: ce03287e230f65e061b367a8cbb9485b)
+// Written by tools/comic/writer from res://assets/shaders/hatchling.gdshader: don't change it here. (made from: de8482fe2a10f90fd53dc1f5b855dda0)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 2.0;

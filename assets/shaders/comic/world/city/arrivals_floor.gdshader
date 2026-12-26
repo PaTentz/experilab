@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/arrivals_floor.gdshader: don't change it here. (made from: a06c96ccd54a59366a0bacd261baa38b)
+// Written by tools/comic/writer from res://assets/shaders/city/arrivals_floor.gdshader: don't change it here. (made from: 1ef4a686063007157e092c39563f7f28)
 // sheet: st_sheet = city_stone
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

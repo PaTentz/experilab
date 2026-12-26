@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/rose_window.gdshader: don't change it here. (made from: 133278e29546f4b56ee33dce2afe7559)
+// Written by tools/comic/writer from res://assets/shaders/rose_window.gdshader: don't change it here. (made from: d265a57332e0e7508dc8ca97aa99de56)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 instance uniform float st_kind : instance_index(15) = 0.0;

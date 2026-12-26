@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: 35e8043f3c69b76e09614261eb556a48)
+// Written by tools/comic/writer from res://assets/shaders/choir_mouth.gdshader: don't change it here. (made from: c221e6724f07f99b7d36d5242ef4c73c)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

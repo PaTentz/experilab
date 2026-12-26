@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/organ_house.gdshader: don't change it here. (made from: d815829bfc69bdbc70e5efa298ea2e19)
+// Written by tools/comic/writer from res://assets/shaders/city/organ_house.gdshader: don't change it here. (made from: b971a7b5fe0550dcf88f75a479cb75da)
 // sheet: st_sheet = city_wall
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

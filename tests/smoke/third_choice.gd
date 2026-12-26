@@ -141,8 +141,47 @@ func _fight_checks() -> void:
 	await _mode_back()
 
 
-## An enemy between the camera and him: it's no wall, it goes see-through, and it's solid again once it's out of the way.
+## An enemy between the camera and her: it's no wall, it goes see-through, and it's solid again once it's out of the way. In the comic (it's in a picture of its own, laid thinly over
+## yours) and without it (each of its pieces goes see-through).
 func _enemy_behind(third, p) -> void:
+	for comic: bool in [true, false]:
+		root.get_node("Look").comic.comic_look = comic
+		await _frames(3)
+		await _one_behind(third, p, comic)
+		await _many_layers_behind(third, p, comic)
+	root.get_node("Look").comic.comic_look = true
+	await _frames(3)
+	await _in_the_picture(third, p)
+
+
+const BEHIND := Vector3(0.65, 0.05, 2.0)   # between the camera and her
+
+func _stays(f, at: Vector3, frames: int, each := Callable()) -> void:
+	for i in frames:
+		f.global_position = at
+		f.velocity = Vector3.ZERO
+		await _frames(1)
+		if each.is_valid():
+			each.call()
+
+
+## How much of this one you see through now, 0..1: what its picture is laid over yours with, or what its pieces say.
+func _seen_through(third, f) -> float:
+	var s = third.view.see_through
+	if not s.fading.has(f):
+		return 0.0
+	if ComicLook.on:
+		return 1.0 - s.picture._over.get_shader_parameter(&"shows")[s.fading.keys().find(f)] if s.picture.showing else 0.0
+	return s._parts[f].keys().map(func(g: GeometryInstance3D) -> float: return g.transparency).min()
+
+
+func _held(third, f) -> Array:
+	var parts: Dictionary = third.view.see_through._parts.get(f, {})
+	return parts.keys().filter(func(g: Variant) -> bool: return parts[g] == ThirdPersonSeeThrough.IN_PICTURE)
+
+
+func _one_behind(third, p, comic: bool) -> void:
+	var how := "in the comic" if comic else "without the comic"
 	var free: float = third.view._out
 	var f = _spawn_fighter(p.global_position + Vector3(0.65, 0.1, 2.0))
 	var solid: Array = []
@@ -150,33 +189,31 @@ func _enemy_behind(third, p) -> void:
 		solid.append([g, g.transparency])
 	var glint := EdgeLight.new()   # (an attack you can parry: its light stays as bright as ever)
 	f.add_child(glint)
-	var least := INF
-	for i in 30:
-		f.global_position = p.global_position + Vector3(0.65, 0.05, 2.0)
-		f.velocity = Vector3.ZERO
-		await _frames(1)
-		least = minf(least, third.view._out)
-	var through: float = solid.map(func(g: Array) -> float: return g[0].transparency).min()
-	var bright: bool = is_zero_approx(glint.transparency)
+	var least := [INF]
+	await _stays(f, p.global_position + BEHIND, 30, func() -> void: least[0] = minf(least[0], third.view._out))
+	var through := _seen_through(third, f)
+	var held := _held(third, f)
+	var bright: bool = is_zero_approx(glint.transparency) and not held.has(glint)
+	var drawn: bool = held.size() == solid.size() and solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1])) if comic else held.is_empty()
 	glint.queue_free()
 	f.global_position = p.global_position + Vector3(0.0, 0.05, -7.0)
 	await _frames(25)
-	var back: bool = solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1]))
-	_check_all("third person: an enemy between the camera and him doesn't push it, and goes see-through till it's away", {"the camera stayed": least > free - 0.05, "see-through": through > 0.6,
-		"but not the light on its blow": bright, "solid again": back}, {"metres back": [free, least], "see-through at least": through})
-	f.global_position = p.global_position + Vector3(0.65, 0.05, 2.0)
-	await _frames(20)
-	var was: float = solid[0][0].transparency
+	var as_it_was := func() -> bool: return solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1])) and _held(third, f).is_empty() and _seen_through(third, f) == 0.0 \
+			and (not comic or third.view.see_through.picture.render_target_update_mode == SubViewport.UPDATE_DISABLED and not third.view.see_through.picture._over_it.visible)
+	var back: bool = as_it_was.call()
+	_check_all("third person, %s: an enemy between the camera and her doesn't push it, and goes see-through till it's away" % how, {"the camera stayed": least[0] > free - 0.05, "see-through": absf(through - third.view.enemy_see_through) < 0.01,
+		"drawn as it always is" if comic else "each piece by itself": drawn, "but not the light on its blow": bright, "solid again": back}, {"metres back": [free, least[0]], "see-through": through, "in its picture": [held.size(), solid.size()]})
+	await _stays(f, p.global_position + BEHIND, 20)
+	var was := _seen_through(third, f)
 	await _press_f5()
-	_check("third person: to first person with an enemy in the way, it's solid", was > 0.6 and solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1])), was)
+	_check("third person, %s: to first person with an enemy in the way, it's solid" % how, was > 0.6 and as_it_was.call(), was)
 	await _press_f5()
 	f.queue_free()
 	await _frames(3)
-	await _many_layers_behind(third, p)
 
 
-## One of many layers (hide over ribs over guts): all of them together are as see-through as the setting says, so you still see him behind it.
-func _many_layers_behind(third, p) -> void:
+## One of many layers (hide over ribs over guts): all of them together are as see-through as the setting says, so you still see her behind it.
+func _many_layers_behind(third, p, comic: bool) -> void:
 	var f = _spawn_fighter(p.global_position + Vector3(0.65, 0.1, 2.0))
 	var plates: Array[MeshInstance3D] = []
 	for i in 6:
@@ -186,20 +223,91 @@ func _many_layers_behind(third, p) -> void:
 		f.add_child(plate)
 		plate.position = Vector3(0.0, 1.5, 0.1 * i - 0.25)
 		plates.append(plate)
-	for i in 30:
-		f.global_position = p.global_position + Vector3(0.65, 0.05, 2.0)
-		f.velocity = Vector3.ZERO
-		await _frames(1)
+	await _stays(f, p.global_position + BEHIND, 30)
 	var from: Vector3 = third.view.global_position
 	var him: Vector3 = p.global_position + Vector3.UP * 1.5
 	var between := plates.filter(func(g: MeshInstance3D) -> bool: return (g.global_transform * g.get_aabb()).intersects_segment(from, him) != null)
+	var set_to: float = third.view.enemy_see_through
 	var left := 1.0
 	for g: MeshInstance3D in between:
 		left *= g.transparency
-	var set_to: float = third.view.enemy_see_through
-	_check("third person: an enemy of many layers doesn't add up to a wall in front of him", between.size() == 6 and left > set_to - 0.01 and between[0].transparency < 1.0, [between.size(), left, set_to])
+	var held := _held(third, f)
+	var right: bool = absf(_seen_through(third, f) - set_to) < 0.01 and between.all(func(g: MeshInstance3D) -> bool: return held.has(g)) if comic else left > set_to - 0.01 and between[0].transparency < 1.0
+	_check("third person, %s: an enemy of many layers doesn't add up to a wall in front of her" % ("in the comic" if comic else "without the comic"), between.size() == 6 and right, [between.size(), left, _seen_through(third, f), set_to])
 	f.queue_free()
 	await _frames(3)
+
+
+## The picture of those you see through (SeeThroughPicture): who is in it, that it's lit and drawn as everything else, and that nothing is ever left in it.
+func _in_the_picture(third, p) -> void:
+	var s = third.view.see_through
+	var at: Vector3 = p.global_position + BEHIND
+	var f = _spawn_fighter(at)
+	var glass := MeshInstance3D.new()   # (see-through by itself: no last pass ever draws that)
+	glass.mesh = BoxMesh.new()
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.material_override = m
+	f.add_child(glass)
+	await _stays(f, at, 20)
+	var all: Array = f.find_children("*", "GeometryInstance3D", true, false)
+	_check("third person, its picture: all of it is in it but what's see-through by itself, and that goes see-through by itself", _held(third, f).size() == all.size() - 1 and all.size() > 1 and not _held(third, f).has(glass)
+		and is_equal_approx(glass.transparency, third.view.enemy_see_through), [all.size(), _held(third, f).size(), glass.transparency])
+	# As dark, with lines as thick, and burning red as over the whole picture.
+	var look = root.get_node("Look").comic
+	var thick: float = look.comic_line_enemies
+	look.comic_line_enemies = 2.0
+	var air: Environment = third.view.get_world_3d().environment
+	var density := air.fog_height_density
+	air.fog_height_density = 0.0123   # (nobody else changes this one)
+	await _stays(f, at, 2)
+	var last: ShaderMaterial = ComicLook.last_pass()
+	var told: Array = s.picture._says.filter(func(what: StringName) -> bool: return s.picture._alone.get_shader_parameter(what) != last.get_shader_parameter(what))
+	var its_air: Environment = s.picture._eye.environment
+	_check_all("third person, its picture: drawn with the place's own last pass and light", {"told the same": told.is_empty() and s.picture._says.size() > 12, "the line": s.picture._alone.get_shader_parameter(&"lines").y == 2.0,
+		"the light and fog of the place": is_equal_approx(its_air.fog_height_density, 0.0123) and SeeThroughPicture.OF_THE_PLACE.all(func(what: StringName) -> bool: return its_air.get(what) == air.get(what)), "no glow twice": not its_air.glow_enabled and not its_air.adjustment_enabled and its_air.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
+		"as big as yours": s.picture.size == Vector2i(Vector2(root.size) * root.scaling_3d_scale)}, {"not told": told})
+	look.comic_line_enemies = thick
+	air.fog_height_density = density
+	# Lamps count only for a camera that sees their layer. This one sees no other thing of the place, and the one behind her doesn't see who is in here.
+	var lamp := OmniLight3D.new()
+	root.add_child(lamp)
+	await _stays(f, at, 2)
+	var lamps := root.find_children("*", "Light3D", true, false)
+	_check_all("third person, its picture: every lamp falls on them, and nobody is drawn twice", {"lamps": lamps.size() > 1 and lamps.all(func(l: Light3D) -> bool: return l.layers & Layers.SEEN_THROUGH != 0),
+		"only they are in it": s.picture._eye.cull_mask == Layers.SEEN_THROUGH, "the camera behind her leaves them out": third.view.cull_mask & (Layers.SEEN_THROUGH | Layers.BOSS_LIGHT) == 0}, {"lamps": lamps.size()})
+	lamp.queue_free()
+	# It grows something new meanwhile; something is cut out of it.
+	var hand := MeshInstance3D.new()
+	hand.mesh = BoxMesh.new()
+	f.add_child(hand)
+	await _stays(f, at, ThirdPersonSeeThrough.LOOKS_AGAIN + 1)
+	var copy: MeshInstance3D = hand.duplicate()
+	_check("third person, its picture: a piece it grows meanwhile comes into it, a copy of a piece is in yours", _held(third, f).has(hand) and copy.layers == Layers.WORLD, [_held(third, f).has(hand), copy.layers])
+	copy.free()
+	hand.reparent(root)
+	await _stays(f, at, ThirdPersonSeeThrough.LOOKS_AGAIN + 1)
+	_check("third person, its picture: a piece that comes off it is a thing of its own at once", not _held(third, f).has(hand) and _held(third, f).size() > 0, _held(third, f).size())
+	hand.reparent(f)
+	await _stays(f, at, ThirdPersonSeeThrough.LOOKS_AGAIN + 1)
+	# The comic is switched off and on with it in the way.
+	look.comic_look = false
+	await _stays(f, at, 20)
+	var off := [_held(third, f).size(), hand.transparency, s.picture.showing]
+	look.comic_look = true
+	await _stays(f, at, 20)
+	_check("third person, its picture: the comic switched off and on with an enemy in the way", off[0] == 0 and off[1] > 0.5 and not off[2] and _held(third, f).has(hand) and hand.transparency == 0.0 and s.picture.showing,
+		[off, _held(third, f).size(), hand.transparency])
+	# It's gone, a piece of it lies about.
+	hand.reparent(root)
+	glass.reparent(root)
+	f.queue_free()
+	await _frames(3)
+	_check("third person, its picture: it's gone, and what's left of it is solid and in nobody's picture", s.fading.is_empty() and s._parts.is_empty() and not s.picture.showing and hand.transparency == 0.0 and glass.transparency == 0.0,
+		[s.fading.size(), hand.transparency, glass.transparency])
+	hand.queue_free()
+	glass.queue_free()
+	await _frames(2)
 
 
 ## You see what's beside him, but his guard isn't there: the ring marks an attack from there. In front of him, or in first person when you see it, it doesn't.

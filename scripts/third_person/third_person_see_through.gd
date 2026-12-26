@@ -3,14 +3,20 @@ extends RefCounted
 ## An enemy that gets between the camera behind him and him (ThirdPersonCamera) goes see-through till it's out of the way: big ones would fill your
 ## screen. The ring round the crosshair says what it does meanwhile (ThreatRing). A door between them isn't drawn at all: you come out of one with your back
 ## to it.
+## In the comic they keep their drawn look: SeeThroughPicture draws them. With the comic off each of their pieces goes see-through by itself.
 
 const SHORT_OF_HIM := 0.7   ## metres: an enemy this near his back is beside him, not in front of the camera
 const SOFT := 0.5           ## metres round its body where it starts to go
 
 var fading := {}   ## Fighter -> how see-through it is now (0..1)
+var picture: SeeThroughPicture   ## what draws them in the comic (null till the first time it's needed)
 var _doors: Array[GeometryInstance3D] = []   ## the pieces of doors that aren't drawn now
-var _meshes := {}  ## Fighter -> its GeometryInstance3Ds, each with how see-through it is by itself
-var _layers := {}  ## Fighter -> the most of its pieces that were in front of each other between them (hide, ribs, guts)
+var _parts := {}   ## Fighter -> its pieces: each with how see-through it is by itself, or IN_PICTURE
+var _layers := {}  ## Fighter -> the most of its pieces that were in front of each other between them (hide, ribs, guts). Not in the comic: there it's one picture
+var _drawn := false   ## they're drawn as in the comic now
+
+const IN_PICTURE := -1.0
+const LOOKS_AGAIN := 10   ## frames: has it grown new pieces meanwhile (a hand, a slice), or lost some?
 
 
 ## Each frame, once the camera stands: `him` = where his head is.
@@ -20,12 +26,14 @@ func look(cam: ThirdPersonCamera, him: Vector3, delta: float) -> void:
 	var far := way.length()
 	var to := from + way * maxf(far - SHORT_OF_HIM, 0.0) / maxf(far, 0.01)
 	var most := cam.enemy_see_through
+	_as_drawn(cam)
 	if most > 0.0:
 		for f in Fighters.near(him, far + ThirdPersonCamera.BIG):
 			if not fading.has(f) and _in_the_way(f, from, to) > 0.0:
 				fading[f] = 0.0
-				_meshes[f] = _parts_of(f)
+				_parts[f] = {}
 				_layers[f] = 1
+				_take_parts(f)
 	_look_through_doors(cam, from, him)
 	for f: Variant in fading.keys():
 		if not is_instance_valid(f) or not (f as Fighter).is_inside_tree():
@@ -33,17 +41,61 @@ func look(cam: ThirdPersonCamera, him: Vector3, delta: float) -> void:
 			continue
 		var want := _in_the_way(f, from, to) if most > 0.0 and not (f as Fighter).health.is_dead else 0.0
 		fading[f] = move_toward(fading[f], want, delta / maxf(cam.enemy_fade_time, 0.01))
-		if want > 0.0:
+		if want > 0.0 and not _drawn:
 			_layers[f] = maxi(_layers[f], _pieces_between(f, from, to))
+		if Engine.get_process_frames() % LOOKS_AGAIN == 0:
+			_take_parts(f)
 		_show(f, float(fading[f]) * each_piece(most, _layers[f]))
 		if fading[f] <= 0.0 and want <= 0.0:
 			_forget(f)
+	if _drawn:
+		_draw(most)
 
 
+# The comic was switched on or off: the other way from now on.
+func _as_drawn(cam: ThirdPersonCamera) -> void:
+	if _drawn != ComicLook.on:
+		clear()
+		_drawn = ComicLook.on
+	if _drawn and picture == null:
+		picture = SeeThroughPicture.new(cam)
+		cam.add_child(picture)
+
+
+# Solid again, all that's left of it. (It may be gone, and pieces of it lie about.)
 func _forget(f: Variant) -> void:
+	for g: Variant in _parts[f]:
+		_let_go(f, g)
 	fading.erase(f)
-	_meshes.erase(f)
+	_parts.erase(f)
 	_layers.erase(f)
+
+
+func _let_go(f: Variant, g: Variant) -> void:
+	if not is_instance_valid(g):
+		return
+	if _parts[f][g] == IN_PICTURE:
+		SeeThroughPicture.give_back(g)
+	else:
+		(g as GeometryInstance3D).transparency = _parts[f][g]
+
+
+# Its picture: how much of each you see, and where it is.
+func _draw(most: float) -> void:
+	var who: Array[float] = []
+	var boxes: Array[AABB] = []
+	var bodies: Array[RID] = []
+	for f: Fighter in fading:
+		var box := AABB()
+		for g: Variant in _parts[f]:
+			if is_instance_valid(g) and _parts[f][g] == IN_PICTURE and (g as GeometryInstance3D).is_visible_in_tree():
+				var its := (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
+				box = its if box == AABB() else box.merge(its)
+		if box != AABB():
+			who.append(1.0 - float(fading[f]) * most)
+			boxes.append(box)
+			bodies.append(f.get_rid())
+	picture.draw(who, boxes, bodies)
 
 
 ## How see-through each of so many pieces in front of each other must be for all of them together to be `all`: one by one at 0.8, Rawhide's hide, ribs and guts
@@ -55,11 +107,9 @@ static func each_piece(all: float, pieces: int) -> float:
 ## All of them solid again (first person).
 func clear() -> void:
 	for f: Variant in fading.keys():
-		if is_instance_valid(f):
-			_show(f, 0.0)
-	fading.clear()
-	_meshes.clear()
-	_layers.clear()
+		_forget(f)
+	if picture != null:
+		picture.draw([] as Array[float], [] as Array[AABB], [] as Array[RID])
 	_draw_doors()
 
 
@@ -101,22 +151,29 @@ static func _in_the_way(f: Fighter, a: Vector3, b: Vector3) -> float:
 
 func _pieces_between(f: Fighter, a: Vector3, b: Vector3) -> int:
 	var n := 0
-	for one: Array in _meshes[f]:
-		var g := one[0] as MeshInstance3D if is_instance_valid(one[0]) else null
+	for one: Variant in _parts[f]:
+		var g := one as MeshInstance3D if is_instance_valid(one) else null
 		if g != null and g.is_visible_in_tree() and (g.global_transform * g.get_aabb()).intersects_segment(a, b) != null:
 			n += 1
 	return n
 
 
-static func _parts_of(f: Fighter) -> Array:
-	var out := []
-	for g: Node in f.find_children("*", "GeometryInstance3D", true, false):
-		if not g is EdgeLight:   # ("parry now" looks the same everywhere)
-			out.append([g, (g as GeometryInstance3D).transparency])
-	return out
+func _take_parts(f: Fighter) -> void:
+	for g: Variant in _parts[f].keys():
+		if not is_instance_valid(g) or not f.is_ancestor_of(g):   # (cut off, thrown: it's a thing of its own now)
+			_let_go(f, g)
+			_parts[f].erase(g)
+	for g: GeometryInstance3D in f.find_children("*", "GeometryInstance3D", true, false):
+		if g is EdgeLight or _parts[f].has(g):   # ("parry now" looks the same everywhere)
+			continue
+		if _drawn and SeeThroughPicture.can_hold(g):
+			_parts[f][g] = IN_PICTURE
+			SeeThroughPicture.take(g)
+		else:
+			_parts[f][g] = g.transparency
 
 
-func _show(f: Fighter, k: float) -> void:
-	for one: Array in _meshes[f]:
-		if is_instance_valid(one[0]):
-			(one[0] as GeometryInstance3D).transparency = maxf(float(one[1]), k)
+func _show(f: Variant, k: float) -> void:
+	for g: Variant in _parts[f]:
+		if is_instance_valid(g) and _parts[f][g] != IN_PICTURE:
+			(g as GeometryInstance3D).transparency = maxf(float(_parts[f][g]), k)

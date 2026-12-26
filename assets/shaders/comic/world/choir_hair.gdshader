@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: 10bae427b0c9740461e71c4db0f3e489)
+// Written by tools/comic/writer from res://assets/shaders/choir_hair.gdshader: don't change it here. (made from: a73ff91736bfc157845931f2a5e5274d)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

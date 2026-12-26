@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/city/committee.gdshader: don't change it here. (made from: 9436b21fb14311e427009cae2f4fbcf2)
+// Written by tools/comic/writer from res://assets/shaders/city/committee.gdshader: don't change it here. (made from: eb40dd5087b14e2962af8ba5e99a7fe2)
 // sheet: st_sheet = city_flesh
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

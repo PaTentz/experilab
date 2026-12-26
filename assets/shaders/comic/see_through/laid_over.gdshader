@@ -5,14 +5,14 @@ render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, fog_
 uniform sampler2D alone : filter_nearest, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 ink : source_color = vec3(0.018, 0.015, 0.024);
-uniform vec4 where = vec4(-1.0, -1.0, 1.0, 1.0);   // the part of the screen they're in
 uniform int many = 0;        // how many they are
 uniform vec4 middle[8];      // each one's middle (world), and how wide it is
 uniform float shows[8];      // ...and how much of it you see, 0..1
 
-void vertex() { POSITION = vec4(mix(where.xy, where.zw, VERTEX.xy * 0.5 + 0.5), 1.0, 1.0); }
+void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 
 void fragment() {
+	if (seen_outside(SCREEN_UV)) { discard; }
 	vec3 c;
 	float nearness, much;
 	seen_heard(texture(alone, SCREEN_UV).rgb, ink, c, nearness, much);

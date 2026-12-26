@@ -118,6 +118,11 @@ the writer's first line: then the writer leaves it alone (`assets/shaders/comic/
 - What shines by itself (the hook's rings, lamps, fire) keeps its colour, and no line is drawn over its light.
 - The last pass, a sheet over the picture: the lines round things, black in the shade. Whose a thing is (for its line) it reads out of the direction its side looks: each shader turns that by less than 3 degrees, to one that means "an enemy", "you"... (`kind.gdshaderinc`).
 
+**Enemies you see through (third person).** Half see-through, a thing is drawn after the last pass, and that then makes nothing of it: no flat light, no lines, and you see its insides. So
+an enemy between the camera and her is solid, in a picture of its own with a last pass of its own (`SeeThroughPicture`, `scripts/third_person/`; its shaders are in
+`assets/shaders/comic/see_through/`), and that picture is laid over yours as thinly as Lab > Camera & controls > Third person > **Enemy See Through** says (user, 2026-12-26: "Keep it drawn"). It works for every enemy by
+itself, a new one needs nothing. `#ifdef ALONE` in `screen.gdshaderinc` is that second pass: change the last pass, and it changes too. A see-through paint of an enemy (glass) writes `ALPHA *=`, not `ALPHA =`, or it never goes thinner.
+
 Whoever asks a node for its material gets the comic's while it's on. Ask `ComicLook.own(material)` for the game's.
 
 ## The park

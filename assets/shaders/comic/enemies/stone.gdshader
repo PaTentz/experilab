@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: fd1a453899b4c7890353ee73fb453a8c)
+// Written by tools/comic/writer from res://assets/shaders/well_stone.gdshader: don't change it here. (made from: a4314821f1fa58e6198f471f95b02a3b)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/arcade/tower_stone.gdshader: don't change it here. (made from: 595f605dd142bfd8bdbe7985645e04ad)
+// Written by tools/comic/writer from res://assets/shaders/arcade/tower_stone.gdshader: don't change it here. (made from: 7d38a796df09ba34614de3bb63177dce)
 shader_type spatial;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
 const float st_kind = KIND_PLACE;

@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: 60959cc7f131dcd12e52cdee33d04642)
+// Written by tools/comic/writer from res://assets/shaders/roe.gdshader: don't change it here. (made from: f474880cbd15a77ed91841403f6a999b)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"

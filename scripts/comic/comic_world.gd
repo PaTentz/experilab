@@ -154,6 +154,7 @@ func fit(n: Node, again := false) -> void:
 	elif n is FighterFeel:
 		_feels.append(weakref(n))
 	elif n is Light3D:
+		(n as Light3D).layers |= Layers.SEEN_THROUGH   # (a camera has only the lights it sees itself: these fall on an enemy you see through too)
 		if n is DirectionalLight3D and city:
 			soft(n, &"shadow_blur", SMOOTH)
 		elif n is DirectionalLight3D:

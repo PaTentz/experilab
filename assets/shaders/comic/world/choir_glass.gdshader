@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: deef4e31a68560246015b29219442de3)
+// Written by tools/comic/writer from res://assets/shaders/choir_glass.gdshader: don't change it here. (made from: 20bda5b345f1aff08194807dac6fd543)
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, ambient_light_disabled, fog_disabled;
 // Milky glass, blown by hand: thick and white at its edges, thin enough in places to see what's in it. It
@@ -42,5 +42,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float a = max(max(mix(0.42, 0.66, pale), shine_ * 0.92), max(ink, max(up_ * 0.8, max(burn * 0.94, over.a * 0.8))));
-	ALPHA = FRONT_FACING ? a : a * 0.45;
+	ALPHA *= FRONT_FACING ? a : a * 0.45;   // (it starts at 1, less when it's between you and the camera behind you: ThirdPersonSeeThrough)
 }

@@ -1,5 +1,8 @@
 // One spot of the picture of who you see through (SeeThroughPicture), in the three numbers it has: its colour (8 bits each) and how near it is (9 bits). As whole numbers under 2048 they
 // come out of a 16 bit picture exactly as they went in. How near = 1 / metres; 0 = nobody there.
+uniform vec4 where = vec4(0.0, 0.0, 1.0, 1.0);   // the part of the screen they're in: left, top, right, bottom. Nothing is done outside of it
+bool seen_outside(vec2 uv) { return uv != clamp(uv, where.xy, where.zw); }
+
 const float SEEN_MOST = 4.0;     // the brightest colour (what burns red is above 1)
 const float SEEN_FROM = 64.0;    // metres: the furthest
 const float SEEN_STEPS = 11.0;   // ...and so many times half of that: the nearest (3 cm)

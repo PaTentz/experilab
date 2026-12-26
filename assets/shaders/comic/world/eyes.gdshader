@@ -1,4 +1,4 @@
-// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: 55a4b9f5d0b6bc45176fbbb6dc32d771)
+// Written by tools/comic/writer from res://assets/shaders/eyes.gdshader: don't change it here. (made from: c032e452d609a905c66dd129e50c2963)
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 #include "res://assets/shaders/comic/kind.gdshaderinc"
