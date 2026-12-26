@@ -1021,6 +1021,8 @@ func _empty_hand_checks(p, third) -> void:
 			biggest = maxf(biggest, her.launcher_there)
 			gripped = maxf(gripped, (her.launcher.get_node("Hand") as Node3D).global_position.distance_to(her.hand_at(1)))
 	var there: Array = [her.launcher.visible, her.launcher_there]
+	var smokes: Array = [her.launcher, p.grapple.gear.launcher].map(func(l: Node) -> int: return l.find_children("*", "GPUParticles3D", true, false).size())
+	_check("another body: the launcher in her hand has no smoke of its own to wake up at every throw (that waits for the picture); the one in your own view keeps its smoke", smokes == [0, 2], smokes)
 	Input.action_release("grapple")
 	p.grapple.release()
 	var gone := -1

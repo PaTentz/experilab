@@ -63,9 +63,11 @@ func _make(him: ThirdPersonFigure) -> One:
 			g.bones.add_child(body)
 			body.skeleton = ^".."
 			g.parts.append(body)
-	for c in _coat_of(him):
-		var cloth := _like(c as MeshInstance3D)
+	for c: MeshInstance3D in _coat_of(him):
+		var cloth := _like(c)
 		cloth.material_override = c.material_override
+		for i in cloth.get_surface_override_material_count():   # (his colour is on these)
+			cloth.set_surface_override_material(i, c.get_surface_override_material(i))
 		g.node.add_child(cloth)
 		g.parts.append(cloth)
 	g.blade.material_override = g.skin
