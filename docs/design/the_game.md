@@ -51,9 +51,10 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 **Where it stands (2026-12-26; loosely agreed: "something like that for now and we 'll see"; nothing built, and nothing gets built until they say so):**
 - She is Keres, an android that lives by killing, alone against hordes. The system in her has the same name.
 - She feeds by herself when she kills: no button. She absorbs what a dead one leaves within 10 m (a starting number).
-- It makes her faster, running and cutting, about 40% at X and 50% at XXX, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
-- How fed she is = the style rank, D to XXX (today it ends at X; XX and XXX are new). Any kill lifts it, however far away.
+- It makes her faster, running and cutting, up to about 40% at X, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
+- How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
+- Not thought through yet (theirs): MALFUNCTION. A hidden count goes on at X, and at XXX she loses logic and is a pure killing machine for some time (at the end of the talk).
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -216,3 +217,17 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 **User (is this Keres, or is something missing?):** "yes for the time being we are kinda fine. we should also do it up to xxx."
 **So: the plan stands for the time being,** and the style ranks go on past X: **X, XX, XXX** (that's how Claude reads "up to xxx").
 **What Claude makes of it (first guesses):** each rank adds as much as before, so X stays at 40% and XXX is about 50% faster: 12 m/s with a base of 8. The base of 8 still fits. X needn't cost more points then: with two above it, it may stay as easy to reach as it is, and XXX is the rare one.
+
+**User (after asking which ranks there are now):** "ok it think up to x is more sensible, but we could have some hidden "functionality maybe, where the game still "counts" points. or time or soemthing, and you can reach the XXX level, where you "malfunction", lose logic, and act as a pure killing machine for some time. or something like that. i havent thought it through completely and maybe i am missing stuff"
+- **The ranks stay as they are, D to X.** No XX and XXX on the meter.
+- **Theirs, not thought through yet: MALFUNCTION.** At X the game goes on counting where you can't see it (points, time or something); at XXX she malfunctions, loses logic and is a pure killing machine for some time.
+**Looked up (40 newest recordings, 159 fights):** they got to X 255 times, half of those for less than 4 s. 15 s or more in one go: 19 times, about once in 8 fights. 20 s or more: 7 times.
+**Claude's proposal (nothing agreed):**
+- **When:** 15 s at X in one go. Never shown; you only learn it by doing it.
+- **What you see:** KERES breaks down. Everything turns to bare ink, black and white, and only what's alive is red. Health, ring and meter fall to pieces.
+- **What you do:** you still steer her, but she can only kill. Each click throws her at the nearest one, from far away, without aiming (the sword does that already up to 6 m). No guard any more, that button cuts too.
+- **The price:** nothing can kill her meanwhile, but after about 10 s she shuts down: rank gone, back to her slowest.
+- **Why that way:** it's the text turned round. KERES does her "threat assessment"; without it she sees no danger, only prey.
+- **Worst:** the bosses. Against the Blade it would have happened 17 times in these recordings, and 10 s in which she can't die are a gift in a fight that has to be learnt.
+- **Near (memory):** rage modes (God of War, Devil May Cry, DOOM's berserk), but those you switch on; Evangelion, where the machine goes berserk by itself. MadWorld is black and white with red blood.
+**Asked by Claude:** do you still steer her while she malfunctions? Claude's pick: yes.
