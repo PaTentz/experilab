@@ -69,5 +69,6 @@ The hunter ("lets put the hunter in the freezer, i wont be playing him for the t
 - Enemies and bosses: `docs/design/enemies_and_bosses_talk.md`. Add their words and decisions during every talk; read the end before one.
 - Who you play: **Keres is the main character** (2026-12-25): `docs/design/second_body_talk.md`. The hunter is in the freezer (2026-12-25, `docs/design/player_body.md`): kept whole, not in the Lab, no work on him. Your left hand is empty: the hook's launcher is there only while you use it (2026-12-25). In first person you see your arms, no legs, as in ULTRAKILL and DOOM (2026-12-19).
 - Graphics: `docs/comic_look.md` and its talk `docs/design/art_styles_talk.md`, `docs/comic_enemies.md`, `docs/design/graphics_talk.md`, `docs/pixel_look.md`.
+- How hits and kills should feel: `docs/design/fight_feel_talk.md`.
 - Weapons: `docs/design/weapons_redesign.md`, `docs/weapons.md`. Enemy kit: `docs/boss_kit.md`. Level pieces: `docs/level_parts.md`.
 - Ideas for later and rarely needed how-tos: the memory folder.
