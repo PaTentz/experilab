@@ -131,6 +131,7 @@ var lab_fight := true
 @onready var test_launcher: TestLauncher = $TestLauncher   ## the Lab's test launcher (off unless the Lab turns it on): right mouse fires any shot file as yours
 @onready var interactor: Interactor = $Interactor   ## E: doors and other usable things
 @onready var arsenal: Arsenal = $Arsenal   ## the holder of your weapons: which one is in your hands, switching (docs/weapons.md "The holder")
+@onready var cut_bullet: CutBullet = $CutBullet   ## two weapons at once: your blade cuts your own bullet in two
 @onready var landing_marker: LandingMarker = $LandingMarker   ## where a shot that drops will land (the fire bow, bombs): a ring on the ground
 @onready var threat: ThreatReader = $ThreatReader   ## reads your attacks for enemies that try to dodge them
 @onready var items: Items = $Items   ## your belts (X drinks a heal; G throws a throwable, none yet)
@@ -1073,6 +1074,17 @@ func handler_of(d: WeaponDef) -> WeaponHandler:
 ## Who works what's in your hands right now (null: nothing in your hands has a handler).
 func held_handler() -> WeaponHandler:
 	return handler_of(arsenal.def()) if arsenal != null else null
+
+
+## Who works what's in your hands: one, or two while you hold two weapons (the main one first).
+func hands() -> Array[WeaponHandler]:
+	var out: Array[WeaponHandler] = []
+	var main := held_handler()
+	if main != null:
+		out.append(main)
+		if arsenal.paired():
+			out.append(handler_of(Weapons.def(arsenal.other)))
+	return out
 
 
 ## What friends see of your weapons (online): every weapon handler. Each has a net_event signal,

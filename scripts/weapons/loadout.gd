@@ -61,6 +61,7 @@ var at_rack := false   ## the LOADOUT page was opened at a rack (it says so; clo
 var radial_open := false
 var radial_pick := -1   ## the weapon (its slot in Weapons) the mouse points at in the ring (-1: none)
 var _radial_v := Vector2.ZERO
+var _radial_by := &"weapon_radial"   # (the key it was opened with: letting go of that one closes it)
 var _slots: Array[StringName] = []
 var throwable: StringName = &""
 var consumable: StringName = &""
@@ -236,10 +237,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and scroll_cycles and not radial_open \
 			and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-		var owned := player.arsenal.loadout()
-		if owned.size() >= 2:
-			var at := maxi(owned.find(player.arsenal.coming()), 0)
-			_switch(owned[posmod(at + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), owned.size())], "scroll")
+		_scroll(1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+
+
+## The next weapon you carry that isn't in one of your hands, going round.
+func _scroll(way: int) -> void:
+	var ars := player.arsenal
+	var owned := ars.loadout()
+	var second := ars.other_to if ars.swapping else ars.other   # (two: the gun is what changes)
+	var at := maxi(owned.find(second if second >= 0 else ars.coming()), 0)
+	var with_a_gun := ars.two_weapons and second < 0 and owned.any(func(s: int) -> bool: return Weapons.def(s).kind == WeaponDef.Kind.GUN)
+	for i in range(1, owned.size()):
+		var w := owned[posmod(at + way * i, owned.size())]
+		if with_a_gun and Weapons.def(w).kind == WeaponDef.Kind.BLADE:   # (from a hammer: the blade comes with the next gun anyway; by itself it brings the last one back, and you'd never get past it)
+			continue
+		if not ars.will_hold(w):
+			_switch(w, "scroll")
+			return
 
 
 ## The ring: opens while you hold its key (it eats the mouse, so the view stays put), picks
@@ -254,18 +268,30 @@ func _input(event: InputEvent) -> void:
 			radial_pick = _radial_point(_radial_v)
 			get_viewport().set_input_as_handled()
 			return
-		if _radial_key(event) and not event.is_pressed():
+		if (event is InputEventKey or event is InputEventMouseButton) and event.is_action(_radial_by) and not event.is_pressed():
 			close_radial(not player.dash.stops_all())   # (in such a dash it closes without switching, as the keys and the wheel do nothing)
 			get_viewport().set_input_as_handled()
 		return
-	if radial and _radial_key(event) and event.is_pressed() and not event.is_echo() \
-			and Screens.game_has_mouse() and player.arsenal.can_process() and not player.dash.stops_all() and player.arsenal.loadout().size() >= 2:
+	if not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed() or event.is_echo() \
+			or not Screens.game_has_mouse() or not player.arsenal.can_process() or player.dash.stops_all():
+		return
+	if player.arsenal.paired() and event.is_action("swap_hands"):   # (whatever else you hold: Ctrl is your slide, Shift your dash)
+		player.arsenal.swap_hands()
+		get_viewport().set_input_as_handled()
+	elif radial and event.is_action(radial_action(), not player.arsenal.paired()) and _something_to_pick():
+		_radial_by = radial_action()
 		open_radial()
 		get_viewport().set_input_as_handled()
 
 
-func _radial_key(event: InputEvent) -> bool:
-	return (event is InputEventKey or event is InputEventMouseButton) and event.is_action("weapon_radial", true)
+## The key of the ring: another one while you hold two weapons (B swaps your hands then).
+func radial_action() -> StringName:
+	return &"weapon_radial_two" if player.arsenal.paired() else &"weapon_radial"
+
+
+## You carry something that isn't in your hands.
+func _something_to_pick() -> bool:
+	return player.arsenal.loadout().any(func(w: int) -> bool: return not player.arsenal.in_hands(w))
 
 
 ## What sits round the ring, from the top clockwise: your slots (-1 = an empty one), or, when
@@ -310,7 +336,7 @@ func _radial_point(v: Vector2) -> int:
 
 
 func _switch(w: int, how: String) -> void:
-	if w == player.arsenal.coming():
+	if player.arsenal.will_hold(w):
 		return
 	player.arsenal.switch_to(w)
 	switched.emit(how)

@@ -40,7 +40,7 @@ func draw_widget() -> void:
 ## Pixels under the dot where a target `dist` metres away must sit for a shot to land on it (the gun's bullet drop at that distance, at
 ## the zoom right now). 0: no drop there.
 func holdover_px(dist: float) -> float:
-	var stats: WeaponStats = player.arsenal.held_stats()
+	var stats: WeaponStats = player.arsenal.stats_of(player.arsenal.slot_of(player.gun))
 	if stats == null or dist <= 0.0:
 		return 0.0
 	return stats.drop_at(dist) / dist / tan(deg_to_rad(player.camera.fov) * 0.5) * size.y * 0.5

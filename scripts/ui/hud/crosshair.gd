@@ -50,8 +50,10 @@ func style() -> int:
 func spread_radius() -> float:
 	if style() == PLAIN:
 		return 0.0
-	var held := player.held_handler()
-	return (held.current_spread() if held != null else 0.0) / tan(deg_to_rad(player.camera.fov) * 0.5) * size.y * 0.5
+	var spread := 0.0
+	for held in player.hands():
+		spread = maxf(spread, held.current_spread())
+	return spread / tan(deg_to_rad(player.camera.fov) * 0.5) * size.y * 0.5
 
 
 func draw_widget() -> void:
@@ -67,12 +69,18 @@ func draw_widget() -> void:
 		_draw_circle(c, cone, rim, white)
 	elif shape == DOT or shape == SMALL_CROSS:
 		draw_mark(self, c, shape, rim, white)
-		if ring_shows(cone, shape):
-			draw_arc(c, cone, 0.0, TAU, 48, Color(white, RING_ALPHA * white.a), 1.5)
-	elif shape != OWN or held == null or not held.draw_crosshair(hud, self, c, rim):
+		_draw_spread(c, cone, shape, white)
+	elif shape == OWN and held != null and held.draw_crosshair(hud, self, c, rim):
+		_draw_spread(c, cone, DOT, white)   # (of the gun in your other hand)
+	else:
 		_draw_cross(c, maxf(2.0 * crosshair_size, cone) if shape == CROSS else 5.0 * crosshair_size, rim, white)
 	if held != null:
 		held.draw_with_crosshair(hud, self, c, rim, cone)
+
+
+func _draw_spread(c: Vector2, cone: float, shape: int, white: Color) -> void:
+	if ring_shows(cone, shape):
+		draw_arc(c, cone, 0.0, TAU, 48, Color(white, RING_ALPHA * white.a), 1.5)
 
 
 ## The gap between its lines is the spread (2 px at least, so the middle stays visible).

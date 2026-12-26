@@ -36,9 +36,25 @@ func carries(_d: WeaponDef, _slot: int) -> bool:
 	return false
 
 
-## True while what's in your hands is one of this handler's weapons.
+## True while what's in your hands is one of this handler's weapons (in one of your hands, holding two).
 func in_hand() -> bool:
-	return player != null and player.held_handler() == self
+	return _holder() != null and _holder().slot_of(self) >= 0
+
+
+## Its weapon is in your left hand (you hold two). All that's made for the right hand is drawn the other way round then.
+func in_left() -> bool:
+	return _holder() != null and _holder().hand_of(self) == Arsenal.LEFT
+
+
+## A place or a way across your view (x: right), as the hand it's in has it: the other way round in your left one. The
+## same call takes it back.
+func sided(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z) if in_left() else v
+
+
+## ...and a turn (x: up / down, y: left / right, z: tilting).
+func sided_turn(v: Vector3) -> Vector3:
+	return Vector3(v.x, -v.y, -v.z) if in_left() else v
 
 
 ## Where your hand holds it (a HandHold named "Hand" in its model; null: no arm on it: PlayerBody).
@@ -92,6 +108,11 @@ func putting_away(_slot: int) -> void:
 
 ## A switch away from `slot` was called off before it went: carry on with it.
 func kept(_slot: int) -> void:
+	pass
+
+
+## Your two weapons just changed hands: the one in `slot`, out of view now, comes back up on the other side.
+func changed_sides(_slot: int) -> void:
 	pass
 
 

@@ -178,7 +178,7 @@ const NO_PARRY_LEAD := 0.15   ## how long before a blow enemies glint while noth
 ## time you have, your punch's or the perfect guard's of a blade you carry. With neither: NO_PARRY_LEAD.
 func _time_glints() -> void:
 	var times: Array[float] = []
-	if enabled and can_parry and parry_attacks:
+	if enabled and can_parry and parry_attacks and not (player != null and player.is_node_ready() and player.arsenal.paired()):
 		times.append(parry_window)
 	if player != null and player.is_node_ready():   # (before that you carry nothing yet)
 		for slot in player.arsenal.loadout():
@@ -211,7 +211,7 @@ func after_step(delta: float) -> void:
 	if _look_at_times <= 0.0:
 		_look_at_times = 0.1
 		_time_glints()
-	if enabled and _cd <= 0.0 and Input.is_action_just_pressed("melee") and Screens.has_mouse():
+	if enabled and _cd <= 0.0 and Input.is_action_just_pressed("melee") and Screens.has_mouse() and not player.arsenal.paired():   # (holding two weapons: no hand is free)
 		punch()
 	if _active > 0.0:
 		_active -= delta

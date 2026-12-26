@@ -23,13 +23,14 @@ const MOMENTS := {
 	&"blocked": "a block", &"perfect_guard": "a perfect guard", &"hit": "landing a hit",
 	&"killed": "taking one out", &"hurt": "getting hurt", &"healed": "healing", &"shots_cleared": "popping enemy shots",
 	&"cut": "a cut landing", &"riposte": "a riposte", &"hook_fired": "throwing the hook", &"bullet_chain": "one tossed bullet setting off another",
+	&"bullet_cut": "cutting your own bullet in two",
 }
 
 ## The same two lists as the Inspector offers them (it can't read an array). The `state` checks hold them together.
 const FLAG_LIST := "On the ground,In the air,Rising,Falling,Falling fast,Standing still,Moving,Sprinting,Faster than you run,Crouched," \
 	+ "Sliding,Wall-running,On the rope,Dashing,Slamming,Climbing a ledge,Swimming,Wading,Aiming down sights,Reloading,Guard up,Using an item," \
 	+ "Staggered,Down,Low on health,Untouchable"
-const MOMENT_LIST := "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hook_fired,hooked,slingshot,blast_jump,kickback,ignited,bullet_chain," \
+const MOMENT_LIST := "jumped,air_jump,landed,dashed,dodged,perfect_dodge,slam_landed,hook_fired,hooked,slingshot,blast_jump,kickback,ignited,bullet_chain,bullet_cut," \
 	+ "airburst,shots_cleared,switched,reloaded,perfect_reload,fired,swung,cut,riposte,punched,punch_parry,parry_rip,blocked,perfect_guard,hit,killed,hurt,healed"
 
 ## Every one of these must be true.

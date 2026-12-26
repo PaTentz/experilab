@@ -42,11 +42,10 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## Who has something to draw here now: the weapon in your hands, and every move with a meter.
+## Who has something to draw here now: what's in your hands, and every move with a meter.
 func drawers() -> Array[Object]:
 	var out: Array[Object] = []
-	if player.held_handler() != null:
-		out.append(player.held_handler())
+	out.append_array(player.hands())
 	if player.abilities != null:
 		for a: Ability in player.abilities.all():
 			if a.has_meter():
@@ -57,9 +56,9 @@ func drawers() -> Array[Object]:
 func draw_widget() -> void:
 	var c := middle()
 	var edge := hud.crosshair.crosshair_edge_color
-	var held := player.held_handler()
-	if held != null and hud.crosshair.showing():
-		held.draw_over_crosshair(hud, self, c, edge, hud.crosshair.style(), hud.crosshair.spread_radius())
+	if hud.crosshair.showing():
+		for held in player.hands():
+			held.draw_over_crosshair(hud, self, c, edge, hud.crosshair.style(), hud.crosshair.spread_radius())
 	for who: Object in drawers():   # (a WeaponHandler or an Ability)
 		who.call("draw_meter", hud, self, c, edge)
 

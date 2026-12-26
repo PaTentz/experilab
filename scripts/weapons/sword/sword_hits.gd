@@ -61,7 +61,7 @@ func sweep(last := false) -> int:
 	var swing := _sword.swing
 	var dash := swing.dash
 	var passing := swing.held_back()   # (mid-dash, the blade drawn: only what your path goes through)
-	var plane := _sword.path.plane(swing)
+	var plane := _sword.cut_plane()
 	# The blade's angle right now in its cut plane: a target is cut as the blade reaches it.
 	var blade_at := 0.5 - dash.place() if swing.goes_through() else _sword.path.reached(swing, swing.along())
 	if dash != null and not last and blade_at > 0.0 and not passing:
@@ -172,7 +172,7 @@ func _cut(t: Node, at: Vector3, is_strike: bool) -> bool:
 		_freeze_on(t, result, big)
 		_sparks(at, big)
 		swing.biting = st.blade_drag
-	_mark(at, player.camera.global_basis * _sword.path.plane(swing).side, big)
+	_mark(at, player.camera.global_basis * _sword.cut_plane().side, big)
 	return true
 
 
@@ -244,7 +244,7 @@ func _color() -> Color:
 ## swings in, and which way it goes (it starts on the plane's side and leaves on the other).
 func blade_cut(at: Vector3) -> BladeCut:
 	var view := _sword.player.camera.global_basis
-	var plane := _sword.path.plane(_sword.swing)
+	var plane := _sword.cut_plane()
 	return BladeCut.make(at, view * plane.ahead.cross(plane.side), view * -plane.side, _color())
 
 
@@ -320,7 +320,7 @@ func _sparks(at: Vector3, big: bool) -> void:
 	var swing := _sword.swing
 	var cam := _sword.player.camera
 	if st.hit_kick > 0.0:   # the view jolts along the cut, a touch of shake on top
-		var side := _sword.path.plane(swing).side if swing.move != "plunge" else Vector3.UP
+		var side := _sword.path.plane(swing).side if swing.move != "plunge" else Vector3.UP   # (the view turns it round with the blade: SwordView)
 		_sword.view.jolt(Vector3(-side.y * 2.0, side.x * 1.6, side.x * 1.4) * st.hit_kick * (1.5 if big else 1.0))
 		cam.add_trauma(0.1 if big else 0.05)
 	else:
@@ -331,7 +331,7 @@ func _sparks(at: Vector3, big: bool) -> void:
 	Fx.impact(at, col.lightened(0.3), (1.6 if big else 1.1) * (1.0 + 0.4 * _sword.top_heat(swing.power)))
 	if not st.sparks:
 		return
-	var back := -cam.global_basis.x * (1.0 if swing.step % 2 == 0 else -1.0)
+	var back := cam.global_basis * _sword.sided(Vector3.LEFT if swing.step % 2 == 0 else Vector3.RIGHT)
 	for i in 7:
 		var d := (back * 0.8 + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.9), randf_range(-0.6, 0.6))).normalized()
 		Fx.tracer(at, at + d * randf_range(0.35, 0.8) * (1.4 if big else 1.0), Color(1.0, 0.85, 0.45).lerp(col, randf() * 0.6), 0.45, randf_range(0.08, 0.16))

@@ -57,6 +57,7 @@ var _roll := 0.0
 var _jolt := Vector3.ZERO          ## pitch, yaw, roll (degrees) a hit on you knocked the view (jolt)
 var _jolt_to := Vector3.ZERO
 var swing_view := Vector3.ZERO   ## pitch, yaw, roll (radians) a sword swing adds to the view
+var aimed := Basis.IDENTITY      ## where you look, without that turn
 var swing_dip := 0.0   ## metres a sword cut drops the view (the body sinking into it)
 var kicked := 0.0      ## degrees of the field of view now that are a short kick (punch_fov), not the widening
 var mantle_pitch := 0.0   ## view nod while climbing a ledge (the test reads it)
@@ -114,6 +115,7 @@ func _process(delta: float) -> void:
 		_roll + _mantle_roll + swing_view.z + knocked.z + _shake(_shake_t, 77.0) * shake_roll)
 	var origin := player.get_global_transform_interpolated().origin + Vector3(0.0, head.position.y - land_dip - swing_dip, 0.0)
 	global_transform = Transform3D(Basis.from_euler(euler), origin)
+	aimed = Basis.from_euler(euler - swing_view)
 
 
 ## The landing dip: a damped spring, stepped in small slices: one long frame (a loading

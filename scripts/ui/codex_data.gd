@@ -20,6 +20,8 @@ static func entries() -> Array[Dictionary]:
 		+ _row(_k("melee"), "punch / parry") + _row(_k("grapple"), "grappling hook (hold; %s swings)" % _k("move_back")) + _row(_k("interact"), "use: doors") + _row(_k("heal"), "use the selected consumable (the heal flask, Souls rules)") + _row(_k("item_next"), "cycle consumables")
 		+ _row(_k("scoreboard"), "the scoreboard (online)") + _row(_k("hints_toggle"), "hide / show the key hints") + _row(_k("ui_cancel"), "pause (Q / E flip its tabs: game, loadout, settings)") + _row(_k("restart"), "restart the run")
 		+ _row(_k("lab_toggle"), "the Lab: every setting (type to search)") + _row(_k("ab_flip"), "A/B compare: flip between two tunings") + _weapon_keys_row() + (_row("%s / %s (sword)" % [_k("fire"), _k("aim")], "slash combo / guard") if _carried_id(&"sword") else "") + (_row("hold %s (rail)" % _k("fire"), "charge, let go to fire: a full charge goes through targets") if _carried_id(&"rail") else "") + (_row("%s (shotgun)" % _k("aim"), "Kickback: throws you away from where you aim") if _carried_id(&"shotgun") else "") + _row(_k("slowmo"), "slow-mo (turn it on in the Lab first)") + _row(_k("run_mark"), "something felt off? mark it and write one line about it") + _row(_k("limbo_console_toggle"), "console") + "[/table]"))
+	if _two_at_once():
+		e.append(_page("Your moves", "Two weapons", _two_weapons_page()))
 	e.append(_page("Your moves", "Controller", _controller_page()))
 	e.append(_page("Your moves", "Running & jumping",
 		"Quake-style: you keep your speed in the air and can steer with A/D + mouse. Jumping right as you land (a short grace window) keeps your momentum: chain jumps to stay fast.
@@ -137,6 +139,18 @@ static func carried(d: WeaponDef) -> bool:
 static func _carried_id(id: StringName) -> bool:
 	var s := Weapons.slot_of(id)
 	return s >= 0 and carried(Weapons.def(s))
+
+
+static func _two_at_once() -> bool:
+	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player") as Player if Engine.get_main_loop() is SceneTree else null
+	return p != null and p.arsenal.two_weapons
+
+
+static func _two_weapons_page() -> String:
+	var at_all := "You hold a blade and a gun at once, one in each hand. Any other weapon you take out fills both hands, and plays with the keys on the Controls page.\n\n" \
+		+ "[table=2]" + _row(_k("fire"), "the weapon in your left hand") + _row(_k("aim"), "the weapon in your right hand") + _row(_k("guard", true), "guard and parry, whichever hand the blade is in") \
+		+ _row(_k("second_ability"), "the gun's second use") + _row(_k("swap_hands"), "swap them between your hands") + _row("hold " + _k("weapon_radial_two"), "the weapon wheel") + "[/table]\n\n"
+	return at_all + "[b]The cut bullet[/b]: shoot, and " + DO + "cut right after" + END + ", while the shot's line still hangs in the air. Your blade splits the bullet and both halves fly where you look. A half that kills cuts him apart, the way your blade went.\n\nYou don't punch while both hands are full."
 
 
 ## The number key a weapon is on for you now (your loadout's slots, if you carry one).

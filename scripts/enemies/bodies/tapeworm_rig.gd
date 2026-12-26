@@ -384,7 +384,7 @@ func place_of(at: Vector3) -> int:
 
 ## Does this hit on segment `place` cut it through there? (What it does to that place adds up.)
 func cuts_through(place: int, hit: HitInfo) -> bool:
-	if hit.cut != null:
+	if hit.cut != null and not hit.cut.by_bullet:
 		return true
 	_hurt[place] += hit.amount
 	_segs[place].set_instance_shader_parameter(&"cuts", clampf(_hurt[place] / cut_after, 0.0, 1.0) * 0.6)

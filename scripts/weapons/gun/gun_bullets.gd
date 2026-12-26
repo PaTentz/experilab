@@ -63,7 +63,9 @@ static func fire(gun: Gun, origin: Vector3, dir: Vector3, s: GunShot) -> void:
 	if DeadBodies.any():   # (after the living: the dead never stop it)
 		DeadBodies.shot(gun.get_world_3d(), way, end, func(d: float) -> float: return s.damage * falloff(gun.stats, d), gun.player, s.get_instance_id())
 	gun.shot.emit(origin, end, hit_target, hit_world)
-	draw_streak(gun.view.muzzle_at(), end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted, gun.view.barrel())
+	var out_of_the_gun := s.seen_from == Vector3.INF
+	draw_streak(gun.view.muzzle_at() if out_of_the_gun else s.seen_from, end, gun.def(), gun.stats, 1.0 if s.charged() else s.charge, s.boosted,
+		gun.view.barrel() if out_of_the_gun else null, s.look)
 
 
 ## It met something it can hurt.
@@ -79,6 +81,9 @@ static func _hit(gun: Gun, s: GunShot, what: Object, at: Vector3, dist: float) -
 			blow.builds[c] = float(blow.builds.get(c, 0.0)) + s.action.builds[c]
 		if s.burns() and stats.burn_builds > 0.0:
 			blow.builds[BURNING] = float(blow.builds.get(BURNING, 0.0)) + stats.burn_builds
+	if s.cut != null:
+		blow.cut = BladeCut.make(at, s.cut.plane.normal, s.cut.travel, s.cut.color)
+		blow.cut.by_bullet = true
 	var result := Combat.strike(what, &"hit", damage, at, blow)
 	var freeze := GunFeel.head_freeze(stats.shot_weight) * gun.head_freeze
 	if result != null and result.crit and freeze > 0.002:   # (a head hit lands hard: heavy guns)
@@ -120,9 +125,9 @@ static func falloff(s: WeaponStats, dist: float) -> float:
 
 ## The streak (StreakDef) of a shot of `d` from `from` to where it ended: straight, or bent like the shot
 ## (bullet drop, by the numbers `s` it was fired with) over the same distance. `charge`: a charged shot's is
-## wider; `boosted`: after a perfect reload.
-static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats, charge := 0.0, boosted := false, barrel: Node3D = null) -> void:
-	var look := d.streak_now()
+## wider; `boosted`: after a perfect reload; `own`: a look of its own instead of the gun's.
+static func draw_streak(from: Vector3, to: Vector3, d: WeaponDef, s: WeaponStats, charge := 0.0, boosted := false, barrel: Node3D = null, own: StreakDef = null) -> void:
+	var look := own if own != null else d.streak_now()
 	var color := look.boosted_color if boosted else look.color
 	var width := look.width * (1.0 + charge * 3.0 if look.by_charge else 1.0)
 	var way := PackedVector3Array([from])

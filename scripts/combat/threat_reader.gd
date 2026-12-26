@@ -58,9 +58,13 @@ class You:
 	func update(p: Player) -> void:
 		eye = p.camera.global_position
 		look = -p.camera.global_basis.z
-		var held: WeaponDef = p.arsenal.def() if p.gun != null else null
-		gun_out = held != null and not held.is_melee()
-		sword_out = held != null and held.is_melee()
+		gun_out = false
+		sword_out = false
+		for h in p.hands():   # (two weapons: both)
+			if p.arsenal.def_of(h).is_melee():
+				sword_out = true
+			else:
+				gun_out = true
 		flat_vel = Vector3(p.velocity.x, 0.0, p.velocity.z)
 		hooked = p.grapple.hooked_enemy() if p.grapple != null else null
 		healing = p.is_using_item()

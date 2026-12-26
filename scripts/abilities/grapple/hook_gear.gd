@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 
 
 func _place_launcher(delta: float, out: bool) -> void:
-	launcher.visible = grapple.launcher_size > 0.0
+	launcher.visible = grapple.launcher_size > 0.0 and not grapple.player.arsenal.paired()   # (a weapon in each hand: only the chain)
 	WithThePicture.shows(_smoke, launcher.visible)
 	WithThePicture.shows(_grind, launcher.visible)
 	var cam := grapple.player.camera

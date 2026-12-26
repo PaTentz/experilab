@@ -61,8 +61,9 @@ func place() -> void:
 func _keyboard_keys() -> String:
 	var dash := "%s sprint · %s dash" % [_key("sprint"), _key("dash")] if player.sprint_mode else "%s dash" % _key("sprint")
 	var ab := " · %s A/B" % _key("ab_flip") if Lab.ab_slot() != "" else ""   # (it does nothing while no A/B runs)
-	return "%s move · %s jump · %s crouch/slide/slam · %s · %s · %s punch/parry · %s hook · %s use · %s view\n" % [
-		Keys.move_keys(), _key("jump"), _key("slide"), dash, _weapon_keys(), _key("melee"), _key("grapple"), _key("interact"), VIEW_KEY] \
+	var hands := _two_weapon_keys() if player.arsenal.paired() else "%s · %s punch/parry" % [_weapon_keys(), _key("melee")]
+	return "%s move · %s jump · %s crouch/slide/slam · %s · %s · %s hook · %s use · %s view\n" % [
+		Keys.move_keys(), _key("jump"), _key("slide"), dash, hands, _key("grapple"), _key("interact"), VIEW_KEY] \
 		+ "%s restart · %s pause (codex there) · %s scores (online) · %s mark · %s lab%s · %s console · %s hide this" % [
 		_key("restart"), _key("ui_cancel"), _key("scoreboard"), _key("run_mark"), _key("lab_toggle"), ab, _key("limbo_console_toggle"), _key("hints_toggle")]
 
@@ -88,6 +89,24 @@ func _weapon_keys() -> String:
 	return "%s %s" % [_key("fire"), _fire_word(held)] \
 		+ (" · %s %s" % [_key("aim"), alt] if alt != "" else "") \
 		+ (" · %s reload" % _key("reload") if handler != null and handler.reloads() else "")
+
+
+## "LMB slash · RMB shoot · F guard · R charged shot · B swap hands", for a weapon in each hand.
+func _two_weapon_keys() -> String:
+	var ars := player.arsenal
+	var clicks: Array[String] = []
+	var others: Array[String] = []
+	for h in player.hands():
+		var d := ars.def_of(h)
+		var first := d.action_on(WeaponAction.UseButton.PRIMARY)
+		if first != null:
+			clicks.append("%s %s" % [_key(WeaponButtons.button_of(first, ars.hand_of(h))), first.word])
+		var second := d.second_now(ars.stats_of(ars.slot_of(h)))
+		if second != null:
+			others.append("%s %s" % [_key(WeaponButtons.button_of(second, ars.hand_of(h))), second.word])
+	if Arsenal.main_side == Arsenal.RIGHT:
+		clicks.reverse()
+	return " · ".join(clicks + others + ["%s swap hands" % _key("swap_hands")])
 
 
 func _key(action: String) -> String:

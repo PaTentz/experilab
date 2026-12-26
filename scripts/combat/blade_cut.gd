@@ -7,6 +7,7 @@ var plane: Plane          ## the flat the blade moves in (world)
 var travel: Vector3       ## the way the blade goes through it (world, along the plane)
 var color: Color          ## the blade's glow at that moment
 var together: Together    ## what it kills stays standing until this opens, then all of it comes apart at once (null: right away)
+var by_bullet := false    ## half a bullet makes it (CutBullet), not the blade itself: what it kills comes apart, but it wounds like a bullet
 
 
 ## Everything one move kills, waiting to come apart together.

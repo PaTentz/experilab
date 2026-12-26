@@ -4,6 +4,7 @@ extends RefCounted
 ## the view and your body go along with a cut, the sway, the glow and the fire in the blade, the arc it leaves, where your
 ## hand holds it). Looks only: what the blade does is the Sword's (its slash, its guard); this reads it and draws it once
 ## a frame. The one thing it tells back: a blade action that comes back to rest is over (Sword.action_over).
+## All of it is worked out for the right hand. In your left one the whole Sword is drawn the other way round.
 
 const GUARD_CELLS := 5         ## the guard's glass cells: the guard meter
 const VIEW_KICK := 14.0        ## how fast a hit's jolt of the view fades
@@ -114,6 +115,14 @@ func stop_action() -> void:
 	action = null
 
 
+## It's in your other hand: the arc of the last cut goes (it hung in this one), and your view settles from where it is.
+func changed_sides() -> void:
+	stop_action()
+	trail.wipe()
+	_view = _sword.sided_turn(_sword.player.camera.swing_view)
+	_jolt = Vector3.ZERO
+
+
 ## How the blade is held now in the action that plays (null: none).
 func action_pose() -> BladePose:
 	return action.held_at(_action_t) if action != null else null
@@ -142,7 +151,7 @@ func flash() -> void:
 
 ## A spot this far along the blade as it is drawn (0 = the hand, 1 = the tip), in camera space.
 func along_blade(share: float) -> Vector3:
-	return _drawn.origin + _drawn.basis.y * _path.blade_len * share
+	return _sword.sided(_drawn.origin + _drawn.basis.y * _path.blade_len * share)
 
 
 ## Where your hand holds it (your arm: PlayerBody; null: the model doesn't say).
@@ -161,6 +170,7 @@ func draw(delta: float) -> void:
 	if not pivot.visible:
 		_put_away()
 		return
+	_sword.transform = MirroredMesh.MIRROR if _sword.in_left() else Transform3D.IDENTITY
 	var st := _sword.st
 	var swing := _sword.swing
 	var want := _wanted(delta)
@@ -170,7 +180,7 @@ func draw(delta: float) -> void:
 	_sink(delta)
 	var on_line := swing.on() and not swing.held_back() and _path.on_screen_line(swing.cut())
 	# (Switching: it drops out of view and the next comes up, like a gun.)
-	want.xf.origin += Vector3(0.0, -0.45, 0.1) * _sword.player.arsenal.swap_pose()
+	want.xf.origin += Vector3(0.0, -0.45, 0.1) * _sword.player.arsenal.swap_pose_of(_sword)
 	var k := 1.0 if paused else _pull(want, on_line, delta)
 	_plain = _nearer(_plain, want.xf.translated(-want.moved), k)
 	_sway(want, on_line, delta)
@@ -181,6 +191,8 @@ func draw(delta: float) -> void:
 	_burn(model, _sword.heat())
 	_draw_trail(want.cutting and not paused, col, delta)   # (paused in the middle of a cut: no more points in the same place)
 	_place_hand()
+	if _sword.player.arsenal.paired() and _sword.player.gun.scoped():   # (through the other hand's scope it would fill the lens)
+		pivot.visible = false
 
 
 ## Out of your hands: nothing of it is left on the screen, and it comes back up fresh.
@@ -368,7 +380,7 @@ func _turn_view(want: Want, delta: float) -> void:
 	_jolt *= exp(-VIEW_KICK * delta)
 	if _jolt.length() < 0.01:
 		_jolt = Vector3.ZERO
-	_sword.player.camera.swing_view = _view + _jolt * deg_to_rad(1.0)
+	_sword.player.camera.swing_view = _sword.sided_turn(_view + _jolt * deg_to_rad(1.0))
 
 
 ## Your body sinks into the cut (in fast as the blade comes through, back up slower).
@@ -400,8 +412,8 @@ func _sway(want: Want, on_line: bool, delta: float) -> void:
 	var much := 1.0
 	if want.snappy:
 		much = 0.0 if on_line else st.sway_in_cut   # (a slash on its line stays on the line)
-	want.xf.basis = Basis.from_euler(_motion.turn * much) * want.xf.basis
-	want.xf.origin += _motion.offset * much
+	want.xf.basis = Basis.from_euler(_sword.sided_turn(_motion.turn) * much) * want.xf.basis
+	want.xf.origin += _sword.sided(_motion.offset) * much
 
 
 # ---------------------------------------------------------------- where it is drawn

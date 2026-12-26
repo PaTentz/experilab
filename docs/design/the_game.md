@@ -54,7 +54,8 @@ Only a talk. Nothing here is agreed unless it says **Decided**, and nothing is b
 - It makes her faster, running and cutting, up to about 40% at X, from a base run speed of about 8 (10 today). She loses it again when she stops killing.
 - How fed she is = the style rank, D to X as it is. Any kill lifts it, however far away.
 - The style meter counts more than today: a weapon change when the new weapon hits right after it, and combinations, which pay the most. The more different things in one chain, the more each next one pays.
-- Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk. Asked after it: a currency.
+- Agreed to try (2026-12-26): the style meter with the number for different things, and MALFUNCTION (XXX) on G: "Claude's pick", near the end of the talk.
+- The currency: the style points themselves, kept after every fight, won or lost ("ok"). What they buy is open.
 - Not in it: SENTIENT (in the freezer), other versions of her (much later, vague), eating them on the run ("Not really").
 - Only Claude's so far, not said yes to: the red light that breaks through her arms with each rank; guards keep paying what they pay; how long a chain lasts. (Shown to them with the plan: "kinda fine".)
 
@@ -276,3 +277,40 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 - One currency only: the coins become this, kept when she dies, and the slot machine takes it too. Name, if they like it: MEAT.
 - **Worst:** money makes people go round the same easy fight for more. With the number in it, playing well pays up to three times as much, but it doesn't stop that.
 - **Near:** ULTRAKILL pays its style points out as shop money, for other versions of the guns.
+
+**User:** ""Additional resources for weapons and equipment" this is an old note though to be honest. i want us to check and think of the most fitting "currency" or points system or whatever"
+**So: the text at the top is an old note of theirs.** Don't argue from its words; what they say in the talk counts. The currency is open.
+**Weighed (Claude's):**
+
+| What you'd get | For | Against |
+|---|---|---|
+| Something out of the dead (MEAT, from above) | fits a killer, the 10 m would matter | a boss leaves nothing till he's dead, and beating one can take weeks: weeks of nothing |
+| Souls: more for dying enemies, lost when you die | tension | punishes trying a hard boss again and again |
+| No money, bosses and places give things | no grinding | nothing to look forward to after a try you lost |
+| **The style points themselves** | already there and counted, every try pays, also a lost one | close to ULTRAKILL |
+
+**Claude's pick (nothing agreed; MEAT is out): the style points are the currency.** What a fight earned stays yours, won or lost. No second thing to collect or to look at. The rank still falls when she stops: that's her strength now, the points are what she keeps.
+- **Looked up:** the game already adds up each fight's points. Their fights with the Blade: 142, nearly all lost, about 1,370 points in a middle one, 13,082 in the best (named moves only).
+- The coins would become these points, so there's still one currency (theirs, 2026-12-09).
+- **Worst:** it's what ULTRAKILL does, and DMC's red orbs come faster with a better rank. And an easy fight can be played over and over for points. What would be its own is what you buy with them.
+**Asked by Claude:** the style points as the currency?
+
+**User (the style points as the currency?):** "ok"
+**In the plan for now: the style points are the currency.** What a fight earned is kept, won or lost; the coins become these points.
+**Claude's proposal for what they buy (nothing agreed): upgrades, not weapons.** A weapon is something you win or find, an upgrade makes the one thing it does crazier (upgrades_talk.md: also only Claude's so far). In Endless every try still starts the same (theirs: "No, just play better").
+- **Why:** taking a weapon from a boss is worth more than paying for it.
+- **Worst:** the bosses take days or weeks. If weapons came only from them, she'd have the sword and nothing else for a long time. So some have to lie in the places.
+**Asked by Claude:** do the points buy only upgrades, or weapons too?
+
+**User (only upgrades, or weapons too?):** "i dont want to talk about what the points buy yet. i want to talk about, how the styling is counted or whatever, because i think in dmc or ultrakill, at the end you dont just get a score A for example. you get a score for different stuff, and then a SUM is shown. or something like that? i m not sure i m saying it correctly"
+**What the points buy: not now (theirs). Don't bring it up until they do.**
+**Looked up: yes, that's how they do it.** ULTRAKILL (our notes, from its wiki): time, kills and style each get a letter, the letters are added up into one final letter, minus one for each restart from a checkpoint. DMC3 (a fan's guide): five letters: time, orbs, style, damage, items; S in all five is the top one. DMC4 (a fan's guide): the style points times bonuses (fast, no item, not hit). DMC5's own way: not found for certain.
+**Ours today:** one line at the end: the best rank you touched, even for a second, all points as one number, and the seconds at that rank. So a try where she was at X for a moment says X.
+
+**Claude's proposal (nothing agreed): the same points, sorted by where they came from, then the sum.**
+- Lines: KILLS, DAMAGE, MOVES (perfect guard, slam...), DIFFERENT THINGS (what the number beside the letter added), HITS YOU TOOK (a minus), TIME (only if you win).
+- Under them the SUM, and one big letter for the whole fight, made from the sum. The letter during the fight stays what it is: how strong she is right now.
+- How much an A or an S needs is set for each fight, from their own fights (ULTRAKILL's developer does it from his own runs).
+- Points instead of a letter for each line, because the points are what you keep: the sum is what you got.
+- **Worst:** a lost try wants to start again at once, and this is more to read. So after a lost one everything is there at once; it only counts up line by line after a win.
+**Asked by Claude:** is that what they mean?

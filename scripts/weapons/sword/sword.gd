@@ -108,6 +108,18 @@ func carries(d: WeaponDef, slot: int) -> bool:
 	return works(d) and stats_of(slot).enabled
 
 
+## It's in your left hand, as you see it. (From behind she always has it in her right one: two weapons there are still to
+## come. The way her cut goes is the way it goes on the screen.)
+func in_left() -> bool:
+	return super() and player.screen_camera() == player.camera
+
+
+## The flat the slash cuts in, as it goes across your view (SwordPath draws it for the right hand).
+func cut_plane() -> SwordPath.CutPlane:
+	var p := path.plane(swing)
+	return SwordPath.CutPlane.new(sided(p.ahead), sided(p.side))
+
+
 ## The blade it works now: its hit tags and posture push (null: none in the roster).
 func def() -> WeaponDef:
 	return _blade
@@ -132,6 +144,12 @@ func lab_target(d: WeaponDef) -> Object:
 func hands_changed(_old: int, now: int) -> void:
 	if works(Weapons.def(now)):
 		_use(now)
+
+
+## It comes up in your other hand: whatever it was doing is over.
+func changed_sides(_slot: int) -> void:
+	_put_down()
+	view.changed_sides()
 
 
 func _use(slot: int) -> void:
@@ -256,14 +274,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _can_act() -> bool:
-	return in_hand() and not player.arsenal.swapping and not player.is_using_item() and player.health > 0.0 \
+	return in_hand() and not player.arsenal.changing(self) and not player.is_using_item() and player.health > 0.0 \
 		and player.buttons.live()
 
 
 ## How long an early click still counts. Clicked while the sword comes up: it cuts as soon as it's up, however early you
 ## clicked. In a dash you can't hit in: it waits for its end.
 func _keep_click(delta: float) -> void:
-	if player.arsenal.swapping:
+	if player.arsenal.changing(self):
 		if player.buttons.pressed_early(self, &"slash"):
 			_click_left = st.input_buffer
 	elif not player.dash.stops_hits():
@@ -366,7 +384,7 @@ func slash() -> void:
 		and _turned.length() >= (Pad.steer_flick_pad if Pad.using_pad else st.steer_flick)   # (a stick turns steadily fast: needs a bigger flick)
 	if next.steered:
 		var way := _turned.normalized()
-		next.steer = Vector3(-way.x, -way.y, 0.0)   # (it starts on the far side and runs the way you flicked)
+		next.steer = sided(Vector3(-way.x, -way.y, 0.0))   # (it starts on the far side and runs the way you flicked)
 	next.length = _slash_time(next)
 	next.from = view.held()
 	next.power = power()

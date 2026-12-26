@@ -42,7 +42,7 @@ func tick_holstered(delta: float) -> void:
 	var arsenal := _gun.player.arsenal
 	for slot in Weapons.count():
 		var w := arsenal.instance(slot)
-		if w.bg_reload <= 0.0 or slot == arsenal.weapon:
+		if w.bg_reload <= 0.0 or arsenal.in_hands(slot):
 			continue
 		w.bg_reload -= delta
 		if w.bg_reload <= 0.0:

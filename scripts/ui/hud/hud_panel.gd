@@ -40,8 +40,10 @@ var _weapon_shows := 0.0    # how much the weapon part shows, 0..1
 
 
 func _process(_delta: float) -> void:
-	hud.note_value("ammo", player.held_handler().count() if player.held_handler() != null else -1)
-	hud.note_value("weapon", player.arsenal.coming())
+	var ars := player.arsenal
+	var counts: WeaponHandler = player.gun if ars.paired() else player.held_handler()
+	hud.note_value("ammo", counts.count() if counts != null else -1)
+	hud.note_value("weapon", [ars.coming(), ars.other_to if ars.swapping else ars.other, Arsenal.main_side if ars.paired() else 0])
 	var state := _state()
 	if state != _was:
 		_was = state
@@ -52,6 +54,10 @@ func _process(_delta: float) -> void:
 func _state() -> Array:
 	var held := player.held_handler()
 	_readout = held.readout(player.arsenal.def(), hud) if held != null else {}
+	if player.arsenal.paired():   # (the gun in the other hand has the place while it has something to say: its magazine, a reload)
+		var beside := player.gun.readout(player.gun.def(), hud)
+		if beside.get("show", false) or (beside.get("counts", false) and hud.shown("ammo") > 0.0):
+			_readout = beside
 	_weapon_shows = _how_much_weapon(held)
 	var list := hud.shown("weapon")
 	var s: Array = [dash_box_width, dash_box_height, dash_box_gap, hud.counters.corner_opacity, size, held, _readout, _weapon_shows, list, player.health, player.max_health]
@@ -65,7 +71,8 @@ func _state() -> Array:
 		s.append(it)
 		if it != null:
 			s.append_array([it.charges, it.charges_max, it.in_use(), it.progress() if it.in_use() else 0.0, it.verb, it.none_left])
-	s.append_array([player.arsenal.weapon, player.arsenal.swap_to, player.arsenal.swapping])
+	var ars := player.arsenal
+	s.append_array([ars.weapon, ars.swap_to, ars.other, ars.other_to, Arsenal.main_side, ars.swapping])
 	if list > 0.0:   # (only while it shows: working out what you carry costs ~0.1 ms)
 		s.append(player.arsenal.loadout())
 		if player.loadout != null:
@@ -206,7 +213,7 @@ func _draw_drink(font: Font, x: float, y: float, edge: Color) -> void:
 ## Its name, then what its handler reports (WeaponHandler.readout, the same for any weapon): a big number on the right (a gun's ammo
 ## and magazine, the sword's speed damage "x1.4"), a thin bar under them, a line in place of the name (reloading) or a word after it.
 func _draw_weapon(font: Font, at: Vector2, a: float) -> void:
-	var title := Weapons.title_of(player.arsenal.coming())
+	var title := _in_your_hands()
 	if _readout.has("label"):
 		UiStyle.hud_text(self, at, String(_readout.label), UiStyle.HUD_SMALL, _faded("label_color", UiStyle.HUD_DIM, a), font)
 	else:
@@ -218,6 +225,17 @@ func _draw_weapon(font: Font, at: Vector2, a: float) -> void:
 		_draw_weapon_number(font, Vector2(at.x + WIDTH - PAD * 2.0, at.y + 2.0), a)
 	if _readout.has("bar"):
 		_draw_weapon_bar(Rect2(Vector2(at.x, at.y + 5.0), Vector2(WIDTH - PAD * 2.0, 4.0)), a)
+
+
+## "pistol"; two weapons as your hands have them, the left one first: "sword + pistol".
+func _in_your_hands() -> String:
+	var ars := player.arsenal
+	var one := Weapons.title_of(ars.coming())
+	var second := ars.other_to if ars.swapping else ars.other
+	if not ars.paired() or second < 0:
+		return one
+	var two := Weapons.title_of(second)
+	return "%s + %s" % ([one, two] if Arsenal.main_side == Arsenal.LEFT else [two, one])
 
 
 ## The number and the small text after it, ending at `right`.
@@ -279,7 +297,7 @@ func _draw_weapon_list(font: Font, at: Vector2, a: float) -> void:
 		wide += UiStyle.hud_text_w(labels[-1], UiStyle.HUD_SMALL, font) + 10.0
 	var px := UiStyle.HUD_SMALL if wide <= WIDTH else UiStyle.HUD_SMALL - 2   # (stays over the panel, clear of the boss bar)
 	for n in row.size():
-		var held: bool = row[n] >= 0 and row[n] == player.arsenal.coming()
+		var held: bool = player.arsenal.will_hold(row[n])
 		UiStyle.hud_text(self, at, labels[n], px, Color(UiStyle.INFO if held else UiStyle.HUD_DIM, (1.0 if held else 0.5) * a), font)
 		at.x += UiStyle.hud_text_w(labels[n], px, font) + 10.0
 

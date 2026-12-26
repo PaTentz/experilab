@@ -42,6 +42,8 @@ func reset() -> void:
 		p.respawn()
 		p.head.rotation.x = 0.0   # (looking level: a section aimed up or down)
 		p.buttons.always_read = false
+		p.arsenal.main_side = -1   # (two weapons: the sword in the left hand, as the game starts, and none held before)
+		p.arsenal._last_of = {}
 		p.wallrun.wall_normal = Vector3.ZERO   # (the last wall and the last rope: nothing uses them any more, but the move recordings hold them)
 		p.grapple.pull.length = 0.0
 		p.invulnerable = _invulnerable

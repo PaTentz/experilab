@@ -27,6 +27,7 @@ const EVENTS := {
 	"ignited": "you hit a bullet you had tossed",
 	"bullet_chain": "...and it bounced off another tossed one",
 	"airburst": "you shot the grenade in the air",
+	"bullet_cut": "your blade cut your own bullet in two",
 	"cut": "a sword slash landed",
 	"punched": "you threw a punch",
 	"reaction": "conditions met on an enemy (detail: the reaction's id: \"shatter\", \"spike\"...)",

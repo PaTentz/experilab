@@ -130,9 +130,9 @@ func carries(d: WeaponDef, slot: int) -> bool:
 	return works(d) and stats_of(slot).in_loadout
 
 
-## The weapon in your hands (null while you carry nothing).
+## The weapon in your hands (null while you carry nothing). Holding two: the gun of the two.
 func def() -> WeaponDef:
-	return player.arsenal.def()
+	return player.arsenal.def_of(self)
 
 
 ## A slot's gun numbers: your own copy (this scene opened on its own: the file's); null for weapons it doesn't work.
@@ -140,9 +140,9 @@ func stats_of(slot: int) -> WeaponStats:
 	return player.arsenal.stats_of(slot) if player != null else Weapons.def(slot).stats
 
 
-## A switch is under way (you can't shoot meanwhile).
+## A switch is under way (you can't shoot meanwhile). Holding two: one of the gun's own hand.
 func switching() -> bool:
-	return player.arsenal.swapping
+	return player.arsenal.changing(self)
 
 
 ## A switch away started: a charge is dropped, a reload stops where it is, a click still waiting was for
@@ -156,6 +156,11 @@ func putting_away(_slot: int) -> void:
 
 ## Changed your mind half-way: it comes back up, its reload carrying on.
 func kept(_slot: int) -> void:
+	magazine.kept()
+
+
+## It's coming up in your other hand now: its reload carries on.
+func changed_sides(_slot: int) -> void:
 	magazine.kept()
 
 
@@ -260,7 +265,9 @@ func _tick_clocks(delta: float) -> void:
 
 ## Clicked during a switch: the gun coming up fires as soon as it's up, however early you clicked.
 func _keep_early_clicks() -> void:
-	var to := player.arsenal.swap_to
+	var to := player.arsenal.coming_to(self)
+	if to < 0:
+		return
 	if player.buttons.pressed_early(self, &"fire"):
 		_fire_buffer_t = fire_buffer
 	var two := Weapons.def(to).second_now(stats_of(to))
@@ -509,7 +516,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 	if not (second != null and s.throws()):   # (a thrown second shot goes straight down your aim)
 		s.spread = current_spread(i)
 	var eye := player.camera.global_transform
-	_let_go(s, eye)
+	let_go(s, eye)
 	if stats.clear_shots_range > 0.0:
 		GunBullets.clear_shots(self, eye.origin, -eye.basis.z)
 	if stats.bolt_action:   # (the casing waits for the bolt: _tick_bolt)
@@ -528,7 +535,7 @@ func shoot(second: WeaponAction = null, rounds := 1) -> void:
 
 ## Its bullets, or what it throws, leave from your eyes. Each goes somewhere in a round cone, evenly
 ## filled, as wide as the crosshair shows.
-func _let_go(s: GunShot, eye: Transform3D) -> void:
+func let_go(s: GunShot, eye: Transform3D) -> void:
 	var b := eye.basis
 	for p in s.pellets:
 		var off := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * s.spread
@@ -543,7 +550,10 @@ func _let_go(s: GunShot, eye: Transform3D) -> void:
 
 func _drop_casing() -> void:
 	if stats.drops_casing:
-		Fx.casing(view.shells_from(), player.camera.global_basis, player.velocity, view.shown())
+		var held_so := player.camera.global_basis
+		if in_left():   # (out of its other side)
+			held_so = held_so * Basis(Vector3.UP, PI)
+		Fx.casing(view.shells_from(), held_so, player.velocity, view.shown())
 
 
 # ---------------------------------------------------------------- the boomerang: what's still out
