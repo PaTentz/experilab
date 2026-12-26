@@ -293,7 +293,7 @@ func _hear_style(style: StyleMeter) -> void:
 	style.rank_changed.connect(func(_r: int, up: bool, by_hit: bool) -> void:
 		log_event("style_rank", {"rank": style.letter(), "up": up, "by_hit": by_hit}))
 	var xxx := style.player.malfunction   # (ready, let out, over)
-	xxx.ready_changed.connect(func(now: bool) -> void: log_event("xxx", {"a": "ready" if now else "not ready"}))
+	xxx.ready_changed.connect(func(is_ready: bool) -> void: log_event("xxx", {"a": "ready" if is_ready else "not ready"}))
 	xxx.started.connect(func() -> void: log_event("xxx", {"a": "on"}))
 	xxx.ended.connect(func() -> void: log_event("xxx", {"a": "over"}))
 	xxx.leapt.connect(func(_at: Node) -> void: count("xxx_leaps"))
