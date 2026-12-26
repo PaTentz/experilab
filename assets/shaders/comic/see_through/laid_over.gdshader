@@ -7,7 +7,8 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable
 uniform vec3 ink : source_color = vec3(0.018, 0.015, 0.024);
 uniform int many = 0;        // how many they are
 uniform vec4 middle[8];      // each one's middle (world), and how wide it is
-uniform float shows[8];      // ...and how much of it you see, 0..1
+uniform float shows[8];      // ...how much of it you see, 0..1
+uniform vec4 over[8];        // ...and what lies over all of it, but not over its black line: the white of a hit
 
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 
@@ -15,19 +16,20 @@ void fragment() {
 	if (seen_outside(SCREEN_UV)) { discard; }
 	vec3 c;
 	float nearness, much;
-	seen_heard(texture(alone, SCREEN_UV).rgb, ink, c, nearness, much);
+	bool line;
+	seen_heard(texture(alone, SCREEN_UV).rgb, ink, c, nearness, much, line);
 	if (nearness <= 0.0) { discard; }
 	vec4 at = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	if (at.w / max(-at.z, 1e-4) > nearness * 1.03) { discard; }   // (a pillar, or she herself, is in front of that spot of it)
-	float show = many > 0 ? shows[0] : 0.0;
+	int whose = 0;
 	if (many > 1) {   // (whose spot it is: the nearest one's)
 		vec3 spot = (INV_VIEW_MATRIX * vec4(at.xyz / (-at.z * nearness), 1.0)).xyz;
 		float least = 1e9;
 		for (int i = 0; i < many; i++) {
 			float off = distance(spot, middle[i].xyz) / middle[i].w;
-			if (off < least) { least = off; show = shows[i]; }
+			if (off < least) { least = off; whose = i; }
 		}
 	}
-	ALBEDO = c;
-	ALPHA = much * show;
+	ALBEDO = mix(c, over[whose].rgb, line ? 0.0 : over[whose].a);
+	ALPHA = many > 0 ? much * shows[whose] : 0.0;
 }

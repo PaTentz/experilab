@@ -470,6 +470,12 @@ func painted() -> Color:
 	return _painted
 
 
+## What lies over the whole of it now, for who draws it another way (SeeThroughPicture): a hit's white, the red of "only dodge", a condition's glow; alpha = how much. Nothing for a
+## drawn body: that has it in its paint.
+func lies_over() -> Color:
+	return (_over as StandardMaterial3D).albedo_color if _over is StandardMaterial3D and _drawn.is_empty() else Color(0, 0, 0, 0)
+
+
 ## ...and how much of that is its burning, 0..1.
 func painted_red() -> float:
 	return _painted.a if _over == _burn_mat else 0.0

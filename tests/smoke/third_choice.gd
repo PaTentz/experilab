@@ -177,7 +177,12 @@ func _seen_through(third, f) -> float:
 
 func _held(third, f) -> Array:
 	var parts: Dictionary = third.view.see_through._parts.get(f, {})
-	return parts.keys().filter(func(g: Variant) -> bool: return parts[g] == ThirdPersonSeeThrough.IN_PICTURE)
+	return parts.keys().filter(func(g: Variant) -> bool: return parts[g] is SeeThroughPiece)
+
+
+## What the renderer was told of the pieces of this one: each a SeeThroughPiece.
+func _pieces(third, f) -> Array:
+	return _held(third, f).map(func(g: Variant) -> SeeThroughPiece: return third.view.see_through._parts[f][g])
 
 
 func _one_behind(third, p, comic: bool) -> void:
@@ -193,6 +198,10 @@ func _one_behind(third, p, comic: bool) -> void:
 	await _stays(f, p.global_position + BEHIND, 30, func() -> void: least[0] = minf(least[0], third.view._out))
 	var through := _seen_through(third, f)
 	var held := _held(third, f)
+	var pieces := _pieces(third, f)
+	var masks := pieces.map(func(e: SeeThroughPiece) -> int: return e.on)
+	var shadows := pieces.filter(func(e: SeeThroughPiece) -> bool: return e.shadow.is_valid()).size()
+	var throws := held.filter(func(g: GeometryInstance3D) -> bool: return g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).size()
 	var bright: bool = is_zero_approx(glint.transparency) and not held.has(glint)
 	var drawn: bool = held.size() == solid.size() and solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1])) if comic else held.is_empty()
 	glint.queue_free()
@@ -201,6 +210,10 @@ func _one_behind(third, p, comic: bool) -> void:
 	var as_it_was := func() -> bool: return solid.all(func(g: Array) -> bool: return is_equal_approx(g[0].transparency, g[1])) and _held(third, f).is_empty() and _seen_through(third, f) == 0.0 \
 			and (not comic or third.view.see_through.picture.render_target_update_mode == SubViewport.UPDATE_DISABLED and not third.view.see_through.picture._over_it.visible)
 	var back: bool = as_it_was.call()
+	if comic:
+		_check_all("third person, its picture: the renderer has it in there and not in yours, its shadow stays in yours, and all that ends with it", {"in there": masks.size() == solid.size() and masks.all(func(on: int) -> bool: return on & Layers.SEEN_THROUGH != 0 and on & third.view.cull_mask == 0),
+			"its shadow in yours": shadows == throws and throws > 0, "in yours again": pieces.all(func(e: SeeThroughPiece) -> bool: return e.on == e.of.layers and e.on & third.view.cull_mask != 0), "no shadow twice": not pieces.any(func(e: SeeThroughPiece) -> bool: return e.shadow.is_valid())},
+			{"layers": masks, "shadows": [shadows, throws]})
 	_check_all("third person, %s: an enemy between the camera and her doesn't push it, and goes see-through till it's away" % how, {"the camera stayed": least[0] > free - 0.05, "see-through": absf(through - third.view.enemy_see_through) < 0.01,
 		"drawn as it always is" if comic else "each piece by itself": drawn, "but not the light on its blow": bright, "solid again": back}, {"metres back": [free, least[0]], "see-through": through, "in its picture": [held.size(), solid.size()]})
 	await _stays(f, p.global_position + BEHIND, 20)
@@ -277,24 +290,8 @@ func _in_the_picture(third, p) -> void:
 	_check_all("third person, its picture: every lamp falls on them, and nobody is drawn twice", {"lamps": lamps.size() > 1 and lamps.all(func(l: Light3D) -> bool: return l.layers & Layers.SEEN_THROUGH != 0),
 		"only they are in it": s.picture._eye.cull_mask == Layers.SEEN_THROUGH, "the camera behind her leaves them out": third.view.cull_mask & (Layers.SEEN_THROUGH | Layers.BOSS_LIGHT) == 0}, {"lamps": lamps.size()})
 	lamp.queue_free()
-	# The sun throws only the shadows of what a camera sees: under a roof (which this one doesn't see) it would shine right through.
-	var sun := get_first_node_in_group(&"sun") as DirectionalLight3D
-	var roof := StaticBody3D.new()
-	var its := CollisionShape3D.new()
-	its.shape = BoxShape3D.new()
-	(its.shape as BoxShape3D).size = Vector3.ONE * 3.0
-	roof.add_child(its)
-	root.add_child(roof)
-	roof.global_position = at + Vector3.UP * 1.5 + sun.global_basis.z.normalized() * 6.0
-	await _frames(2)
-	await _stays(f, at, 2)
-	var under := sun.layers & Layers.SEEN_THROUGH
-	var for_you := sun.layers & Layers.WORLD
-	sun.shadow_enabled = false   # (it throws none at all: then it's on them too, wherever they are)
-	await _stays(f, at, 2)
-	_check("third person, its picture: under a roof there's no sun on them, as in yours", under == 0 and for_you != 0 and sun.layers & Layers.SEEN_THROUGH != 0, [under, for_you, sun.layers])
-	sun.shadow_enabled = true
-	roof.queue_free()
+	await _what_falls_on_them(third, p, f, at)
+	await _what_lies_over(third, f, at)
 	# Neon, beams of light: what's behind them is under their picture, what's in front is over it. They're drawn from far to near.
 	var sheet: MeshInstance3D = s.picture._over_it
 	var off: float = third.view.global_position.distance_to(sheet.global_position)
@@ -320,6 +317,21 @@ func _in_the_picture(third, p) -> void:
 	await _stays(f, at, 20)
 	_check("third person, its picture: the comic switched off and on with an enemy in the way", none[0] == 0 and none[1] > 0.5 and not none[2] and _held(third, f).has(hand) and hand.transparency == 0.0 and s.picture.showing,
 		[none, _held(third, f).size(), hand.transparency])
+	# ...and in the Lab, where no time passes: it stays as see-through as it was.
+	var lab = root.get_node("Lab")
+	lab.open()
+	await _frames(3)
+	var stopped := paused
+	look.comic_look = false
+	await _frames(4)
+	var without := _seen_through(third, f)
+	look.comic_look = true
+	await _frames(4)
+	var with := _seen_through(third, f)
+	lab.close()
+	await _frames(2)
+	_check("third person, its picture: the comic switched in the Lab while the game stands still, it's still see-through", stopped and absf(without - third.view.enemy_see_through) < 0.01 and absf(with - third.view.enemy_see_through) < 0.01, [stopped, without, with])
+	await _stays(f, at, 20)
 	# It's gone, a piece of it lies about.
 	hand.reparent(root)
 	glass.reparent(root)
@@ -330,6 +342,84 @@ func _in_the_picture(third, p) -> void:
 	hand.queue_free()
 	glass.queue_free()
 	await _frames(2)
+
+
+## A light throws only the shadows of what a camera sees, and theirs sees nothing of the place: each piece of them gets only the lights nothing solid stands in front of.
+func _what_falls_on_them(third, p, f, at: Vector3) -> void:
+	var lights: SeeThroughLights = third.view.see_through.picture.lights
+	var sun := get_first_node_in_group(&"sun") as DirectionalLight3D
+	var lamp := OmniLight3D.new()
+	lamp.shadow_enabled = true
+	lamp.omni_range = 20.0
+	root.add_child(lamp)
+	var middle := at + Vector3.UP
+	lamp.global_position = middle + third.view.global_basis.x * 6.0 + Vector3.UP
+	var before := [4294967295, lamp.light_cull_mask]
+	var holder := _block(lamp.global_position, 1.0)   # (the lamp is in something solid, as in a lantern: it shines out of it)
+	var stood := sun.global_basis
+	var high := func() -> void: sun.global_basis = Basis.looking_at(Vector3(-0.1, -1.0, -0.1))   # (the sky turns it another way each time, and the place has walls)
+	high.call()
+	# How many of its pieces each of the two falls on: none, some or all of them.
+	var falls := func(l: Light3D) -> String:
+		var on := _pieces(third, f).map(func(e: SeeThroughPiece) -> bool: return e.on & l.light_cull_mask != 0)
+		return "none" if not on.has(true) else "some" if on.has(false) else "all"
+	await _stays(f, at, SeeThroughLights.LOOKS_AGAIN + 5, high)
+	var chosen := lights.lights.has(sun) and lights.lights.has(lamp)
+	var free := [falls.call(sun), falls.call(lamp)]
+	var to_the_sun := sun.global_basis.z.normalized()
+	var top: GeometryInstance3D = null
+	for g: GeometryInstance3D in _held(third, f):
+		if top == null or (g.global_transform * g.get_aabb()).get_center().y > (top.global_transform * top.get_aabb()).get_center().y:
+			top = g
+	var hat := _block((top.global_transform * top.get_aabb()).get_center() + to_the_sun * 3.0, 0.2)
+	await _stays(f, at, 6, high)
+	var in_part: String = falls.call(sun)
+	hat.queue_free()
+	var roof := _block(middle + to_the_sun * 6.0, 3.0)
+	var wall := _block(middle.lerp(lamp.global_position, 0.5), 2.5)
+	await _stays(f, at, 6, high)
+	var shut := [falls.call(sun), falls.call(lamp)]
+	var yours := sun.light_cull_mask & Layers.WORLD != 0 and lamp.light_cull_mask & Layers.WORLD != 0
+	sun.shadow_enabled = false   # (it throws none at all: then it's on them wherever they are)
+	await _stays(f, at, 6, high)
+	var bare: String = falls.call(sun)
+	sun.shadow_enabled = true
+	roof.queue_free()
+	wall.queue_free()
+	await _stays(f, at, SeeThroughLights.LOOKS_AGAIN + 5, high)
+	var again := [falls.call(sun), falls.call(lamp)]
+	_check_all("third person, its picture: under a roof there's no sun on it and behind a wall no lamp, as in yours", {"both throw shadows": chosen, "in the open": free == ["all", "all"], "its head alone in the shade": in_part == "some",
+		"under a roof, behind a wall": shut == ["none", "none"], "no shadows, no roof": bare == "all", "in the open again": again == ["all", "all"], "yours has them all along": yours}, {"free": free, "in part": in_part, "shut": shut, "bare": bare, "again": again})
+	sun.global_basis = stood
+	await _stays(f, p.global_position + Vector3(0.0, 0.05, -7.0), 25)
+	_check("third person, its picture: nobody in it, every light is as it was", lights.lights.is_empty() and [sun.light_cull_mask, lamp.light_cull_mask] == before, [lights.lights.size(), sun.light_cull_mask, lamp.light_cull_mask])
+	lamp.queue_free()
+	holder.queue_free()
+	await _stays(f, at, 25)
+
+
+func _block(at: Vector3, size: float) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var its := CollisionShape3D.new()
+	its.shape = BoxShape3D.new()
+	(its.shape as BoxShape3D).size = Vector3.ONE * size
+	b.add_child(its)
+	root.add_child(b)
+	b.global_position = at
+	return b
+
+
+## The white of a hit, the red of "only dodge", a condition's glow: what isn't drawn by hand has it lying over it, and its picture lays it on too.
+func _what_lies_over(third, f, at: Vector3) -> void:
+	var over := func() -> Vector4: return third.view.see_through.picture._over.get_shader_parameter(&"over")[third.view.see_through.fading.keys().find(f)]
+	var bare: Vector4 = over.call()
+	f.feel.mark_glow(Color(0.0, 1.0, 0.0, 0.6))
+	await _stays(f, at, 2)
+	var glows: Vector4 = over.call()
+	f.feel.mark_glow(Color(0.0, 1.0, 0.0, 0.0))
+	await _stays(f, at, 2)
+	var gone: Vector4 = over.call()
+	_check("third person, its picture: what lies over its paint (a hit, a glow) lies over it there too", bare.w == 0.0 and glows.is_equal_approx(Vector4(0.0, 1.0, 0.0, 0.6)) and gone.w == 0.0, [bare, glows, gone])
 
 
 ## You see what's beside him, but his guard isn't there: the ring marks an attack from there. In front of him, or in first person when you see it, it doesn't.

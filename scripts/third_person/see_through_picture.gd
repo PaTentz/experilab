@@ -4,15 +4,16 @@ extends SubViewport
 ## comic's last pass, which then makes nothing of them. So while they're in the way they are solid, in a picture of their own, with a last pass of its own
 ## (assets/shaders/comic/see_through/), and that picture is laid thinly over yours. With nobody in the way it isn't drawn at all.
 
-const FILES := "res://assets/shaders/comic/see_through/"
+const ALONE: Shader = preload("res://assets/shaders/comic/see_through/alone.gdshader")
+const LAID_OVER: Shader = preload("res://assets/shaders/comic/see_through/laid_over.gdshader")
 const MOST := 8          ## so many of them can each be at a point of their own on the way to see-through (laid_over.gdshader); any more go along with the last of these
 const ROOM := 0.4        ## metres round their shapes that are drawn too: what waves in its shader, their black line
-const TO_THE_SUN := 300.0   ## metres: what's further off throws no shadow on them
 const OF_THE_PLACE: Array[StringName] = [&"ambient_light_color", &"ambient_light_energy", &"ambient_light_sky_contribution", &"sky", &"sky_rotation", &"fog_enabled", &"fog_mode",
 	&"fog_light_color", &"fog_light_energy", &"fog_sun_scatter", &"fog_density", &"fog_aerial_perspective", &"fog_height", &"fog_height_density", &"fog_depth_curve",
 	&"fog_depth_begin", &"fog_depth_end"]   ## what of the place's air falls on them. (Its glow and its colours come once, over everything)
 
 var showing := false     ## somebody is in it now
+var lights := SeeThroughLights.new()   ## which lights fall on whom in it
 
 var _view: ThirdPersonCamera
 var _eye := Camera3D.new()
@@ -30,10 +31,10 @@ func _init(view: ThirdPersonCamera) -> void:
 	use_hdr_2d = true   # (its spots are numbers: they have to come out as they went in)
 	gui_disable_input = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_alone.shader = BackgroundReader.here(FILES + "alone.gdshader") as Shader
+	_alone.shader = ALONE
 	_alone.render_priority = 127   # (after a flash that lies over one of them: that would spoil its numbers)
 	_alone.set_shader_parameter(&"layer", Layers.SEEN_THROUGH)
-	_over.shader = BackgroundReader.here(FILES + "laid_over.gdshader") as Shader
+	_over.shader = LAID_OVER
 	_over.set_shader_parameter(&"alone", get_texture())
 	for u in _alone.shader.get_shader_uniform_list():
 		if u["type"] != TYPE_OBJECT and not u["name"] in ["where", "layer"]:
@@ -54,6 +55,10 @@ func _ready() -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE   # (once now: the first enemy in the way doesn't make you wait for it)
 
 
+func _exit_tree() -> void:
+	lights.let_go()
+
+
 static func _sheet(m: ShaderMaterial, layer: int) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2(2, 2)
@@ -69,7 +74,8 @@ static func _sheet(m: ShaderMaterial, layer: int) -> MeshInstance3D:
 
 ## Can this piece be in it? Not one that's see-through by itself (a glass eye, a glint): that is drawn after any last pass.
 static func can_hold(g: GeometryInstance3D) -> bool:
-	if not (g is MeshInstance3D or g is MultiMeshInstance3D or g is GPUParticles3D or g is CPUParticles3D) or g.transparency > 0.0:
+	if not (g is MeshInstance3D or g is MultiMeshInstance3D or g is GPUParticles3D or g is CPUParticles3D) or g.transparency > 0.0 \
+			or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return false
 	var made := ComicWorld.made_of(g)
 	made.erase(g.material_overlay)
@@ -93,23 +99,20 @@ static func _ends_see_through(s: Shader) -> bool:
 	return _asked[h][1]
 
 
-## Only this picture has it from now on. (Told to the renderer alone: the piece itself doesn't know, so what's cut out of it, or made like it, is in yours.)
-static func take(g: GeometryInstance3D) -> void:
-	RenderingServer.instance_set_layer_mask(g.get_instance(), Layers.SEEN_THROUGH | (g.layers & Layers.BOSS_LIGHT))
+## Which layers a piece of one that these lights reach (SeeThroughLights.reach) is on: only this picture has it, with the light on a boss alone if it's his.
+static func layers_for(g: GeometryInstance3D, its_lights: int) -> int:
+	return Layers.SEEN_THROUGH | (g.layers & Layers.BOSS_LIGHT) | its_lights
 
 
-static func give_back(g: GeometryInstance3D) -> void:
-	RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers)
-
-
-## Each frame while somebody is in it, once your camera stands. who: how much of each you still see (0..1), the box round it, its body.
+## Each frame while somebody is in it, once your camera stands. who: how much of each you still see (0..1), the box round it, what lies over the whole of it (the white of a hit).
 ## far: metres off. What's see-through further away than that (a neon sign, a beam of light) is behind them, what's nearer is in front.
-func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID], far: float) -> void:
+func draw(who: Array[float], boxes: Array[AABB], over: Array[Color], far: float) -> void:
 	if who.is_empty():
 		if showing:
 			showing = false
 			_over_it.visible = false
 			render_target_update_mode = SubViewport.UPDATE_DISABLED
+			lights.let_go()
 		return
 	if not showing:
 		showing = true
@@ -124,21 +127,25 @@ func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID], far: float)
 	_over_it.global_position = _view.global_position - _view.global_basis.z * far
 	_as_the_last_pass()
 	_breathe()
-	_sun_on(boxes[0].get_center(), bodies)
 	var all := boxes[0]
 	var middle := PackedVector4Array()
 	var shows := PackedFloat32Array()
+	var lies := PackedVector4Array()
 	for i in who.size():
 		all = all.merge(boxes[i])
 		if i < MOST:
 			var c := boxes[i].get_center()
 			middle.append(Vector4(c.x, c.y, c.z, maxf(boxes[i].size.length() * 0.5, 0.1)))
 			shows.append(who[i])
+			var c_over := over[i].srgb_to_linear()
+			lies.append(Vector4(c_over.r, c_over.g, c_over.b, over[i].a))
 	middle.resize(MOST)
 	shows.resize(MOST)
+	lies.resize(MOST)
 	_over.set_shader_parameter(&"many", mini(who.size(), MOST))
 	_over.set_shader_parameter(&"middle", middle)
 	_over.set_shader_parameter(&"shows", shows)
+	_over.set_shader_parameter(&"over", lies)
 	var where := _where(all.grow(ROOM))
 	_over.set_shader_parameter(&"where", where)
 	_alone.set_shader_parameter(&"where", where)
@@ -147,11 +154,11 @@ func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID], far: float)
 # As big as yours, dot for dot.
 func _fit() -> void:
 	var yours := _view.get_viewport()
-	var want := Vector2i((Vector2(yours.size) * yours.scaling_3d_scale * get_meta(&"part", 1.0)).max(Vector2(2, 2)))
+	var want := Vector2i((Vector2(yours.size) * yours.scaling_3d_scale).max(Vector2(2, 2)))
 	if size != want:
 		size = want
 	msaa_3d = yours.msaa_3d
-	positional_shadow_atlas_size = get_meta(&"atlas", yours.positional_shadow_atlas_size)
+	positional_shadow_atlas_size = yours.positional_shadow_atlas_size
 	positional_shadow_atlas_16_bits = yours.positional_shadow_atlas_16_bits
 
 
@@ -192,20 +199,6 @@ func _breathe() -> void:
 	var sky := now.background_mode == Environment.BG_SKY
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if sky and now.ambient_light_source == Environment.AMBIENT_SOURCE_BG else now.ambient_light_source
 	_air.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if sky and now.reflected_light_source == Environment.REFLECTION_SOURCE_BG else now.reflected_light_source
-
-
-# The sun throws the shadows of what a camera sees, and this one doesn't see the roof over them: under one there's no sun for it at all.
-func _sun_on(at: Vector3, bodies: Array[RID]) -> void:
-	var sun := get_tree().get_first_node_in_group(&"sun") as DirectionalLight3D
-	if sun == null:
-		return
-	var under := false
-	if sun.shadow_enabled and sun.is_visible_in_tree():
-		var q := PhysicsRayQueryParameters3D.create(at, at + sun.global_basis.z.normalized() * TO_THE_SUN, Layers.SOLID, bodies)
-		under = not _view.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-	var want := sun.layers & ~Layers.SEEN_THROUGH if under else sun.layers | Layers.SEEN_THROUGH
-	if sun.layers != want:
-		sun.layers = want
 
 
 # The part of the screen this box covers (left, top, right, bottom: 0 to 1). All of it, if the camera is in the box or right at it.

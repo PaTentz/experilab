@@ -32,6 +32,9 @@ void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 #endif
 
 float near_at(vec2 uv, mat4 inv) {
+#ifdef ALONE
+	return texture(depth_tex, uv).r * inv[2][3] + inv[3][3];   // (the same number, for a camera like hers)
+#endif
 	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
 	return v.w / max(-v.z, 1e-4);
 }
@@ -159,6 +162,7 @@ void fragment() {
 			if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 			float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
 #ifdef ALONE
+			if (max(a, max(b, d)) <= INV_PROJECTION_MATRIX[3][3] * 1.0001) { continue; }   // (nobody here, nobody there: no line)
 			nearest = max(nearest, max(a, b));
 #endif
 			vec4 sa = texture(normal_tex, SCREEN_UV - o), sb = texture(normal_tex, SCREEN_UV + o);
@@ -194,7 +198,12 @@ void fragment() {
 			edge = max(edge, line * black);
 		}
 	}
-	for (int i = 0; i < 4; i++) {   // (a line of its own colour just inside the black one, always as wide: it still has a shape in the dark)
+#ifdef ALONE
+	bool pale = inside != vec3(0.0);
+#else
+	const bool pale = true;
+#endif
+	for (int i = 0; pale && i < 4; i++) {   // (a line of its own colour just inside the black one, always as wide: it still has a shape in the dark)
 		vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)) * one * w * (min(lines[own_line], 1.0) + 1.1);
 		if (past_the_screen(SCREEN_UV - o) || past_the_screen(SCREEN_UV + o)) { continue; }
 		float a = near_at(SCREEN_UV - o, INV_PROJECTION_MATRIX), b = near_at(SCREEN_UV + o, INV_PROJECTION_MATRIX);
