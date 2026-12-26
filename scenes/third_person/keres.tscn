@@ -16,6 +16,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_round_l.res" id="round_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_fist_l.res" id="fist_l"]
 [ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_wide_l.res" id="wide_l"]
+[ext_resource type="ArrayMesh" path="res://assets/models/keres/hand_gun_l.res" id="gun_l"]
 [ext_resource type="Shader" path="res://assets/shaders/comic/keres/arc.gdshader" id="arc"]
 [ext_resource type="Material" path="res://assets/materials/keres/ghost.tres" id="ghost"]
 [ext_resource type="Material" path="res://assets/materials/keres/ghost_hair.tres" id="ghost_hair"]
@@ -87,6 +88,17 @@ mesh = ExtResource("wide_l")
 
 [node name="Grip" type="Marker3D" parent="Figure/HandL/Wide" index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.076, -0.028)
+
+[node name="Gun" type="MeshInstance3D" parent="Figure/HandL" index="4"]
+editor_description = "The grip of a gun, when she holds two weapons."
+visible = false
+mesh = ExtResource("gun_l")
+
+[node name="Grip" type="Marker3D" parent="Figure/HandL/Gun" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, -0.0257)
+
+[node name="HeldToo" type="Node3D" parent="Figure"]
+editor_description = "The gun in her other hand hangs here (two weapons at once)."
 
 [node name="Hair" type="MeshInstance3D" parent="."]
 editor_description = "Her hair: it moves by itself while the game runs."

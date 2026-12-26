@@ -26,6 +26,14 @@ func attacks(seconds: float) -> void:
 	aims_for = maxf(aims_for, seconds)
 
 
+## He's turned that way at once, but for `most` radians.
+func comes_within(most: float, look: float) -> void:
+	var off := angle_difference(look, yaw)
+	var goes := clampf(off, -most, most) - off
+	yaw += goes
+	_was += goes
+
+
 ## `look`, `pitch`: the way he looks. `aims`: he holds something out at what he looks at (a gun). It tells `s` how he turns and where his head goes.
 func go(delta: float, s: ThirdPersonFigure.Doing, look: float, pitch: float, aims: bool, dashing: bool, turn_speed := TURN_SPEED, aim_turn_speed := AIM_TURN_SPEED) -> void:
 	aims = aims or aims_for > 0.0 or s.guard or s.aim > 0.1 or s.rope != null or s.drinking

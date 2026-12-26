@@ -175,7 +175,7 @@ A new weapon in one of these families is only files. A new family is a new handl
 ## Two weapons at once
 
 Lab > Weapons > All weapons: switching and carrying > **Hold Two Weapons** (`Arsenal.two_weapons`; off = one, as always). A blade and a gun are held together, one in each hand; any other weapon you take
-out is held alone, and plays with its usual keys. In first person: from behind (F5) she still shows only the sword.
+out is held alone, and plays with its usual keys. From behind (F5) Keres has both in her hands too, each in the hand you have it in.
 
 | Key | Action in the input map | With two weapons |
 |---|---|---|
@@ -193,8 +193,12 @@ out is held alone, and plays with its usual keys. In first person: from behind (
   turned round (`MirroredMesh`).
 - Two guns or two blades at once: not yet. Each kind has one handler (`Gun`, `Sword`), so that needs a second one of it.
 - No punch while both hands are full.
-- Still to do from behind (`ThirdPersonBody`): the second weapon in her other hand; a shot's kick stops the slash she is making (`gun.fired`); she lowers the sword when only the gun changes
-  (`swap_pose()`, should be `swap_pose_of(held_handler())`).
+- From behind all of her is made for the blade in her right hand (`ThirdPersonFigure`, `KeresFigure`). With it in her left one her whole node is turned over (`WholeBody.mirrored`, `turn_round`), and
+  what you see of her is turned back: her armour, hair and hands stay on their own sides. So in there "right" is the blade's hand and hand 1 is the gun's. What comes from outside (a wall, a hit, the way
+  she turns) goes in through `sided()`. What she remembers from one picture to the next has to be in `_other_way_round()`, or it jumps when the weapons change hands.
+- With both she runs the way she goes, like with the sword alone, and turns to the crosshair to shoot. A shot doesn't stop a slash or her guard. The gun is up before the bullet leaves
+  (`Gun.fires`, `ThirdPersonBody._on_fires`). At the hook she reaches out with the gun in her hand: no launcher, the chain comes from her wrist. She drinks
+  with that hand: the gun is away till she has drunk.
 
 ## What two weapons do together
 

@@ -43,6 +43,7 @@ class Doing:
 	var aims_at: Variant = null   ## (a gun) what it points at, in the world (Vector3)
 	var charges := 0.0            ## (a gun) 0..1: he charges a shot
 	var changing := 0.0           ## he changes weapons: 0..1..0, how far down the one in his hand is
+	var changing_too := 0.0       ## ...and the one in his other hand (two weapons)
 	var keys: Variant = null      ## the way your movement keys push him (flat, in the world: Vector3; zero: none held down). null: nobody told (a friend online)
 	var gains := 0.0              ## m/s more each second: how fast his speed over the floor grows
 	var strolls := 0.0            ## m/s: the speed he walks at when he isn't sprinting (Sprint Mode; 0: he runs)
@@ -79,6 +80,7 @@ class Doing:
 		wall = 0.0
 		dash = 0.0
 		changing = 0.0
+		changing_too = 0.0
 		broken = 0.0
 		blade = null
 		rope = null
@@ -1059,6 +1061,14 @@ class Joint:
 		return _had(base, line)
 
 
+	## (He is turned round left for right.)
+	func other_way() -> Joint:
+		along.x = -along.x
+		out.x = -out.x
+		speed = -speed
+		return self
+
+
 	## Right there, unless that is further round than `most` (radians): so far, then.
 	func go_at_most(base: Basis, line: Vector3, to: Vector3, most: float, at_once: bool) -> Vector3:
 		var best := to - line * to.dot(line)
@@ -1138,19 +1148,24 @@ func swings_as(st: BladeStats) -> void:
 
 ## A gun points at what's under the crosshair, however he hangs or leans: not further round than his arms go.
 func _point(delta: float) -> void:
-	if not _carry.aims:
+	if not _has_a_gun():
 		return
 	var way := Basis(Vector3.UP, _doing.look) * Basis(Vector3.RIGHT, _s.pitch) * Vector3.FORWARD
 	if _doing.aims_at is Vector3:
 		var there := _turned * (figure.global_transform.affine_inverse() * (_doing.aims_at as Vector3) - _half())
-		if there.length() > 1.5:
+		if there.length() > _points_from:
 			way = there.normalized()
 	var yaw := clampf(atan2(-way.x, -way.z), -GUN_TURNS, GUN_TURNS)
 	var to := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, asin(clampf(way.y, -1.0, 1.0)))).get_rotation_quaternion()
 	_points = to if _fresh else _points.slerp(to, 1.0 - exp(-45.0 * delta))
 
+func _has_a_gun() -> bool:
+	return _carry.aims
+
+
 const GUN_TURNS := 1.2      ## radians to either side of him
 var _points := Quaternion.IDENTITY   ## the way his gun points, as he stands upright
+var _points_from := 1.5     ## metres: what's nearer than that he points at the way he looks, not at the very spot
 
 
 func _look() -> Basis:
@@ -1186,9 +1201,44 @@ func has_it_up() -> void:
 
 
 func hold(def: WeaponDef, model: WeaponModel) -> void:
-	_swapped = 0.0 if _model != null and model != null and not _fresh else 9.0
-	_swapped_at = _chest.affine_inverse() * held.position
+	_comes_up(_model != null and model != null)
 	super(def, model)
+
+
+func _comes_up(swaps: bool) -> void:
+	_swapped = 0.0 if swaps and not _fresh else 9.0
+	_swapped_at = _chest.affine_inverse() * held.position
+
+
+func _other_way_round() -> void:
+	super()
+	var turn := Vector3(1.0, -1.0, -1.0)
+	_now = BodyPose.other_way(_now)
+	_going = BodyPose.other_way(_going)
+	_want = BodyPose.other_way(_want)
+	stride.other_way()
+	_foot = [_foot[1] * OTHER_SIDE, _foot[0] * OTHER_SIDE]
+	_foot_goes = [_foot_goes[1] * OTHER_SIDE, _foot_goes[0] * OTHER_SIDE]
+	_lifts.reverse()
+	_toe = Vector2(_toe.y, _toe.x)
+	_step_hips *= OTHER_SIDE
+	_sway = -_sway
+	_across = -_across
+	_legs_go = -_legs_go
+	_hips_were = -_hips_were
+	_at_hook *= OTHER_SIDE
+	_knees = [_knees[1].other_way(), _knees[0].other_way()]
+	_elbows = [_elbows[1].other_way(), _elbows[0].other_way()]
+	_head_q = other_turn(_head_q)
+	_points = other_turn(_points)
+	_flip_axis *= turn
+	_flip_rest = other_turn(_flip_rest)
+	_turned = Basis(other_turn(_turned.get_rotation_quaternion()))
+	_cuts = false
+	_broke_off = 9.0
+	_spin.stop(_s.guard)
+	_blade_at = held.transform
+	_comes_up(_model != null)
 
 
 ## The blade: at rest where the pose has it, in a cut on the cut's own line (the one that hits), in the guard across him.
@@ -1332,9 +1382,10 @@ func cut_starts() -> void:
 	end_flip()
 
 
-## Where the blade is, `k` of the way through the cut he makes (his own space, not turned): what the arc is drawn along.
+## Where the blade is, `k` of the way through the cut he makes (his own space as you see him, not turned): what the arc is drawn along.
 func blade_in_cut(s: SwordSwing, k: float) -> Transform3D:
-	return figure.transform * _on_its_line(_path.pose(s, k))
+	var at := figure.transform * _on_its_line(_path.pose(s, k))
+	return MirroredMesh.MIRROR * at if mirrored else at
 
 
 # ---------------------------------------------------------------- his elbows, seen from close by: they swing, they don't jump
@@ -1353,8 +1404,8 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 		grip.basis = _round_the_handle(grip, way, delta)
 		turns = false
 	super._arm(i, grip, pose, turns, way, what, delta)
-	var from := bones.get_bone_global_pose(4 + i * 2).origin
-	var elbow := bones.get_bone_global_pose(5 + i * 2).origin
+	var from := _bone_at(4 + i * 2)
+	var elbow := _bone_at(5 + i * 2)
 	var hand := _shown_hand(i, pose).transform
 	var arm := (hand.origin - from).normalized()
 	var middle := from + arm * (elbow - from).dot(arm)
@@ -1409,7 +1460,7 @@ func _best_elbow(i: int, from: Vector3, wrist: Vector3, way: Vector3, past: Call
 
 ## His left hand on the edge he climbs over: he reaches out for it, and lets go once it's too far behind him (then: false).
 func _on_the_edge(delta: float) -> bool:
-	var at := figure.global_transform.affine_inverse() * (_doing.edge * Vector3(-0.24, 0.0, -0.06))
+	var at := figure.global_transform.affine_inverse() * (_doing.edge * Vector3(sided(-0.24), 0.0, -0.06))
 	var from := _shoulder(1)
 	var behind := (_turned * (at - from)).z
 	_let_go = _let_go or behind > 0.38
@@ -1442,10 +1493,7 @@ func _left(delta: float) -> void:
 			super._left(delta)
 			return
 	var from := _shoulder(1)
-	if s.rope is Vector3:   # the launcher held out at the hook
-		var to := (figure.global_transform.affine_inverse() * (s.rope as Vector3)) - from
-		_at_hook = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
-	_holds_out = move_toward(_holds_out, 1.0 if s.rope is Vector3 else 0.0, delta / (0.06 if s.rope is Vector3 else 0.16)) if not _fresh else float(s.rope is Vector3)
+	_reaches_for_hook(delta)
 	var at := _left_hand()
 	var way := _chest.basis * _now[BodyPose.LEFT_POINTS]
 	var rest := Transform3D(_pointing(way.normalized()), _half() + _chest.basis * at)
@@ -1453,6 +1501,13 @@ func _left(delta: float) -> void:
 		_hold_nothing(rest, delta)
 		return
 	_hold_launcher(rest.interpolate_with(Transform3D(_pointing(_at_hook), from + _at_hook * arm_out), smoothstep(0.0, 1.0, _holds_out)), delta)
+
+
+func _reaches_for_hook(delta: float) -> void:
+	if _s.rope is Vector3:   # the launcher held out at the hook
+		var to := (figure.global_transform.affine_inverse() * (_s.rope as Vector3)) - _shoulder(1)
+		_at_hook = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
+	_holds_out = move_toward(_holds_out, 1.0 if _s.rope is Vector3 else 0.0, delta / (0.06 if _s.rope is Vector3 else 0.16)) if not _fresh else float(_s.rope is Vector3)
 
 
 ## Where his left hand is, seen from his chest: his steps swing it.

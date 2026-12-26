@@ -253,7 +253,7 @@ func turn_his_eyes() -> void:
 	var hit := _ray(space, global_position + ahead * level_with, global_position + ahead * (level_with + FAR), Layers.SHOT_HITS)
 	aims_at = hit["position"] if not hit.is_empty() else global_position + ahead * (level_with + FAR)
 	var look_at_it := aims_at
-	var flying := Shot.shootable_on(get_tree(), global_position + ahead * level_with, aims_at) if player.held_handler() == player.gun else null
+	var flying := Shot.shootable_on(get_tree(), global_position + ahead * level_with, aims_at) if player.gun.in_hand() else null
 	if flying != null:   # (your own grenade in the air: you can shoot it)
 		aims_at = flying.global_position
 		look_at_it = aims_at

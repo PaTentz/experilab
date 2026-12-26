@@ -176,6 +176,7 @@ func _leave(him: ThirdPersonFigure, going: Vector3, off := Vector3.ZERO) -> void
 	g.his = him
 	g.node.visible = true
 	g.node.global_transform = him.figure.global_transform.translated(off)
+	g.bones.transform = him.bones.transform   # (turned round left for right or not: WholeBody.mirrored)
 	for i in him.bones.get_bone_count():
 		g.bones.set_bone_pose(i, him.bones.get_bone_pose(i))
 	var coat := _coat_of(him)

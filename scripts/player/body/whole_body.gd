@@ -263,8 +263,83 @@ func _bone(i: int, at: Transform3D, made_at: Vector3) -> void:
 
 
 func _put(i: int, at: Transform3D) -> void:
-	bones.set_bone_pose_position(i, at.origin)
-	bones.set_bone_pose_rotation(i, at.basis.get_rotation_quaternion())
+	_put_turned(i, at.basis.get_rotation_quaternion())
+	bones.set_bone_pose_position(OTHER_BONE[i] if mirrored else i, at.origin * OTHER_SIDE if mirrored else at.origin)
+
+
+func _put_turned(i: int, q: Quaternion) -> void:
+	bones.set_bone_pose_rotation(OTHER_BONE[i] if mirrored else i, other_turn(q) if mirrored else q)
+
+
+## Where that bone was put, and how it was turned.
+func _bone_at(i: int) -> Vector3:
+	return bones.get_bone_pose_position(OTHER_BONE[i]) * OTHER_SIDE if mirrored else bones.get_bone_pose_position(i)
+
+
+func _bone_turned(i: int) -> Quaternion:
+	return other_turn(bones.get_bone_pose_rotation(OTHER_BONE[i])) if mirrored else bones.get_bone_pose_rotation(i)
+
+
+# ---------------------------------------------------------------- turned round left for right
+
+# Everything he does is made for the weapon in his right hand. With it in his left one he does the very same in a mirror (as your own sword does: SwordView):
+# this node is turned over, so all that's worked out in his own space comes out the other way round. Only what you see of him is turned back, or his armour,
+# his hair and his hands would change sides too: each limb gets the place of the one across from it.
+const OTHER_SIDE := Vector3(-1.0, 1.0, 1.0)
+const OTHER_BONE: Array[int] = [0, 1, 2, 3, 6, 7, 4, 5, 12, 13, 14, 15, 8, 9, 10, 11]
+var mirrored := false       ## his weapon is in his left hand: in here "right" and "left" mean the other one
+
+
+static func other_turn(q: Quaternion) -> Quaternion:
+	return Quaternion(q.x, -q.y, -q.z, q.w)
+
+
+static func other_place(at: Transform3D) -> Transform3D:
+	return MirroredMesh.MIRROR * at * MirroredMesh.MIRROR
+
+
+## He faces that way (radians, as a yaw).
+func turns_to(yaw: float) -> void:
+	basis = Basis(Vector3.UP, yaw) * MirroredMesh.MIRROR.basis if mirrored else Basis(Vector3.UP, yaw)
+
+
+## What whoever moves him says of a side, or of turning (+ = to his left), as he has it in here.
+func sided(v: float) -> float:
+	return -v if mirrored else v
+
+
+## His weapon goes to the other hand. He stays as he stands just now, and goes on from there.
+func turn_round(on: bool) -> void:
+	if on == mirrored:
+		return
+	mirrored = on
+	basis *= MirroredMesh.MIRROR.basis
+	bones.transform = MirroredMesh.MIRROR if on else Transform3D.IDENTITY
+	_other_way_round()
+
+
+## All that he remembers of how he stands, the other way round.
+func _other_way_round() -> void:
+	var turn := Vector3(1.0, -1.0, -1.0)
+	_lean *= turn
+	_hips *= turn
+	_blow *= OTHER_SIDE
+	legs.turn = -legs.turn
+	legs.hip *= OTHER_SIDE
+	_pelvis = other_place(_pelvis)
+	_waist = other_place(_waist)
+	_chest = other_place(_chest)
+	_chest_in = _chest.affine_inverse()
+	_head = other_place(_head)
+	_hand_at = [other_place(_hand_at[1]), other_place(_hand_at[0])]
+	_hand_from = [other_place(_hand_from[1]), other_place(_hand_from[0])]
+	_turn = [(_turn[1] as Vector3) * OTHER_SIDE, (_turn[0] as Vector3) * OTHER_SIDE]
+	_swivel = [-(_swivel[1] as float), -(_swivel[0] as float)]
+	for two: Array in [_hand_k, _hand_for, _slant, bend_over, falls_short]:
+		two.reverse()
+	_pull = 0.0
+	_new_in_hand = true
+	held.position = (_hand_at[0] as Transform3D).origin   # (it comes up out of the hand it's in now)
 
 
 func _coat(going: Vector3, delta: float) -> void:

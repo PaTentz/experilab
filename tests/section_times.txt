@@ -275,3 +275,5 @@ crybaby 3.3
 backbreaker 4.8
 windbag 5.4
 pixelwounds 6.4
+twobehind 34.0
+twobehindswap 28.0

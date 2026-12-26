@@ -33,13 +33,13 @@ func reach(delta: float) -> void:
 		s.size = size
 		s.floor_at = global_position.y if _s.on_floor else -INF
 		s.afloat = _near(s.afloat, 1.0 if _doing.swims else 0.0, 6.0, delta)
-		s.flow(to * (_head if s == hair else _pelvis), to * _chest, delta, at_once)
+		s.flow(_as_seen(to * (_head if s == hair else _pelvis)), _as_seen(to * _chest), delta, at_once)
 
 
 func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3, what: StringName, delta: float) -> void:
 	if i == 1 and what == &"held" and pose == &"round":
 		pose = &"wide"
-	_hangs = what in [&"held", &"guard"] and i == 0 and not _two_hands() or what == &"idle" or what == &"launcher"
+	_hangs = what in [&"held", &"guard"] and i == 0 and not _two_hands() or what in [&"idle", &"launcher", BESIDE]
 	if what == &"idle":   # (whatever that hand did before, it goes on from there in an arc)
 		if _hand_for[i] != what and not _fresh:
 			(_arcs[i] as Arc).is_at(_chest_in.basis * ((_hand_at[i] as Transform3D).origin - _shoulder(i)))
@@ -50,6 +50,9 @@ func _arm(i: int, grip: Transform3D, pose: StringName, turns: bool, way: Vector3
 		_hand_for[i] = what
 		_hand_k[i] = 1.0
 		grip.origin = _in_an_arc(i, grip.origin, delta, _s.rope is Vector3)
+	elif what == BESIDE:   # (its arcs are gone through already: _left_with_gun)
+		_hand_for[i] = what
+		_hand_k[i] = 1.0
 	super(i, grip, pose, turns, _elbow_way(i, grip.origin) if _hangs else way, what, delta)
 	_hangs = false
 	if i == 1 or not held.visible:
@@ -69,13 +72,13 @@ func _legs() -> void:
 ## No part of an arm or a leg turns over in one picture: round its own length it goes as fast as a joint does. (Stretched out or folded right up, which way it
 ## bends says next to nothing, and it could be the other way round a picture later.)
 func _no_flip(b: int, base: Basis, delta: float) -> void:
-	var at := Basis(bones.get_bone_pose_rotation(b))
+	var at := Basis(_bone_turned(b))
 	var line := at.y
 	if not _rounds.has(b):
 		_rounds[b] = Joint.new()
 	var z := (_rounds[b] as Joint).go_at_most(base, line, at.z, _turns_at() * delta, _fresh)
 	if z != Vector3.ZERO:
-		bones.set_bone_pose_rotation(b, Basis(line.cross(z), line, z).get_rotation_quaternion())
+		_put_turned(b, Basis(line.cross(z), line, z).get_rotation_quaternion())
 
 const JOINTS_TURN := Vector2(28.0, 60.0)   ## radians a second a part of her goes round at most, and in a blow
 var _rounds := {}      ## bone -> the way it faces round its own length
@@ -97,6 +100,9 @@ func _settled(i: int, at: Transform3D, what: StringName, delta: float) -> Transf
 		_free[i] = (_chest_in.basis * at.basis).get_rotation_quaternion()
 		return at
 	var to := (_chest_in.basis * at.basis).get_rotation_quaternion()
+	if what == BESIDE:   # (thrown up to shoot it's there in that very picture)
+		_free[i] = to
+		return at
 	var from: Quaternion = _free[i]
 	var off := from.angle_to(to)
 	if off > most and not _fresh:
@@ -185,6 +191,7 @@ func _ready() -> void:
 		for shape in hand.get_children():
 			var grip := shape.get_node("Grip") as Node3D
 			_grips[grip] = grip.position
+	_make_other_hands()
 	for n in MORE:
 		if not _pose.has(n):   # (among those read once, with the rest of hers)
 			var p := BackgroundReader.here(own_poses.path_join("%s.tres" % n)) as BodyPose
@@ -215,7 +222,7 @@ func fresh() -> void:
 func _step(now_flat: Vector3, delta: float) -> void:
 	stride.slowest = lerpf(ThirdPersonStride.SLOWEST, 0.9, _walk)
 	for i in 2:   # (a hand that has something to do stops swinging)
-		if _hand_for[i] != &"idle" and not (i == 0 and _one_handed_gun()):
+		if _hand_for[i] != &"idle" and i != _gun_hand():
 			_pumps[i] = _near(_pumps[i], 0.0, 16.0, delta)
 	super(Vector3.ZERO if _doing.pulled and (not _drags or now_flat.length() > DRAGGED) else now_flat, delta)
 	var k := smoothstep(0.0, 1.0, _steps) * _walk
@@ -282,18 +289,24 @@ func _shoots(much: float) -> void:
 ## A shot goes through all of her: her right shoulder back, her chest and hips with it, her free arm flies out, and she's back on her springs. (Where the gun
 ## points doesn't change.)
 func shot(hard: float) -> void:
-	if held.visible and _one_handed_gun():
+	var by := _gun_hand()
+	if by >= 0 and _gun_node().visible:
 		has_it_up()
 		_kick_from = _kicks()
 		_since_kick = 0.0
 	if _now.size() != BodyPose.PARTS or _fresh or _doing.dead or _doing.lying:
 		return
-	var much := lerpf(0.30, 1.6, hard) * liveliness * (1.5 if _one_handed_gun() else 1.0)   # (one arm takes less of it than two)
-	_shove(BodyPose.CHEST, Vector3(0.20, -0.24, -0.05) * much, 0.45)
-	_shove(BodyPose.HIPS, Vector3(0.06, -0.09, 0.0) * much, 0.2)
-	_shove(BodyPose.HEAD, Vector3(-0.08, 0.10, 0.0) * much, 0.2)   # (her eyes stay on it)
+	var much := lerpf(0.30, 1.6, hard) * liveliness * (1.5 if by >= 0 else 1.0)   # (one arm takes less of it than two)
+	var g := 1.0
+	if by == 1:   # (her other hand's: the other shoulder; and a slash or the guard goes on, it only shakes)
+		g = -1.0
+		much *= 0.4 if _doing.guard or _doing.act_t < _doing.act_length else 1.0
+		end_flip()
+	_shove(BodyPose.CHEST, Vector3(0.20, -0.24 * g, -0.05 * g) * much, 0.45)
+	_shove(BodyPose.HIPS, Vector3(0.06, -0.09 * g, 0.0) * much, 0.2)
+	_shove(BodyPose.HEAD, Vector3(-0.08, 0.10 * g, 0.0) * much, 0.2)   # (her eyes stay on it)
 	_shove(BodyPose.HIPS_AT, Vector3(0.0, -0.02, 0.06) * much, 0.12)
-	_shove(BodyPose.LEFT_AT, Vector3(-0.16, 0.10, 0.14) * much, 0.3)
+	_shove(BodyPose.SWORD_AT if by == 1 else BodyPose.LEFT_AT, Vector3(-0.16 * g, 0.10, 0.14) * much, 0.3)
 
 
 func _whole(delta: float) -> void:
@@ -357,6 +370,7 @@ func _wanted(going: Vector3, flat: Vector3) -> void:
 	_how_she_walks(flat.length())
 	_raises_it()
 	super(going, flat)
+	_reaches_out_with_gun()
 	if _plays < 0.0 and played >= 0.2 and played < 1.1 and d.act_t >= d.act_length and not d.guard:
 		_let_fly()   # (off in the middle of turning the sword over: it glides back into her hand)
 	if going.y < 0.5:
@@ -801,6 +815,8 @@ func _treads(k: float) -> void:
 
 
 func turns_over(axis: Vector3, times: float, seconds: float) -> void:
+	if _too != null and _gun_up > 0.0:   # (it stays on what she aims at)
+		return
 	if not spins:
 		super(axis, times, seconds)
 		return
@@ -1161,8 +1177,8 @@ func _pumps_there(i: int, delta: float) -> Vector3:
 	var g := 1.0 if i == 0 else -1.0
 	var swings := -_swings_there() * g
 	var d := _doing
-	var busy := d.act in ["swing", "punch"] and d.act_t < d.act_length or d.guard or d.broken > 0.0 or _hit < TAKES.y or _drags or _drives > 0.6 or i == 0 and _gun_up > 0.0
-	var much := _carry.low_swings if i == 0 and _one_handed_gun() else 1.0
+	var busy := d.act in ["swing", "punch"] and d.act_t < d.act_length or d.guard or d.broken > 0.0 or _hit < TAKES.y or _drags or _drives > 0.6 or i == _gun_hand() and _gun_up > 0.0
+	var much := _gun_carry().low_swings if i == _gun_hand() else 1.0
 	_pumps[i] = _near(_pumps[i], 0.0 if busy else much * smoothstep(0.0, 1.0, _steps), 16.0, delta)
 	var by := PUMPS.lerp(STROLLS, _walk) * PI / 180.0
 	var hangs := (Vector3.DOWN + _chest_in.basis * Vector3.DOWN).normalized()
@@ -1188,6 +1204,19 @@ func _one_handed_gun() -> bool:
 	return _model != null and _carry.aims and _carry.hangs and not _two_hands()
 
 
+## The hand with a gun in it that it holds alone: 0 = the one with the weapon (its only one), 1 = her other one (two weapons), -1 = neither.
+func _gun_hand() -> int:
+	return 1 if _too != null else 0 if _one_handed_gun() else -1
+
+
+func _gun_node() -> Node3D:
+	return held_too if _too != null else held
+
+
+func _gun_carry() -> CarryPose:
+	return _too_carry if _too != null else _carry
+
+
 func _gun_down() -> void:
 	_gun_up = 0.0
 	_since_shot = 9.0
@@ -1202,15 +1231,25 @@ func hold(def: WeaponDef, model: WeaponModel) -> void:
 
 ## The arm is up at once, and the gun with it: the bullet leaves from there. (Just taken up it doesn't come up from where her hand was any more.)
 func has_it_up() -> void:
-	if not held.visible or not _one_handed_gun():
+	var i := _gun_hand()
+	if i < 0 or not _gun_node().visible:
 		return
 	_since_shot = 0.0
-	_snaps = _snaps or _gun_up < 0.9 or _swapped < SWAP
+	_snaps = _snaps or i == 1 or _gun_up < 0.9 or _swapped < SWAP   # (beside a blade she may be running another way by the next shot)
 	_gun_up = 1.0
-	_swapped = SWAP
+	if i == 0:
+		_swapped = SWAP
 	if _snaps and _now.size() == BodyPose.PARTS and not _fresh and _doing != null and not _doing.dead and not _doing.lying:
-		var b := _look()
-		held.transform = Transform3D(b, _shoulder(0) + _reaches(b, 0.0) - b * _grip_in_gun().origin)
+		if i == 1:
+			_point(0.0)
+		var b := _aims_along()
+		var at := Transform3D(b, _shoulder(i) + _reaches(i, b, 0.0) - b * (_grip_in_gun() if i == 0 else _hold_too).origin)
+		_gun_node().transform = at * MirroredMesh.MIRROR if i == 1 and mirrored else at
+
+
+## The way a gun of hers points, whichever hand it's in.
+func _aims_along() -> Basis:
+	return _turned.inverse() * Basis(_points)
 
 
 ## 0..1: how far a shot has it thrown up now. (Another one takes it on from where it is.)
@@ -1218,9 +1257,10 @@ func _kicks() -> float:
 	return lerpf(_kick_from, 1.0, smoothstep(0.0, 0.03, _since_kick)) * pow(1.0 - _since_kick / KICKS, 2.0) if _since_kick < KICKS else 0.0
 
 
-## From her shoulder to her hand as she points it.
-func _reaches(look: Basis, kicks: float) -> Vector3:
-	return look * Basis(Vector3.RIGHT, deg_to_rad(_carry.kick_arm) * kicks) * Vector3(0.05, 0.02, -_carry.reach + 0.04 * kicks)
+## From her shoulder to that hand as she points it.
+func _reaches(i: int, look: Basis, kicks: float) -> Vector3:
+	var c := _gun_carry()
+	return look * Basis(Vector3.RIGHT, deg_to_rad(c.kick_arm) * kicks) * Vector3(0.05 if i == 0 else -0.05, 0.02, -c.reach + 0.04 * kicks)
 
 
 func _grip_in_gun() -> Transform3D:
@@ -1230,39 +1270,49 @@ func _grip_in_gun() -> Transform3D:
 
 func _raises_it() -> void:
 	var d := _doing
-	if not _one_handed_gun():
+	if _gun_hand() < 0:
 		_gun_down()
 		return
+	var c := _gun_carry()
 	_since_shot += _delta
 	_since_kick += _delta
-	var up := float(_since_shot < _carry.stays_up or d.charges > 0.0 or d.aim > 0.1)
-	_gun_up = up if _fresh else move_toward(_gun_up, up, _delta / maxf(_carry.goes_up if up > 0.0 else _carry.goes_down, 0.001))
+	var there := _too == null or absf(d.look) < GUN_TURNS + 0.05   # (beside a blade: she runs off another way, and it comes down)
+	var up := float((_since_shot < c.stays_up and there or d.charges > 0.0 or d.aim > 0.1) and not (d.dead and _too != null))
+	_gun_up = up if _fresh else move_toward(_gun_up, up, _delta / maxf(c.goes_up if up > 0.0 else c.goes_down, 0.001))
 
 
 func _gun() -> Transform3D:
 	var d := _doing
 	if not _one_handed_gun() or d.lying or d.dead:
 		return super()
-	var grip := _grip_in_gun()
-	var k := smoothstep(0.0, 1.0, _gun_up)
-	var from := _shoulder(0)
-	var look := _look()
-	var kicks := _kicks()
-	var up := _reaches(look, kicks)
 	var pumps := _pumps_there(0, _delta)
-	var low := _chest.basis * (_carry.low.lerp((pumps + Vector3(_carry.low_aside, 0.0, 0.0)).normalized() * pumps.length(), _pumps[0]) + FLUNG * _shaken())
-	var to := low.normalized().slerp(up.normalized(), k) * lerpf(low.length(), up.length(), k)
+	var low := _carry.low.lerp((pumps + Vector3(_carry.low_aside, 0.0, 0.0)).normalized() * pumps.length(), _pumps[0]) + FLUNG * _shaken()
+	return _gun_in(0, _grip_in_gun(), low, _gun_up, _delta)
+
+
+## Where the gun in that hand is: between `low` (where the hand is with the gun down: from her shoulder, seen from her chest) and pointing where she aims (`up`: 1).
+## `hold_at`: where the hand is on it (its X toward the thumb).
+func _gun_in(i: int, hold_at: Transform3D, low: Vector3, up: float, delta: float) -> Transform3D:
+	var c := _gun_carry()
+	var g := 1.0 if i == 0 else -1.0
+	var k := smoothstep(0.0, 1.0, up)
+	var from := _shoulder(i)
+	var look := _aims_along()
+	var kicks := _kicks()
+	var high := _reaches(i, look, kicks)
+	low = _chest.basis * low
+	var to := low.normalized().slerp(high.normalized(), k) * lerpf(low.length(), high.length(), k)
 	if _snaps:   # (down at her side: up it goes in the very picture of the shot)
-		(_arcs[0] as Arc).is_at(_chest_in.basis * to)
-	var at := _in_an_arc(0, from + to, _delta, true)
-	var way := _elbow_way(0, at) if _fresh or _snaps else _elbows[0].now(_chest.basis, (at - from).normalized())
-	var fore := _forearm(0, at, way)
-	var thumb := _folds(fore, way).rotated(fore, 0.15)
-	var by_itself := Basis(thumb, -fore, thumb.cross(-fore)) * grip.basis.inverse()
-	var aims := look * Basis(Vector3.RIGHT, deg_to_rad(_carry.kick_gun) * kicks)
+		(_arcs[i] as Arc).is_at(_chest_in.basis * to)
+	var at := _in_an_arc(i, from + to, delta, true)
+	var way := _elbow_way(i, at) if _fresh or _snaps else _elbows[i].now(_chest.basis, (at - from).normalized())
+	var fore := _forearm(i, at, way)
+	var thumb := _folds(fore, way).rotated(fore, 0.15 * g)
+	var by_itself := Basis(thumb, -fore, thumb.cross(-fore)) * hold_at.basis.inverse()
+	var aims := look * Basis(Vector3.RIGHT, deg_to_rad(c.kick_gun) * kicks)
 	_snaps = false
 	var b := Basis(by_itself.get_rotation_quaternion().slerp(aims.get_rotation_quaternion(), k))
-	return Transform3D(b, at - b * grip.origin)
+	return Transform3D(b, at - b * hold_at.origin)
 
 
 const FLUNG := Vector3(0.22, 0.26, 0.10)   ## metres a hit throws that arm out and up while it's down
@@ -1275,6 +1325,160 @@ func _carries_a_gun() -> void:
 		return
 	_want[BodyPose.CHEST].y = lerpf(_want[BodyPose.CHEST].y, deg_to_rad(34.0), _gun_up)
 	_want[BodyPose.CHEST].x *= lerpf(1.0, 0.55, _gun_up)
+
+
+# ---------------------------------------------------------------- two weapons: a gun in her other hand
+
+# The blade is always the one in her right hand here; with it in her left one she is turned round (WholeBody.mirrored). Her other hand goes on doing what a
+# free one does, with the gun in it: it hangs, swings as she runs, balances a cut, reaches out at the hook (only a ledge it doesn't take hold of). To shoot it
+# goes up as a gun held alone does.
+const BESIDE := &"beside"   ## (what a hand does: _arm)
+var _too: WeaponModel       ## (null: that hand is empty)
+var _too_carry: CarryPose
+var _hold_too := Transform3D.IDENTITY   ## where that hand is on it
+
+@onready var held_too: Node3D = $Figure/HeldToo   ## it hangs here
+
+
+func hold_too(def: WeaponDef, model: WeaponModel) -> void:
+	_too = model
+	_too_carry = def.carry_now() if model != null else null
+	_gun_down()
+	_points_from = 0.7 if model != null else 1.5
+	held_too.visible = model != null
+	if model != null:
+		_out = 0.0   # (the hook's launcher was in it)
+		launcher.visible = false
+
+
+func _has_a_gun() -> bool:
+	return _too != null or super()
+
+
+## (She runs the way she goes and turns round to shoot: the gun stays on what it points at meanwhile.)
+func turns_to(yaw: float) -> void:
+	if _too != null:
+		_points = Quaternion(Vector3.UP, sided(_faced - yaw)) * _points
+	_faced = yaw
+	super(yaw)
+
+var _faced := 0.0
+
+
+## ...and thrown up out of an arm that was down it's on it in that very picture.
+func _point(delta: float) -> void:
+	super(9.0 if _too != null and _snaps else delta)
+
+
+## That shoulder ahead as she points it, unless she cuts or guards: then the blade has her.
+func _reaches_out_with_gun() -> void:
+	if _too == null or _doing.dead or _doing.lying or _doing.guard:
+		return
+	_want[BodyPose.CHEST].y = lerpf(_want[BodyPose.CHEST].y, deg_to_rad(-34.0), _gun_up)
+	_want[BodyPose.CHEST].x *= lerpf(1.0, 0.55, _gun_up)
+
+
+func _left_with_gun(delta: float) -> void:
+	var d := _doing
+	held_too.visible = not d.drinking and not d.lying   # (a bottle in it, or down on the floor with her: put away)
+	if not held_too.visible:
+		super._left(delta)
+		return
+	_reaches_for_hook(delta)
+	var h := _too.friend_hand(_too_carry.left_leads) as Node3D   # (a bow is made for the left hand: it has a place for it)
+	var side := Vector3.ONE if h != null and _too_carry.left_leads else OTHER_SIDE
+	if h == null:
+		h = _too.friend_hand(false)
+	var on := held_too.global_transform.affine_inverse() * h.global_transform
+	var x := (on.basis.x * side).normalized()
+	var y := on.basis.y * side
+	y = (y - x * y.dot(x)).normalized()
+	_hold_too = Transform3D(Basis(x, y, x.cross(y)), on.origin * side)
+	var pumps := _pumps_there(1, delta)
+	var off := _soft(_now[BodyPose.LEFT_AT] - SHOULDER * OTHER_SIDE, 0.6)
+	off.x = minf(off.x, -_too_carry.low.x * smoothstep(-0.25, -0.45, off.y))   # (hanging down, the gun is clear of her leg)
+	var low := off.lerp((pumps - Vector3(_too_carry.low_aside, 0.0, 0.0)).normalized() * pumps.length(), _pumps[1])
+	low = low.lerp(_chest_in.basis * _at_hook * arm_out, smoothstep(0.0, 1.0, _holds_out))
+	low += Vector3(-0.05, -0.10, 0.20) * d.changing_too
+	var spun := clampf(_flip_t / _flip_len, 0.0, 1.0) if flipping() else 0.0   # (she spins out of a cut: it's down by her side meanwhile, or it would sweep through her)
+	var gun := _gun_in(1, _hold_too, low, _gun_up * (1.0 - d.changing_too) * (1.0 - smoothstep(0.0, 0.15, spun) * (1.0 - smoothstep(0.8, 1.0, spun))), delta)
+	var pose := (h as HandHold).pose if h is HandHold else &"gun"
+	_arm(1, gun * _hold_too, pose, false, Vector3.BACK, BESIDE, delta)
+	var hand := _hand_at[1] as Transform3D   # (it goes where her hand really is)
+	var its := Transform3D(Basis(-hand.basis.x, hand.basis.y, -hand.basis.z), hand.origin - _short_by) * _hold_too.affine_inverse()
+	held_too.transform = its * MirroredMesh.MIRROR if mirrored else its
+
+
+## With a gun in that hand there's no launcher: the chain comes from her wrist.
+func _bring_launcher(delta: float) -> void:
+	if _too == null:
+		super(delta)
+
+
+func rope_from() -> Vector3:
+	if _too == null:
+		return super()
+	var hand := _hand_at[1] as Transform3D
+	return figure.global_transform * (hand.origin + hand.basis.y * TO_GRIP)
+
+
+# ---------------------------------------------------------------- turned round left for right (WholeBody.mirrored)
+
+## Something of hers in the world as you see it: turned round, she is in a mirror, but her hair isn't.
+func _as_seen(at: Transform3D) -> Transform3D:
+	return at * MirroredMesh.MIRROR if mirrored else at
+
+
+## Turned round, what in here is her right hand shows the shape of her left one, and the other way round: those hang under them, hidden till then.
+func _make_other_hands() -> void:
+	for i in 2:
+		for shape in hands[i].get_children():
+			var across := hands[1 - i].get_node_or_null(NodePath(shape.name))
+			if across == null:
+				continue
+			var its := _mesh_in(shape)
+			var other := MeshInstance3D.new()
+			other.name = &"Other"
+			other.mesh = _mesh_in(across).mesh
+			other.transform = MirroredMesh.MIRROR
+			other.visible = false
+			_other_hands[its] = other
+	for its: MeshInstance3D in _other_hands:
+		its.add_child(_other_hands[its])
+
+
+static func _mesh_in(shape: Node) -> MeshInstance3D:
+	return shape as MeshInstance3D if shape is MeshInstance3D else shape.get_node("Mesh") as MeshInstance3D
+
+var _other_hands := {}      ## the mesh of a hand's shape -> the other hand's, under it
+
+
+func _other_way_round() -> void:
+	super()
+	for its: MeshInstance3D in _other_hands:
+		var other := _other_hands[its] as MeshInstance3D
+		other.visible = mirrored
+		its.layers = 0 if mirrored else other.layers   # (not drawn, but what's under it is)
+	var rounds := {}
+	for b: int in _rounds:
+		rounds[OTHER_BONE[b]] = (_rounds[b] as Joint).other_way()
+	_rounds = rounds
+	_free = [other_turn(_free[1]), other_turn(_free[0])]
+	_shoulders = [_shoulders[1] * OTHER_SIDE, _shoulders[0] * OTHER_SIDE]
+	for i in 2:   # (from where that hand is now: the one with the weapon goes its own way, no arc)
+		_arcs[i].is_at(_chest_in.basis * ((_hand_at[i] as Transform3D).origin - _shoulder(i)))
+		_turn[i] = (_hand_at[i] as Transform3D).basis.y
+	var takes := (_hand_at[0] as Transform3D).basis   # (that hand closes on the handle the way it was turned)
+	_on_handle.go_at_most(_chest.basis, takes.x.normalized(), takes.y, TAU, true)
+	_swung = [_swung[1] * OTHER_SIDE, _swung[0] * OTHER_SIDE]
+	_pumps.reverse()
+	_blade_was = other_turn(_blade_was)
+	_long_way *= OTHER_SIDE
+	_pushes *= OTHER_SIDE
+	_slip = BodyPose.other_way(_slip)
+	_hit_side = -_hit_side
+	_other_leg = not _other_leg
+	_goes_first = -1
 
 
 ## Her shoulders go with her arms: ahead as she reaches ahead, up as she reaches up, back as an arm swings back.
@@ -1440,6 +1644,9 @@ func _left_hand() -> Vector3:
 
 ## The launcher points along her forearm, wherever the arm is: pointing another way, her elbow would come up for it.
 func _left(delta: float) -> void:
+	if _too != null:
+		_left_with_gun(delta)
+		return
 	var points := _now[BodyPose.LEFT_POINTS]
 	if _out > 0.0 or _s.rope is Vector3:
 		var at := _half() + _chest.basis * _left_hand()

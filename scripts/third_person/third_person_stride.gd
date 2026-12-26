@@ -18,6 +18,16 @@ var swing := 0.0        ## 1 = his right leg is ahead, -1 = his left one
 var stands := [false, false]   ## that foot is on the floor
 
 
+## The other foot does what this one did (he is turned round left for right).
+func other_way() -> void:
+	phase = fposmod(phase + 0.5, 1.0)
+	foot = [(foot[1] as Vector3) * Vector3(-1.0, 1.0, 1.0), (foot[0] as Vector3) * Vector3(-1.0, 1.0, 1.0)]
+	toe.reverse()
+	stands.reverse()
+	hip.x = -hip.x
+	swing = -swing
+
+
 ## `flat`: how fast he goes, his own space (m/s). `longest`: metres a foot stays on the floor. `lift`: how high his feet come (1 = as in a run).
 func go(flat: Vector3, longest: float, lift: float, delta: float) -> void:
 	var speed := flat.length()

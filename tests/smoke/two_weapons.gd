@@ -10,6 +10,8 @@ const RIGHT := 1
 func sections() -> Array:
 	return [
 		section("twohands", "Two weapons at once: which goes with which, a mouse button for each hand, the guard's own keys, swapping hands", func() -> void: await _two_hands_checks(_p())),
+		section("twobehind", "Two weapons at once, seen from behind: which hand holds what, a shot from either hand, in a slash and from behind the guard, the hook, the flask, one weapon again", func() -> void: await _behind_checks()).on_main(),
+		section("twobehindswap", "Two weapons at once, seen from behind: swapping hands nothing of her jumps, and what a dash and a cut leave behind is on the right side", func() -> void: await _behind_swap_checks()).on_main(),
 		section("cutbullet", "Your blade cuts your own bullet in two: when, where the halves go, what they do", func() -> void: await _cut_bullet_checks(_p())),
 	]
 
@@ -426,3 +428,652 @@ func _shoot_and(player, at, ticks: int, cut: bool, then) -> void:
 	Input.action_release(shoot)
 	await _hitstop_over()
 	await _frames(20)
+
+
+# ---------------------------------------------------------------- the same from behind (third person): Keres holds both
+
+const BEHIND := 40                 ## resources/modes/third_person.tres: its own small place, always from behind
+const OPEN := Vector3(0, 0.1, 40)  ## room all round in that place
+const HOOK_AT := Vector3(0, 0.1, 14)   ## (something overhead to hook there)
+const SHARP := 3                   ## pictures for every one a test has: 180 a second
+const KEYS: Array[String] = ["move_forward", "move_back", "move_left", "move_right", "jump", "dash", "fire", "aim", "guard", "grapple"]
+
+
+func _behind_checks() -> void:
+	var third = await _from_behind()
+	var p = _p()
+	var her = third.body.him
+	_check("both weapons from behind: (you play Keres)", her is KeresFigure, her)
+	var alone := await _stands(p, third)
+	_two(true)
+	await _ready_again(p)
+	for side: int in [LEFT, RIGHT]:
+		await _sword_in(p, side)
+		await _in_hands_checks(p, third, side)
+		await _shot_from_behind_checks(p, third, side)
+		await _hook_and_flask_checks(p, third, side)
+	await _gun_beside_checks(p, third)
+	await _alike_checks(p, third)
+	await _other_gun_checks(p, third)
+	await _dies_checks(p, third)
+	# One weapon again: nothing of it is left.
+	_two(false)
+	p.arsenal.switch_to(_slot(&"sword"))
+	await _ready_again(p)
+	var again := await _stands(p, third)
+	var off := _apart(alone, again)
+	var others: Array = her.find_children("Other", "MeshInstance3D", true, false)
+	_check_all("both weapons from behind: turned off, she holds one as before: in her right hand, the other one empty", {
+		"not turned round": not her.mirrored and her.bones.transform == Transform3D.IDENTITY and _inside_out(her).is_empty(), "no gun": her._too == null and not her.held_too.visible and third.body._gun() == null,
+		"her own hands": others.size() >= 6 and others.all(func(m: MeshInstance3D) -> bool: return not m.visible and (m.get_parent() as MeshInstance3D).layers == m.layers), "she stands the same": off < 0.05}, {"furthest off (m)": off, "hands": others.size()})
+	p.arsenal.main_side = LEFT
+	await _mode_back()
+
+
+## Into the place that is always seen from behind, one weapon in her hand: the sword. Returns the ThirdPerson.
+func _from_behind():
+	await _switch_mode(BEHIND)
+	var third = root.find_child("ThirdPerson", true, false)
+	await _until(func() -> bool: return third != null and third.on, 60)
+	var p = _p()
+	p.buttons.always_read = true
+	p.arsenal.main_side = LEFT
+	p.arsenal.set_weapon(_slot(&"sword"))
+	return third
+
+
+func _sword_in(p, side: int) -> void:
+	if p.arsenal.hand_of(p.sword) != side:
+		p.arsenal.swap_hands()
+	await _ready_again(p)
+
+
+func _loaded(p) -> void:
+	await _ready_again(p)
+	p.gun.ammo = p.gun.stats.magazine_size
+	await _until(func() -> bool: return not p.gun.reloading, 200)
+
+
+## The button of the hand that holds it.
+func _button_of(p, handler) -> String:
+	return "aim" if p.arsenal.hand_of(handler) == RIGHT else "fire"
+
+
+## She stands at `at`, long enough to be still; then where her parts are (_parts).
+func _stands(p, third, at := OPEN) -> Dictionary:
+	for k in KEYS:
+		Input.action_release(k)
+	_put(p, at)
+	p.rotation.y = 0.0
+	p.head.rotation.x = 0.0
+	third.body.fresh()
+	third.body.him._clock = 0.0   # (she breathes, and left alone she looks about)
+	third.body._state.busy = 0.0
+	await _frames(60)
+	return _parts(third.body)
+
+
+## Where that arm ends (RIGHT, LEFT: really that one, as you see her), in the world.
+func _wrist(bones: Skeleton3D, side: int) -> Vector3:
+	return bones.global_transform * bones.get_bone_global_pose(5 if side == RIGHT else 7) * Vector3(0.0, -BodyArm.FORE, 0.0)
+
+
+func _tip(her) -> Vector3:
+	return her.held.global_transform * Vector3(0.0, SwordModel.LENGTH, 0.0)
+
+
+## All of her that's drawn, by name -> where it is as she faces it (metres; +x is to her right, -z ahead).
+func _parts(body) -> Dictionary:
+	var her = body.him
+	var to := Transform3D(Basis(Vector3.UP, body.facing), body.global_position).affine_inverse()
+	var out := {"tip": to * _tip(her), "handle": to * her.held.global_position, "wrist_r": to * _wrist(her.bones, RIGHT), "wrist_l": to * _wrist(her.bones, LEFT)}
+	for b in her.bones.get_bone_count():
+		out[String(her.bones.get_bone_name(b))] = to * (her.bones.global_transform * her.bones.get_bone_global_pose(b).origin)
+	if her._too != null and her.held_too.visible:
+		out["grip"] = to * her._too.friend_hand(false).global_position
+		out["muzzle"] = to * her._too.muzzle().global_position
+	return out
+
+
+## How far apart the two are that differ most; `mirrored`: `b` is looked at in a mirror.
+func _apart(a: Dictionary, b: Dictionary, mirrored := false) -> float:
+	var most := 0.0
+	for what: String in a:
+		var its := what
+		if mirrored and what.ends_with("_r"):
+			its = what.trim_suffix("_r") + "_l"
+		elif mirrored and what.ends_with("_l"):
+			its = what.trim_suffix("_l") + "_r"
+		most = maxf(most, (a[what] as Vector3).distance_to((b[its] as Vector3) * (Vector3(-1.0, 1.0, 1.0) if mirrored else Vector3.ONE)))
+	return most
+
+
+## Pieces of her that are drawn as in a mirror: what's painted on them would be the wrong way round.
+func _inside_out(her) -> Array:
+	var pieces: Array = her.bones.get_children() + [her._too]
+	for hand: Node3D in her.hands:
+		pieces.append_array(hand.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.layers != 0))
+	return pieces.filter(func(n: Variant) -> bool: return n is Node3D and n.is_visible_in_tree() and n.global_basis.determinant() < 0.0)
+
+
+## The meshes of hands that are drawn at the end of that arm, by their files ("hand_gun_l").
+func _hands_drawn(her, side: int) -> Array:
+	var out := []
+	for hand: Node3D in her.hands:
+		for m: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
+			if m.is_visible_in_tree() and m.layers != 0 and m.global_position.distance_to(_wrist(her.bones, side)) < 0.08:
+				out.append(m.mesh.resource_path.get_file().get_basename())
+	return out
+
+
+func _in_hands_checks(p, third, side: int) -> void:
+	var her = third.body.him
+	var now := await _stands(p, third)
+	var its: Vector3 = now["wrist_l" if side == LEFT else "wrist_r"]
+	var guns: Vector3 = now["wrist_r" if side == LEFT else "wrist_l"]
+	var of := {LEFT: _hands_drawn(her, LEFT), RIGHT: _hands_drawn(her, RIGHT)}
+	var head: Vector3 = -(her.bones.global_transform * her.bones.get_bone_global_pose(3)).basis.z.normalized()
+	_check_all("both weapons from behind: the sword in her %s hand, the gun in the other, as in your own view" % ["left" if side == LEFT else "right"], {
+		"as you have them": p.arsenal.hand_of(p.sword) == side and signf(p.sword.view.along_blade(0.0).x) == side, "both seen": her.held.is_visible_in_tree() and her._too != null and her._too.is_visible_in_tree(),
+		"the sword": now.handle.distance_to(its) < 0.14 and signf(now.handle.x) == side, "the gun": now.has("grip") and now.grip.distance_to(guns) < 0.14 and signf(now.grip.x) == -side,
+		"a right side and a left one": ["wrist", "upper", "fore", "thigh", "shin", "foot"].all(func(part: String) -> bool: return now[part + "_r"].x > now[part + "_l"].x + 0.1),
+		"a right hand and a left one": of[RIGHT].size() == 1 and String(of[RIGHT][0]).ends_with("_r") and of[LEFT].size() == 1 and String(of[LEFT][0]).ends_with("_l"),
+		"closed on the gun": of[-side] == ["hand_gun_l" if side == RIGHT else "hand_gun_r"], "nothing as in a mirror": _inside_out(her).is_empty(), "she looks ahead": head.dot(-p.global_basis.z) > 0.8,
+		"the gun hangs": her._gun_up == 0.0 and now.has("muzzle") and now.muzzle.y < now.grip.y - 0.1}, {"parts": now, "hands": of, "as in a mirror": _inside_out(her)})
+
+
+## A shot has the gun up at the crosshair in its very picture, whichever way she runs, and the flash and the streak are at its barrel. In a slash and from behind the guard, too: those go on.
+func _shot_from_behind_checks(p, third, side: int) -> void:
+	var her = third.body.him
+	var hand := "right" if side == LEFT else "left"
+	var shoot := _button_of(p, p.gun)
+	var off := func() -> Vector2:   # (degrees the gun points beside the crosshair, and over it)
+		var to: Vector3 = (third.view.aims_at - her._too.muzzle().global_position).normalized()
+		var way: Vector3 = -her.held_too.global_basis.z.normalized()
+		return Vector2(rad_to_deg(Vector2(way.x, way.z).angle_to(Vector2(to.x, to.z))), rad_to_deg(asin(way.y) - asin(to.y)))
+	var shots := {}
+	for go: String in ["", "move_forward", "move_left", "move_right", "move_back"]:
+		await _loaded(p)
+		await _stands(p, third)
+		if go != "":
+			Input.action_press(go)
+		await _frames(35)
+		var s := {"was": her._gun_up, "high": -9.0, "leaves": 180.0}
+		var leaves := func(_from: Vector3, _to: Vector3, _enemy: bool, _wall: bool) -> void:
+			s.high = p.gun.view.muzzle_at().y
+			s.leaves = off.call().length()
+		p.gun.shot.connect(leaves, CONNECT_ONE_SHOT)
+		Input.action_press(shoot)
+		s.flash = await _until(func() -> bool: return third.body._flash.visible, 30)
+		Input.action_release(shoot)
+		var first: Vector2 = off.call()
+		s["at once"] = [snappedf(first.x, 0.1), snappedf(first.y, 0.1), her._gun_up]
+		s.barrel = maxf(third.body._flash.global_position.distance_to(her._too.muzzle().global_position), p.gun.view.muzzle_at().distance_to(her._too.muzzle().global_position))
+		s.then = 0.0
+		s.turning = 0.0   # (she was running another way: she turns round to it as she shoots)
+		for i in 30:
+			await _frames(1)
+			s.turning = maxf(s.turning, absf(off.call().x))
+			if i >= 24:
+				s.then = maxf(s.then, off.call().length())
+		s.first_high = absf(s.high - p.gun.view.muzzle_at().y)   # (its kick is over)
+		await _frames(16)   # (0.8 s after it, on her way back to running)
+		s.still = her._gun_up
+		p.gun.shot.connect(leaves, CONNECT_ONE_SHOT)
+		s.leaves_then = -1.0
+		var first_left: float = s.leaves
+		Input.action_press(shoot)
+		await _until(func() -> bool: return third.body._flash.visible, 30)
+		Input.action_release(shoot)
+		s.leaves_then = s.leaves
+		s.leaves = first_left
+		s.again = absf(off.call().x)
+		s.high = s.first_high
+		await _frames(100)
+		s.down = her._gun_up
+		shots[go if go != "" else "standing"] = s
+	var all := shots.values()
+	_check_all("both weapons from behind: a shot out of her %s hand has the gun up at the crosshair in its very picture, whichever way she runs, then it goes down again" % hand, {
+		"it hung": all.all(func(s: Dictionary) -> bool: return s.was == 0.0 and s.flash), "up at once": all.all(func(s: Dictionary) -> bool: return s["at once"][2] == 1.0 and absf(s["at once"][0]) < 8.0 and s["at once"][1] > -4.0),
+		"the bullet left from there": all.all(func(s: Dictionary) -> bool: return s.high < 0.15 and s.leaves < 3.0), "on it as she turns round to it": all.all(func(s: Dictionary) -> bool: return s.turning < 8.0),
+		"flash and streak at its barrel": all.all(func(s: Dictionary) -> bool: return s.barrel < 0.02), "then at it": all.all(func(s: Dictionary) -> bool: return s.then < 4.0), "the next one too": all.all(func(s: Dictionary) -> bool: return s.leaves_then < 8.0 and s.leaves_then != s.leaves and s.again < 8.0), "down again": all.all(func(s: Dictionary) -> bool: return s.down == 0.0)}, shots)
+
+	var lab = root.get_node("Lab")
+	lab.set_value("Cut bullet", "on", false)   # (it freezes the game for a blink)
+	var paths := []
+	for shot: bool in [false, true]:
+		await _loaded(p)
+		await _stands(p, third)
+		var path := {"tip": [], "t": [], "up": 0, "step": -1}
+		var slash := _button_of(p, p.sword)
+		Input.action_press(slash)
+		for f in 34:
+			if f == 2:
+				Input.action_release(slash)
+			if shot and f == 5:
+				Input.action_press(shoot)
+			if f == 8:
+				Input.action_release(shoot)
+			await _frames(1)
+			if third.body._state.act == "swing" and third.body._state.act_t < third.body._state.act_length:
+				path.tip.append(_parts(third.body).tip)
+				path.t.append(third.body._state.act_t)
+			path.step = maxi(path.step, p.sword.swing.step)
+			path.up = maxi(path.up, int(her._gun_up == 1.0))
+		paths.append(path)
+	lab.set_value("Cut bullet", "on", null)
+	var far := 0.0
+	for i in mini(mini(paths[0].tip.size(), paths[1].tip.size()), 18):   # (the cut and the end of its swing. After it her chest turns to the crosshair with the gun)
+		far = maxf(far, (paths[0].tip[i] as Vector3).distance_to(paths[1].tip[i]))
+	_check_all("both weapons from behind: a shot in the middle of a slash (gun in her %s hand): the gun goes up and the slash goes on as without it" % hand, {
+		"she slashed": paths[0].tip.size() > 18 and paths[1].tip.size() > 18, "the same slash": paths[0].step == paths[1].step, "she shot": paths[0].up == 0 and paths[1].up == 1,
+		"it went on": paths[0].t == paths[1].t, "the blade goes the same way": far < 0.05}, {"furthest off its way (m)": far, "pictures": paths.map(func(w: Dictionary) -> int: return w.tip.size()), "steps": paths.map(func(w: Dictionary) -> int: return w.step)})
+
+	await _loaded(p)
+	var g := {"guards": 0, "up": 0, "shots": 0}
+	Input.action_press("guard")
+	await _frames(14)
+	g.shots = await _shots_of(p.gun, func() -> void:
+		await _click(shoot)
+		for i in 10:
+			await _frames(1)
+			g.guards += int(third.body._state.guard and her._guard > 0.9)
+			g.up += int(her._gun_up == 1.0))
+	Input.action_release("guard")
+	_check("both weapons from behind: she shoots with her %s hand from behind her guard" % hand, g.shots == 1 and g.guards == 10 and g.up == 10, g)
+	await _ready_again(p)
+
+
+## The hook's chain comes out of the hand with the gun, and that hand drinks: the gun is away for that long.
+func _hook_and_flask_checks(p, third, side: int) -> void:
+	var her = third.body.him
+	await _stands(p, third, HOOK_AT)
+	p.head.rotation.x = 1.35
+	await _frames(20)
+	var h := {"out": 0, "off": 0.0, "launcher": 0, "gun": 0}
+	Input.action_press("grapple")
+	for f in 40:
+		await _frames(1)
+		var gear = p.grapple.gear
+		if third.body._state.rope is Vector3 and gear != null and gear.chain.visible:
+			h.out += 1
+			h.off = maxf(h.off, ((gear.chain.material_override as ShaderMaterial).get_shader_parameter("from") as Vector3).distance_to(_wrist(her.bones, -side)))
+			h.launcher += int(her.launcher.is_visible_in_tree())
+			h.gun += int(her._too.is_visible_in_tree())
+	Input.action_release("grapple")
+	p.head.rotation.x = 0.0
+	await _until(func() -> bool: return p.is_on_floor() and not p.grapple.is_busy(), 200)
+	_check_all("both weapons from behind: the hook's chain comes from the wrist of her %s hand, the gun stays in it" % ["right" if side == LEFT else "left"], {"thrown": h.out > 8, "from there": h.off < 0.12, "no launcher": h.launcher == 0, "the gun": h.gun == h.out}, h)
+
+	await _stands(p, third)
+	var d := {"drinks": 0, "gun": 0, "sword": 0}
+	p.souls_rules = true
+	p.health = 20.0
+	d.used = p.items.use(&"use")
+	for f in 40:
+		await _frames(1)
+		if third.body._state.drinking:
+			d.drinks += 1
+			d.gun += int(her._too.is_visible_in_tree())
+			d.sword += int(her.held.is_visible_in_tree())
+	await _until(func() -> bool: return p.items.busy() == null, 120)
+	await _frames(20)
+	p.souls_rules = false
+	p.health = p.max_health
+	_check_all("both weapons from behind: she drinks with the hand the gun is in: it's away till she has drunk", {"she drinks": d.used and d.drinks > 20, "gun away": d.gun == 0, "sword there": d.sword == d.drinks, "back": her._too.is_visible_in_tree()}, d)
+
+	# Both at once.
+	await _stands(p, third, HOOK_AT)
+	p.head.rotation.x = 1.35
+	p.souls_rules = true
+	p.health = 20.0
+	p.items.refill_all()
+	var b := {"both": 0, "launcher": 0, "after": 0}
+	Input.action_press("grapple")
+	await _until(func() -> bool: return third.body._state.rope is Vector3, 60)
+	b.used = p.items.use(&"use")
+	for f in 90:
+		await _frames(1)
+		b.both += int(third.body._state.drinking and third.body._state.rope is Vector3)
+		b.launcher += int(her.launcher.is_visible_in_tree())
+		b.after += int(not third.body._state.drinking and her._too.is_visible_in_tree())
+	Input.action_release("grapple")
+	p.head.rotation.x = 0.0
+	p.souls_rules = false
+	p.health = p.max_health
+	await _until(func() -> bool: return p.is_on_floor() and not p.grapple.is_busy(), 200)
+	_check_all("both weapons from behind: drinking on the hook leaves no launcher behind", {"both at once": b.used and b.both > 10, "then the gun is back": b.after > 10, "no launcher": b.launcher == 0}, b)
+
+
+## What her gun does while her blade spins her, or while she runs another way: a slash that turns her right round, a bullet tossed up, and what flies under the crosshair.
+func _gun_beside_checks(p, third) -> void:
+	var her = third.body.him
+	var lab = root.get_node("Lab")
+	await _sword_in(p, LEFT)
+	await _loaded(p)
+	await _stands(p, third)
+	# The big slash of a combo, right after a shot: the arm with the gun doesn't sweep through her or stick out behind her.
+	var s := {"up": 0.0, "spins": 0, "out behind": 0.0}
+	var slash := _button_of(p, p.sword)
+	for i in 40:
+		if third.body._state.act == "swing" and third.body._state.swing != null and third.body._state.swing.is_big():
+			break
+		await _click(slash)
+		await _frames(3)
+	var shoot := _button_of(p, p.gun)
+	Input.action_press(shoot)
+	await _frames(2)
+	Input.action_release(shoot)
+	for f in 60:
+		await _frames(1)
+		var turned := clampf(her._flip_t / her._flip_len, 0.0, 1.0) if her.flipping() else 0.0
+		if her.flipping():
+			s.up = maxf(s.up, her._gun_up)
+			if turned > 0.25 and turned < 0.75:
+				s.spins += 1
+				var arm: Vector3 = (her._chest_in.basis * ((her._hand_at[1] as Transform3D).origin - her._shoulder(1))).normalized()
+				s["out behind"] = maxf(s["out behind"], arm.z if arm.y > -0.5 else 0.0)
+	_check_all("both weapons from behind: a slash spins her right round with the gun just shot: it's down by her side for the turn", {"she shot": s.up > 0.5, "she spins": s.spins > 4, "not out behind her": s["out behind"] < 0.35}, s)
+
+	# A bullet tossed up as she runs towards you: she stays turned to it.
+	lab.set_value("Pistol", "right_mouse", 1)
+	await _loaded(p)
+	await _stands(p, third)
+	Input.action_press("move_back")
+	await _frames(35)
+	var before := get_nodes_in_group("shots").size()
+	await _click("second_ability")
+	var t := {"tossed": get_nodes_in_group("shots").size() - before, "beside it": 0.0}
+	await _frames(8)
+	for f in 20:
+		await _frames(1)
+		var way: Vector3 = -her.held_too.global_basis.z
+		var to: Vector3 = third.view.aims_at - her._too.muzzle().global_position
+		t["beside it"] = maxf(t["beside it"], rad_to_deg(absf(Vector2(way.x, way.z).angle_to(Vector2(to.x, to.z)))))
+	t.up = her._gun_up
+	Input.action_release("move_back")
+	_check_all("both weapons from behind: tossing a bullet as she runs the other way she turns round to it and stays turned", {"tossed": t.tossed == 1, "up": t.up == 1.0, "on the crosshair": t["beside it"] < 8.0}, t)
+	# And with that bullet under the crosshair, that's what a shot goes at.
+	await _stands(p, third)
+	await _loaded(p)
+	await _click("second_ability")
+	await _frames(12)
+	var mine: Array = get_nodes_in_group("shots").filter(func(n: Node) -> bool: return n is Shot and not n.ended)
+	var there := INF
+	if not mine.is_empty():
+		var view = third.view
+		var ahead: Vector3 = -view.global_basis.z
+		mine[-1].global_position = view.global_position + ahead * (maxf((p.camera.global_position - view.global_position).dot(ahead), 0.0) + 4.0)
+		view.turn_his_eyes()
+		there = view.aims_at.distance_to(mine[-1].global_position)
+	_check("both weapons from behind: something of yours that flies under the crosshair can be shot", there < 0.01, [mine.size(), there])
+	lab.set_value("Pistol", "right_mouse", null)
+
+	# Close up to a wall, looking up, running along it: the gun points up as it goes off.
+	await _loaded(p)
+	await _stands(p, third)
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(40.0, 8.0, 0.5)
+	wall.add_child(shape)
+	root.add_child(wall)
+	wall.global_position = OPEN + Vector3(0.0, 4.0, -0.95)
+	p.head.rotation.x = 0.25   # (this way, the camera coming after her, what's under the crosshair is right beside her)
+	Input.action_press("move_right")
+	await _frames(30)
+	var w := {"runs aside": absf(third.body._state.look), "up": -90.0, "crosshair": 0.0, "far": 0.0}
+	p.gun.shot.connect(func(_a: Vector3, _b: Vector3, _c: bool, _d: bool) -> void:
+		w.up = rad_to_deg(asin(-her.held_too.global_basis.z.normalized().y))
+		var to: Vector3 = third.view.aims_at - her._too.muzzle().global_position
+		w.far = to.length()
+		w.crosshair = rad_to_deg(asin(to.normalized().y)), CONNECT_ONE_SHOT)
+	await _click(shoot)
+	await _frames(4)
+	Input.action_release("move_right")
+	p.head.rotation.x = 0.0
+	wall.queue_free()
+	_check_all("both weapons from behind: right up at a wall, running along it, a shot up at it leaves a gun that points up", {"she ran aside": w["runs aside"] > 0.8, "near": w.far < 2.5, "up": w.up > 20.0}, w)
+
+	# A bow is held by its grip.
+	lab.set_value("Fire bow", "in_loadout", true)
+	p.arsenal.switch_to(_slot(&"fire_bow"))
+	await _ready_again(p)
+	await _stands(p, third)
+	var bow := {"held": third.body._too_slot == _slot(&"fire_bow"), "off its grip": INF}
+	if bow.held:
+		var hand: Vector3 = her.figure.global_transform * (her._hand_at[1] as Transform3D).origin
+		bow["off its grip"] = hand.distance_to(her._too.friend_hand(true).global_position)
+		bow["off its string"] = hand.distance_to(her._too.friend_hand(false).global_position)
+	_check("both weapons from behind: she holds a bow by its grip, not by the string", bow.held and bow["off its grip"] < 0.03 and bow["off its string"] > 0.05, bow)
+	p.arsenal.switch_to(_slot(&"pistol"))
+	lab.set_value("Fire bow", "in_loadout", null)
+	await _ready_again(p)
+
+
+## With the sword in her left hand she does all of it as in a mirror.
+func _alike_checks(p, third) -> void:
+	var seen := {}
+	for side: int in [LEFT, RIGHT]:
+		await _sword_in(p, side)
+		var poses := {"standing": await _stands(p, third)}
+		Input.action_press("guard")
+		await _frames(30)
+		poses.guard = _parts(third.body)
+		poses.guards = third.body._state.guard
+		poses["blade goes"] = [signf(poses.guard.tip.x - poses.guard.handle.x), signf(p.sword.view.along_blade(1.0).x - p.sword.view.along_blade(0.0).x)]
+		Input.action_release("guard")
+		await _ready_again(p)
+		await _stands(p, third)
+		var slash := _button_of(p, p.sword)
+		Input.action_press(slash)
+		for f in 22:
+			await _frames(1)
+			if f in [3, 6, 9, 14, 20]:
+				poses["slash %d" % f] = _parts(third.body)
+		Input.action_release(slash)
+		poses.step = p.sword.swing.step
+		await _ready_again(p)
+		seen[side] = poses
+	var off := {}
+	for pose: String in seen[LEFT]:
+		if seen[LEFT][pose] is Dictionary:
+			off[pose] = snappedf(_apart(seen[LEFT][pose], seen[RIGHT][pose], true), 0.001)
+	_check_all("both weapons from behind: standing, in the guard and in a slash she is the same with the sword in her left hand, the other way round", {
+		"she guarded": seen[LEFT].guards and seen[RIGHT].guards, "the same slash": seen[LEFT].step == seen[RIGHT].step, "the other way round": off.size() == 7 and off.values().max() < 0.06,
+		"the blade lies as in your own view": seen[LEFT]["blade goes"][0] == seen[LEFT]["blade goes"][1] and seen[RIGHT]["blade goes"][0] == seen[RIGHT]["blade goes"][1]}, {"off (m)": off, "blade": [seen[LEFT]["blade goes"], seen[RIGHT]["blade goes"]]})
+
+
+## Another gun: only its hand goes down for it. Swapping hands: both go down.
+func _other_gun_checks(p, third) -> void:
+	var her = third.body.him
+	var ars = p.arsenal
+	await _sword_in(p, LEFT)
+	var was := await _stands(p, third)
+	var goes := func() -> Dictionary:
+		var s := {"sword down": 0.0, "gun down": 0.0, "handle": 0.0, "gun goes": 0.0}
+		while ars.swapping:
+			await _frames(1)
+			var now := _parts(third.body)
+			s["sword down"] = maxf(s["sword down"], third.body._state.changing)
+			s["gun down"] = maxf(s["gun down"], third.body._state.changing_too)
+			s.handle = maxf(s.handle, now.handle.distance_to(was.handle))
+			s["gun goes"] = maxf(s["gun goes"], now.wrist_r.distance_to(was.wrist_r))
+		return s
+	ars.switch_to(_slot(&"rifle"))
+	var gun: Dictionary = await goes.call()
+	await _ready_again(p)
+	var shown: Array = her.held_too.get_children().filter(func(m: Node) -> bool: return m is WeaponModel and m.is_visible_in_tree())
+	_check_all("both weapons from behind: another gun: only that hand goes down for it, the sword stays up", {"gun": gun["gun down"] > 0.5 and gun["gun goes"] > 0.04, "sword": gun["sword down"] == 0.0 and gun.handle < 0.06,
+		"it's the rifle": third.body._too_slot == _slot(&"rifle") and shown == [her._too] and _parts(third.body).grip.x > 0.0}, {"moves": gun, "shown": shown})
+	ars.switch_to(_slot(&"pistol"))
+	await _ready_again(p)
+	was = await _stands(p, third)
+	ars.swap_hands()
+	var both: Dictionary = await goes.call()
+	await _sword_in(p, LEFT)
+	_check("both weapons from behind: swapping hands both go down", both["sword down"] > 0.5 and both["gun down"] > 0.5, both)
+
+
+func _dies_checks(p, third) -> void:
+	var her = third.body.him
+	for side: int in [LEFT, RIGHT]:
+		await _sword_in(p, side)
+		await _stands(p, third)
+		p.health = 0.0
+		await _frames(40)
+		var now := _parts(third.body)
+		var dead: bool = third.body._state.dead
+		var off := maxf(now.handle.distance_to(now["wrist_l" if side == LEFT else "wrist_r"]), now.grip.distance_to(now["wrist_r" if side == LEFT else "wrist_l"]) if now.has("grip") else INF)
+		p.health = p.max_health
+		var up := await _stands(p, third)
+		_check_all("both weapons from behind: killed (sword %s) she still has each in its hand, and up again too" % ["left" if side == LEFT else "right"], {"she was dead": dead, "in her hands": off < 0.16,
+			"up again": not third.body._state.dead and up.has("grip") and signf(up.handle.x) == side and signf(up.grip.x) == -side, "nothing as in a mirror": _inside_out(her).is_empty()}, {"off (m)": off})
+
+
+# ---------------------------------------------------------------- ...swapping hands, and what she leaves behind
+
+func _behind_swap_checks() -> void:
+	var third = await _from_behind()
+	var p = _p()
+	var alone := await _one_cut(p, third)
+	_two(true)
+	await _ready_again(p)
+	await _swap_jump_checks(p, third)
+	for side: int in [LEFT, RIGHT]:
+		await _sword_in(p, side)
+		await _left_behind_checks(p, third, side, alone)
+	_two(false)
+	await _frames(20)
+	p.arsenal.main_side = LEFT
+	await _mode_back()
+
+
+## Where her joints are in this picture, and the ends of her arms, from the floor under her.
+func _joints(body) -> Dictionary:
+	var out := {}
+	var bones: Skeleton3D = body.him.bones
+	for b in bones.get_bone_count():
+		out[String(bones.get_bone_name(b))] = (bones.global_transform * bones.get_bone_global_pose(b)).origin - body.global_position
+	out.wrist_r = _wrist(bones, RIGHT) - body.global_position
+	out.wrist_l = _wrist(bones, LEFT) - body.global_position
+	out.looks = bones.global_transform * bones.get_bone_global_pose(3) * Vector3(0.0, 0.0, -0.2) - body.global_position   # (her head turns, too)
+	return out
+
+
+## 180 pictures a second, as they play. The picture in which the weapons change hands (she's turned round left for right in it) is like the ones round it: nothing of her jumps.
+func _swap_jump_checks(p, third) -> void:
+	var her = third.body.him
+	var seen := {}
+	for what: String in ["standing", "running", "running aside", "in a slash", "in the air", "guarding", "a shot ago"]:
+		for side: int in [LEFT, RIGHT]:
+			await _sword_in(p, side)
+			await _stands(p, third)
+			var key: String = {"running": "move_forward", "running aside": "move_left", "in a slash": _button_of(p, p.sword), "in the air": "jump", "guarding": "guard", "a shot ago": _button_of(p, p.gun)}.get(what, "")
+			Engine.time_scale = 1.0 / SHARP
+			if key != "":
+				Input.action_press(key)
+			var fast := 0.0   # (how far a piece of her goes in a picture of the slash itself)
+			var was := _joints(third.body)
+			for i in {"running": 40, "running aside": 40, "in a slash": 5, "in the air": 14, "guarding": 20, "a shot ago": 4}.get(what, 1) * SHARP:
+				await _frames(1)
+				var now := _joints(third.body)
+				for joint: String in now:
+					fast = maxf(fast, now[joint].distance_to(was[joint])) if what == "in a slash" else 0.0
+				was = now
+			var s := {"usual": snappedf(fast, 0.001), "flip": -1.0, "piece": "", "so": {"running": her._steps > 0.9, "running aside": her._steps > 0.9, "in a slash": third.body._cutting(), "in the air": not p.is_on_floor(), "guarding": third.body._state.guard, "a shot ago": her._gun_up == 1.0}.get(what, true)}
+			var turned: bool = her.mirrored
+			p.arsenal.swap_hands()
+			for i in 24 * SHARP:
+				await _frames(1)
+				var now := _joints(third.body)
+				var most := 0.0
+				var piece := ""
+				for joint: String in now:
+					if now[joint].distance_to(was[joint]) > most:
+						most = now[joint].distance_to(was[joint])
+						piece = joint
+				if her.mirrored != turned:
+					turned = her.mirrored
+					s.flip = snappedf(most, 0.001)
+					s.over = third.body._state.act_t >= third.body._state.act_length
+					s.piece = piece
+				else:
+					s.usual = maxf(s.usual, snappedf(most, 0.001))
+				was = now
+			Engine.time_scale = 1.0
+			if key != "":
+				Input.action_release(key)
+			await _until(func() -> bool: return p.is_on_floor(), 120)
+			seen["%s, sword %s" % [what, "left" if side == LEFT else "right"]] = s
+	var all := seen.values()
+	_check_all("both weapons from behind: she's turned round left for right as the weapons change hands, and nothing of her jumps in that picture", {
+		"she did it": all.all(func(s: Dictionary) -> bool: return s.so), "turned round": all.all(func(s: Dictionary) -> bool: return s.flip >= 0.0), "no jump": all.all(func(s: Dictionary) -> bool: return s.flip < maxf(s.usual * 1.5, 0.03)),
+		"a slash is over, as yours is": all.all(func(s: Dictionary) -> bool: return s.over)}, seen)
+
+
+## The shapes a dash leaves have the sword in the hand she has it in, and a cut's arc lies where the blade goes.
+func _left_behind_checks(p, third, side: int, alone: Dictionary) -> void:
+	var body = third.body
+	var her = body.him
+	var hand := "left" if side == LEFT else "right"
+	await _stands(p, third)
+	p.dash.charges = maxf(p.dash.charges, 1.0)
+	var g := {"shapes": 0, "blade off (m)": 0.0, "other hand": INF, "as in a mirror": 0}
+	Input.action_press("move_forward")
+	await _frames(6)
+	Input.action_press("dash")
+	for i in 16:
+		await _frames(1)
+		for shape in body.left_behind._ghosts:
+			if shape.node.visible and shape.blade.visible:
+				g.shapes += 1
+				g["blade off (m)"] = maxf(g["blade off (m)"], shape.blade.global_position.distance_to(_wrist(shape.bones, side)))
+				g["other hand"] = minf(g["other hand"], shape.blade.global_position.distance_to(_wrist(shape.bones, -side)))
+				g["as in a mirror"] += int(shape.bones.global_basis.determinant() < 0.0)
+	Input.action_release("dash")
+	Input.action_release("move_forward")
+	await _frames(40)
+	_check("both weapons from behind: the shapes a dash leaves have the sword in their %s hand" % hand, g.shapes > 3 and g["blade off (m)"] < 0.16 and g["other hand"] > 0.25 and g["as in a mirror"] == 0, g)
+
+	var a := await _one_cut(p, third)
+	_check_all("both weapons from behind: a cut from her %s hand: its arc lies where the blade goes, and it hits the way it's drawn, as with the sword alone" % hand, {
+		"she cut": a.pictures > 4 and a.goes > 40.0, "on its arc": a["off (degrees)"] < alone["off (degrees)"] + 2.0, "from the side she has it on": signf(a.from) == signf(alone.from) * side and a.from != 0.0,
+		"the way it hits": signf(a.across) == signf(alone.across) * side and signf(a.hits) == signf(alone.hits) * side}, {"it": a, "the sword alone": alone})
+
+
+## One slash: how far the tip is off the arc, how far round it goes (degrees), and as you see it (below 0: left) where it starts, the way it goes across and the way it hits.
+func _one_cut(p, third) -> Dictionary:
+	var body = third.body
+	await _ready_again(p)
+	await _stands(p, third)
+	var a := {"pictures": 0, "off (degrees)": 0.0, "goes": 0.0, "from": 0.0, "across": 0.0, "hits": 0.0}
+	var from := Vector3.ZERO
+	var before: int = body.arcs.drawn
+	var slash := _button_of(p, p.sword)
+	Engine.time_scale = 1.0 / SHARP
+	Input.action_press(slash)
+	for i in 30 * SHARP:
+		await _frames(1)
+		var cut: SwordSwing = body._state.swing
+		if body._state.act != "swing" or cut == null or body._state.act_t < cut.cuts_from() or body._state.act_t > cut.cuts_till() or body.arcs.drawn == before:
+			continue
+		var newest = body.arcs._arcs.reduce(func(x, y): return x if x.time < y.time else y)
+		var eye := Vector3(0.0, p.head.position.y, 0.0)
+		var tip: Vector3 = (newest.node.global_transform.affine_inverse() * _tip(body.him) - eye).normalized()
+		var least := 180.0
+		var points: PackedVector3Array = newest.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for n in range(1, points.size(), 2):
+			least = minf(least, rad_to_deg(tip.angle_to(points[n] - eye)))
+		if a.pictures == 0:
+			from = tip
+			a.from = points[1].x
+			a.across = points[points.size() - 1].x - points[1].x
+			a.hits = p.sword.cut_plane().side.x
+		a.pictures += 1
+		a["off (degrees)"] = maxf(a["off (degrees)"], least)
+		a.goes = rad_to_deg(tip.angle_to(from))
+	Engine.time_scale = 1.0
+	Input.action_release(slash)
+	await _ready_again(p)
+	return a

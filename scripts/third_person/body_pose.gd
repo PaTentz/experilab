@@ -46,6 +46,24 @@ static func mix(a: PackedVector3Array, b: PackedVector3Array, k: float) -> Packe
 	return out
 
 
+## The same the other way round, left for right: what the right side did the left one does. (How fast each part moves, too.)
+static func other_way(p: PackedVector3Array) -> PackedVector3Array:
+	var out := p.duplicate()
+	if p.size() != PARTS:
+		return out
+	var side := Vector3(-1.0, 1.0, 1.0)
+	var turn := Vector3(1.0, -1.0, -1.0)
+	for i: int in [HIPS_AT, SWORD_POINTS, SWORD_EDGE, LEFT_POINTS]:
+		out[i] = p[i] * side
+	for i: int in [HIPS, CHEST, HEAD, TILT]:
+		out[i] = p[i] * turn
+	for two: Array in [[FOOT_R, FOOT_L], [KNEE_R, KNEE_L], [SWORD_AT, LEFT_AT]]:
+		out[two[0]] = p[two[1]] * side
+		out[two[1]] = p[two[0]] * side
+	out[TOES] = Vector3(p[TOES].y, p[TOES].x, p[TOES].z)
+	return out
+
+
 ## Only some parts of `b`.
 static func mix_some(a: PackedVector3Array, b: PackedVector3Array, k: float, which: Array) -> PackedVector3Array:
 	var out := a.duplicate()

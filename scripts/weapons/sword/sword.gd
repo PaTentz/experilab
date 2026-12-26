@@ -108,10 +108,10 @@ func carries(d: WeaponDef, slot: int) -> bool:
 	return works(d) and stats_of(slot).enabled
 
 
-## It's in your left hand, as you see it. (From behind she always has it in her right one: two weapons there are still to
-## come. The way her cut goes is the way it goes on the screen.)
+## It's in your left hand, as you see it: the way a cut goes is the way it goes on the screen. (From behind only Keres has two weapons in her hands, the hunter
+## always has it in his right one.)
 func in_left() -> bool:
-	return super() and player.screen_camera() == player.camera
+	return super() and (player.screen_camera() == player.camera or player.looks.who == PlayerBody.KERES)
 
 
 ## The flat the slash cuts in, as it goes across your view (SwordPath draws it for the right hand).

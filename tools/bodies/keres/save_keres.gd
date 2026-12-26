@@ -2,7 +2,7 @@ extends SceneTree
 ## Writes Keres's meshes for the game out of what keres.js drew: assets/models/keres/keres_body.res (one mesh, a bone for each part of her, lighter versions for smaller on
 ## screen), hand_*.res, and upper_arm_*.res and forearm_*.res (first person). Run by keres.sh.
 ##   godot --headless --path . -s res://tools/bodies/keres/save_keres.gd -- --lab-defaults dir=<folder> [try: they are written into that folder instead]
-const HANDS := {"hand_round_r": ["r", "l"], "hand_gun_r": ["r"], "hand_wide_r": ["l"], "hand_open_r": ["r", "l"], "hand_fist_r": ["r", "l"], "hand_claw_r": ["l"]}   ## which sides of each hand are used
+const HANDS := {"hand_round_r": ["r", "l"], "hand_gun_r": ["r", "l"], "hand_wide_r": ["l"], "hand_open_r": ["r", "l"], "hand_fist_r": ["r", "l"], "hand_claw_r": ["l"]}   ## which sides of each hand are used
 const OWN_EYES := {"upper_r": "upper_arm", "fore_r": "forearm"}   ## these alone, too: her arms as you see them yourself
 const ARMS := 4   ## (the first of her limbs' bones; upper_r, fore_r, then the left ones)
 const LEGS := 8

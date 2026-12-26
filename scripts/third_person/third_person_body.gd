@@ -1,7 +1,7 @@
 class_name ThirdPersonBody
 extends Node3D
 ## You, seen from behind (ThirdPerson): the hunter (ThirdPersonFigure) or Keres (KeresFigure; "he" in here is the one you play), told each frame what your player does. His feet are free from where you look: he runs
-## the way he goes, and turns to the crosshair when he cuts, guards, punches or throws the hook; with a gun in his hand he always does. What hits him or his
+## the way he goes, and turns to the crosshair when he cuts, guards, punches or throws the hook; with only a gun in his hands he always does (with a blade beside it: to shoot). What hits him or his
 ## blade throws him that way. With him go the arc his sword leaves (ThirdPersonArc) and what a dash leaves behind (ThirdPersonGhosts).
 
 @export_group("Her")
@@ -65,6 +65,8 @@ var _drag_wait := 0.0
 var _flare := 0.0          ## the edge of his sword flares in a cut
 var _models := {}           ## weapon slot -> its model for his hand
 var _held_slot := -1
+var _models_too := {}       ## the same for his other hand (two weapons at once)
+var _too_slot := -1
 var _off_floor := 0.0
 var _hit_ago := 9.0        ## seconds since a hit found him on his feet
 var _faded: Array[GeometryInstance3D] = []
@@ -115,15 +117,8 @@ func setup(p: Player) -> void:
 	p.fist.punched.connect(func() -> void: _act("punch"))
 	p.grapple.fired.connect(func() -> void: turned.attacks(stays_turned))
 	p.hurt.connect(_on_hurt)
-	p.gun.fires.connect(func() -> void:
-		if visible:
-			him.has_it_up())
-	p.gun.fired.connect(func() -> void:
-		_act("kick")
-		if visible:
-			him.shot(GunFeel.weight(p.gun, p.gun.last_shot))
-		if _held() != null and visible:
-			_held().fired())
+	p.gun.fires.connect(_on_fires)
+	p.gun.fired.connect(_on_shot)
 	_conditions.named = false
 	_conditions.radius = 0.4
 	add_child(_conditions)
@@ -148,6 +143,8 @@ func _become() -> void:
 		remove_child(him)
 		him.queue_free()   # (the weapons in his hand go with him)
 		_models.clear()
+		_models_too.clear()
+		_too_slot = -1
 		player.gun.view.outside = null   # (it aimed from the one in his hand)
 		_held_slot = -1
 		_faded.clear()
@@ -209,6 +206,16 @@ func _turn_over(axis: Vector3, times: float, seconds: float) -> void:
 		him.turns_over(axis, times, seconds)
 
 
+func _on_shot() -> void:
+	if _too_slot < 0:   # (out of his other hand: what the blade does goes on)
+		_act("kick")
+	if not visible:
+		return
+	him.shot(GunFeel.weight(player.gun, player.gun.last_shot))
+	if _gun() != null:
+		_gun().fired()
+
+
 func _on_weapon(what: String, args: Array) -> void:
 	match what:
 		"swing":   # (the sword: [step, power, move, steer], what Sword tells friends)
@@ -230,7 +237,9 @@ func _on_hurt(amount: float) -> void:
 		_hit_ago = 0.0
 	if player.sword.view.action != null and player.sword.view.action != _blade_move:   # (his guard took most of it: that throws him, _watch_blade)
 		return
-	him.struck(Basis(Vector3.UP, facing).inverse() * player.last_hurt_from, ThirdPersonFigure.how_hard(amount) * flinch)
+	var from := Basis(Vector3.UP, facing).inverse() * player.last_hurt_from
+	from.x = him.sided(from.x)
+	him.struck(from, ThirdPersonFigure.how_hard(amount) * flinch)
 	knocks += 1
 
 
@@ -270,6 +279,23 @@ func _act(kind: String, step := 0, move := "", steer := Vector3.ZERO) -> void:
 	turned.attacks(_state.act_length + stays_turned)
 
 
+## Your gun is about to go off. With a blade beside it she may be running any way: she's turned as far as her arm needs to have it on what she shoots at, at
+## once, and goes on turning.
+func _on_fires() -> void:
+	if _too_slot >= 0:
+		turned.attacks(stays_turned)
+	if not visible:
+		return
+	if _too_slot >= 0:
+		him.end_flip()
+	if _too_slot >= 0 and not (player.is_dashing() or _state.mantle or _state.dead or _state.lying):
+		var look := _look().x
+		turned.comes_within(ThirdPersonFigure.GUN_TURNS, look)
+		him.turns_to(facing)
+		_state.look = him.sided(angle_difference(facing, look))
+	him.has_it_up()
+
+
 ## Your keys as they were when your speed was made, and how fast it grows: read as you see it, in between two steps, they'd push against a speed that hasn't
 ## heard of them yet.
 func _physics_process(delta: float) -> void:
@@ -300,17 +326,17 @@ func _process(delta: float) -> void:
 		(him as KeresFigure).hand_size = player.looks.hand_size
 	_what_he_does(delta)
 	_face(delta)
-	him.rotation.y = facing
+	him.turns_to(facing)
 	him.stand(_state, delta)
 	var m := _held()
 	var by := player.held_handler()
 	if m is SwordModel:
 		m.show_state(delta, 0.0, false)
 		_light(m as SwordModel, delta)
-	elif m != null and by == player.gun:
-		player.gun.view.tell(m, delta)
-	elif m != null:
+	elif m != null and by != player.gun:
 		m.show_state(delta, 0.0, _cutting() or (by != null and by.charging_now()))
+	if _gun() != null:
+		player.gun.view.tell(_gun(), delta)
 	him.reach(delta)
 	_barrel()
 	_conditions.show_list(player.conditions.shown())
@@ -354,7 +380,7 @@ func _not_the_living() -> Array[RID]:
 ## With a gun in his hand: what leaves the barrel leaves his, and it flashes there, with its light.
 func _barrel() -> void:
 	var yours := player.gun.view
-	var m := _held() if visible and player.held_handler() == player.gun else null   # (through a scope: out of your own)
+	var m := _gun() if visible else null   # (through a scope: out of your own)
 	yours.outside = m
 	_flash.visible = m != null and yours.flash.visible and not _state.dead
 	if m == null:
@@ -387,33 +413,68 @@ func _light(sword: SwordModel, delta: float) -> void:
 		i.set_instance_shader_parameter(&"inner_light", yours.st.fire_light * (0.6 + yours.heat() + _flare * 1.5))
 
 
-## The model for his hand of what you hold.
+## The models for his hands of what you hold: one weapon, or two (Keres: a blade and a gun, in the hands you have them in).
 func _hold() -> void:
-	var slot := -1 if player.arsenal.bare() else player.arsenal.weapon
-	if slot == _held_slot:
-		return
-	if _held() != null:
-		_held().visible = false
-	_held_slot = slot
-	if slot >= 0 and not _models.has(slot):
+	var ars := player.arsenal
+	var slot := -1 if ars.bare() else ars.weapon
+	var her := him as KeresFigure
+	var two := ars.other if her != null and ars.paired() else -1
+	var was := him.mirrored
+	him.turn_round(two >= 0 and ars.hand_of(player.held_handler()) == Arsenal.LEFT)
+	if him.mirrored != was and not player.sword.swing.on() and not player.sword.dives():   # (yours ended as the weapons changed hands: hers too)
+		if _cutting():
+			arcs.cut_short()
+		if _state.act == "swing":
+			_state.act_t = maxf(_state.act_t, _state.act_length)
+		_state.dives = false
+	if slot != _held_slot:
+		if _held() != null:
+			_held().visible = false
+		_held_slot = slot
+		_model_for(slot, _models, him.held)
+		him.hold(Weapons.def(slot) if slot >= 0 else null, _held())
+	if two != _too_slot:
+		if _held_too() != null:
+			_held_too().visible = false
+		_too_slot = two
+		_model_for(two, _models_too, her.held_too if her != null else null)
+		if her != null:
+			her.hold_too(Weapons.def(two) if two >= 0 else null, _held_too())
+
+
+func _model_for(slot: int, among: Dictionary, hand: Node3D) -> void:
+	if slot >= 0 and not among.has(slot):
 		var m := Weapons.def(slot).make_friend_model()
 		if m != null:
-			him.held.add_child(m)
+			hand.add_child(m)
 			ThirdPersonLight.see(m)
-		_models[slot] = m
+		among[slot] = m
 		_faded.clear()
-	if _held() != null:
-		_held().visible = true
-	him.hold(Weapons.def(slot) if slot >= 0 else null, _held())
+	if among.get(slot) != null:
+		(among[slot] as WeaponModel).visible = true
 
 
 ## What he holds shoots where it points (a gun, a bow), so what stands in its way counts.
 func aims_a_gun() -> bool:
+	return _too_slot >= 0 or _aims_all_the_time()
+
+
+## ...and it's the only thing he holds: he faces what he aims at all the time. With a blade beside it he runs the way he goes, and turns to shoot.
+func _aims_all_the_time() -> bool:
 	return _held() != null and Weapons.def(_held_slot).carry_now().aims
 
 
 func _held() -> WeaponModel:
 	return _models.get(_held_slot) as WeaponModel
+
+
+func _held_too() -> WeaponModel:
+	return _models_too.get(_too_slot) as WeaponModel
+
+
+## The model of your gun in one of his hands (null: he holds none).
+func _gun() -> WeaponModel:
+	return _held_too() if _too_slot >= 0 else (_held() if player.held_handler() == player.gun else null)
 
 
 func _what_he_does(delta: float) -> void:
@@ -430,7 +491,7 @@ func _what_he_does(delta: float) -> void:
 	s.low = p.is_low()
 	s.sliding = p.sliding
 	s.dash = lerpf(s.dash, 1.0 if p.is_dashing() else 0.0, 1.0 - exp(-24.0 * delta))
-	s.wall = -signf(p.wallrun.wall_normal.dot(Basis(Vector3.UP, facing).x)) if p.wallrun.active() else 0.0
+	s.wall = him.sided(-signf(p.wallrun.wall_normal.dot(Basis(Vector3.UP, facing).x))) if p.wallrun.active() else 0.0
 	s.lying = p.crawling or s.lying and p.health <= 0.0   # (online, down in a fight you're in together: a friend can get you up. All down: he stays lying there)
 	s.pulls_along(Vector2(p.velocity.x, p.velocity.z).length(), delta)
 	s.dead = p.health <= 0.0 and not s.lying
@@ -440,12 +501,13 @@ func _what_he_does(delta: float) -> void:
 	s.slamming = p.slam.active()
 	s.dives = s.dives and s.slamming
 	s.pulled = p.grapple.carries_you()
-	s.busy = 0.0 if p.velocity.length() > 0.6 or s.act_t < s.act_length or s.guard or s.drinking or s.rope != null else s.busy + delta
+	s.busy = 0.0 if p.velocity.length() > 0.6 or s.act_t < s.act_length or (_too_slot >= 0 and turned.aims_for > 0.0) or s.guard or s.drinking or s.rope != null else s.busy + delta
 	s.lands_in = ThirdPersonFigure.lands_in(get_world_3d(), p.global_position, -p.velocity.y, [p.get_rid()]) if not p.is_on_floor() else 9.0
 	s.mantle = p.mantle.active()
 	s.climb = p.mantle.phase_t()
 	s.edge = p.mantle.edge
-	s.aim = by.aim_amount_now() if by != null else 0.0
+	var shoots := p.gun if _too_slot >= 0 else by
+	s.aim = shoots.aim_amount_now() if shoots != null else 0.0
 	s.guard = by != null and by.guarding_now()
 	var sword := p.sword if by == p.sword else null
 	him.swings_as(sword.st if sword != null else null)
@@ -453,8 +515,11 @@ func _what_he_does(delta: float) -> void:
 	s.broken = clampf(sword.guard.broken_left() / 0.25, 0.0, 1.0) if sword != null else 0.0
 	s.blade = sword.view.action_pose() if sword != null and s.broken <= 0.0 and not sword.dives() else null
 	s.aims_at = aims_at if aims_a_gun() and not s.dead else null
-	s.charges = maxf(p.gun.charge, p.gun.second_charge) if by == p.gun else 0.0
-	s.changing = p.arsenal.swap_pose()
+	s.charges = maxf(p.gun.charge, p.gun.second_charge) if shoots == p.gun else 0.0
+	if _too_slot >= 0 and s.charges > 0.0:
+		turned.attacks(stays_turned)
+	s.changing = p.arsenal.swap_pose_of(by)
+	s.changing_too = p.arsenal.swap_pose_of(p.gun) if _too_slot >= 0 else 0.0
 	if s.guard and s.act == "swing":   # (his guard goes up from wherever the blade is on its way back)
 		s.act_t = maxf(s.act_t, s.act_length)
 	s.drinking = p.items.busy() != null
@@ -467,7 +532,9 @@ func _what_he_does(delta: float) -> void:
 func _face(delta: float) -> void:
 	var look := _look()
 	_state.faces = him.faces(_state)
-	turned.go(delta, _state, look.x, look.y, aims_a_gun(), player.is_dashing(), turn_speed, aim_turn_speed)
+	turned.go(delta, _state, look.x, look.y, _aims_all_the_time(), player.is_dashing(), turn_speed, aim_turn_speed)
+	_state.look = him.sided(_state.look)
+	_state.turning = him.sided(_state.turning)
 
 
 # Where his eyes go: how far round and how far up (radians).
