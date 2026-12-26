@@ -26,6 +26,7 @@ static var _begun: Semaphore              ## it has started
 static var _with: Array[String] = []      ## what the same thread goes on with after that, as far as it gets
 static var _got := {}                     ## what it has read: path -> the resource
 static var _reading: Reading              ## how it reads
+static var _hurry := false                ## the main thread waits for it: this file to its end, and no other after it
 static var _nr := 0                       ## every read has its own
 static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
 
@@ -103,7 +104,9 @@ static func _finish() -> void:
 	if _on != "" and _thread.is_alive():
 		_begun.wait()
 		_begun.post()   # (while it waits, a deferred call may run that comes here, too)
+		_hurry = true
 		_wait_for(Reading.PATH % _nr)
+		_hurry = false
 	if _on != "":
 		_got.get_or_add(_on, null)   # (it couldn't be read)
 		_kept.merge(_got, true)
@@ -168,7 +171,7 @@ static func _read() -> void:
 	_begun.post()
 	var since := Time.get_ticks_msec()
 	for path: String in [_on] + _with:
-		if _got.is_empty() or Time.get_ticks_msec() - since < TOGETHER:
+		if _got.is_empty() or not _hurry and Time.get_ticks_msec() - since < TOGETHER:
 			_got[path] = load(path)
 
 

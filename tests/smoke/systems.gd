@@ -98,7 +98,7 @@ func _reader_checks() -> void:
 			alone.append(BackgroundReader._with.is_empty())
 		return not BackgroundReader.busy(), 900)
 	var whole := range(40).filter(func(i: int) -> bool: return BackgroundReader._kept.get(small[i]) is Gradient and BackgroundReader._kept[small[i]].get_meta(&"nr") == i)
-	_check("reader: small files a door waits for are read together, what is for later one by one", whole.size() == 40 and BackgroundReader._nr - threads <= 4 + 12 and alone.size() >= 4 and not false in alone,
+	_check("reader: small files a door waits for are read together, what is for later one by one", whole.size() == 40 and BackgroundReader._nr - threads <= 4 + 26 and alone.size() >= 4 and not false in alone,
 		[whole.size(), BackgroundReader._nr - threads, alone])
 	# One of them is needed in the middle of it: it's there, and none of the others is lost.
 	for f: String in small:

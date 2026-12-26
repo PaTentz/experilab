@@ -140,7 +140,7 @@ func _numbers() -> Array:
 	var out: Array = [size, height, top, flat_top, uneven, variety, way_width, way_surface]
 	var p := _path()
 	if p != null and p.curve != null:
-		out.append(p.transform)
+		out.append_array([p.transform, p.curve.closed])
 		for i in p.curve.point_count:
 			out.append_array([p.curve.get_point_position(i), p.curve.get_point_in(i), p.curve.get_point_out(i)])
 	return out

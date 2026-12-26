@@ -14,6 +14,7 @@ const NECK := Vector3(0.0, 0.305, -0.030) * S
 const HEAD := Vector3(0.0, 0.095, -0.050) * S
 const FAR := 35.0    # (metres) from there on, and where you don't look, he moves every fourth frame only
 const NEAR := 6.0    # (...but not this near: you could see his shadow)
+const ALL_OF_HIM := 2.5   # (from his feet, with his fishing rod)
 
 # Who has which head and body, his hair's and his skin's colour (null: as it was carved), how tall he is, how his face is stretched, and if he walks with a stick.
 # What each one wears comes from what the game gave him (crowns, flowers, top hats, bald heads, a stick).
@@ -41,6 +42,9 @@ const FOLK := {
 const HAIR := {"lorcan": [Color(0.72, 0.69, 0.62), 2.3], "dermot": [Color(0.34, 0.16, 0.06), 23.1], "king": [Color(0.49, 0.25, 0.10), 10.7], "bloom": [Color(0.45, 0.25, 0.10), 12.0],
 	"hatter": [Color(0.62, 0.57, 0.50), 3.4], "woad": [Color(0.39, 0.18, 0.07), 18.2], "stag": [Color(0.21, 0.12, 0.06), 53.8], "mossy": [Color(0.51, 0.52, 0.39), 4.6]}
 const OLD := ["lorcan", "king", "hatter", "mossy"]
+
+static var _sides: Array[Plane] = []   # the edges of what you see
+static var _sides_at := -1             # (in this frame)
 
 var who: Array = FOLK["Lorcan"]
 var on_swing := false        # (he holds its chains)
@@ -162,7 +166,15 @@ func _is_unseen() -> bool:
 	if cam == null:
 		return false
 	var d := cam.global_position.distance_to(global_position)
-	return d > FAR or d > NEAR and not cam.is_position_in_frustum(global_position + Vector3.UP * 0.5) and not cam.is_position_in_frustum(global_position + Vector3.UP * 1.0)
+	if d <= NEAR or d > FAR:
+		return d > FAR
+	if _sides_at != Engine.get_process_frames():
+		_sides_at = Engine.get_process_frames()
+		_sides = cam.get_frustum()
+	for side in _sides:
+		if side.distance_to(global_position) > ALL_OF_HIM:
+			return true
+	return false
 
 
 func _process(delta: float) -> void:

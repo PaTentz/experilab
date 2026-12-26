@@ -106,7 +106,8 @@ func _new_park_checks() -> void:
 	# Far off, or behind you, one moves in every fourth frame only: nobody can tell. By you, and wherever you look, in every one.
 	var cam := root.get_camera_3d()
 	var moves := {}
-	for spot: Array in [["before you", Vector3(0, 0, -5)], ["right behind you", Vector3(0, 0, 3)], ["behind you", Vector3(0, 0, 15)], ["far off", Vector3(0, 0, -50)]]:
+	var edge := cam.to_local(cam.project_position(Vector2(root.get_visible_rect().size.x, root.get_visible_rect().size.y * 0.5), 15.0))   # (15 m off, right at the edge of the picture)
+	for spot: Array in [["before you", Vector3(0, 0, -5)], ["farther before you", Vector3(0, 0, -20)], ["half out of the picture", edge + Vector3(1, 0, 0)], ["well out of it", edge + Vector3(5, 0, 0)], ["right behind you", Vector3(0, 0, 3)], ["behind you", Vector3(0, 0, 15)], ["far off", Vector3(0, 0, -50)]]:
 		var man := WildMan.new()
 		man.models = folk[0].look.models
 		current_scene.add_child(man)
@@ -122,7 +123,7 @@ func _new_park_checks() -> void:
 		moves[spot[0]] = [moved, snappedf(man._t + man._waited, 0.001)]
 		man.queue_free()
 	_check("new park: a wild man moves in every frame where you see him, in every fourth behind you and far off, and loses no time by it",
-		moves.values().map(func(m: Array) -> int: return m[0]) == [16, 16, 4, 4] and moves.values().all(func(m: Array) -> bool: return is_equal_approx(m[1], 0.16)), moves)
+		moves.values().map(func(m: Array) -> int: return m[0]) == [16, 16, 16, 4, 16, 4, 4] and moves.values().all(func(m: Array) -> bool: return is_equal_approx(m[1], 0.16)), moves)
 	# Off: as it was, the next time you come in.
 	root.get_node("Lab").set_value("Look", "new_park", false)
 	await _switch_mode(12, 5)
