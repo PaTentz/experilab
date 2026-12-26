@@ -166,7 +166,7 @@ if (require.main === module) {
 		const next = () => { while (on < 6 && left.length) { on++; spawn(process.execPath, [__filename, file, to, left.shift()], { stdio: 'inherit' }).on('exit', c => { on--; if (c) process.exitCode = 1; next(); }); } }; next();
 	} else {
 		const t = Date.now(), m = makes.pieces[names[0]](), r = (x, d) => +x.toFixed(d);
-		fs.writeFileSync(`${to}/${file}.${names[0]}.json`, JSON.stringify({ p: m.P.flat().map(x => r(x, 5)), n: m.N.flat().map(x => r(x, 3)), c: m.C.flat().map(x => r(x, 3)), uv: m.UV.flat().map(x => r(x, 4)), k: m.K.flat().map(x => r(x, 3)), i: m.idx, plain: !!m.plain, bend: m.bend || null, f: m.F ? m.F.flat().map(x => r(x, 4)) : null }));
+		fs.writeFileSync(`${to}/${file}.${names[0]}.json`, JSON.stringify({ p: m.P.flat().map(x => r(x, 5)), n: m.N.flat().map(x => r(x, 3)), c: m.C.flat().map(x => r(x, 3)), uv: m.UV.flat().map(x => r(x, 4)), k: m.K.flat().map(x => r(x, 3)), i: m.idx, plain: !!m.plain, bend: m.bend || null, f: m.F ? m.F.flat().map(x => r(x, 4)) : null, solids: m.solids ? m.solids.map(h => h.flat().map(x => r(x, 3))) : null }));
 		console.log(names[0].padEnd(12), m.idx.length / 3, 'faces', ((Date.now() - t) / 1000).toFixed(1), 's');
 	}
 }

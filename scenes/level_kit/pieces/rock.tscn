@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cd7njsav7sab" path="res://scripts/levels/pieces/rock_piece.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_table.res" id="2"]
+[ext_resource type="Resource" path="res://resources/surfaces/rock.tres" id="3"]
+
+[node name="Rock" type="Node3D"]
+editor_description = "A rock: choose which one with Model (assets/models/park/rocks_*.res). It goes on under its origin: sink it into a slope."
+script = ExtResource("1")
+model = ExtResource("2")
+surface = ExtResource("3")

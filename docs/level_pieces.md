@@ -15,7 +15,9 @@ like doors, enemies, NPCs and the arcade, are in [level_parts.md](level_parts.md
 | Ramp (RampPiece) | a slope toward -z | width, rise, run, thickness |
 | Stairs (StairsPiece) | steps toward -z | width, height, depth, steps |
 | Cylinder (CylinderPiece) | a pillar, a round platform, a basin; a cone with top_radius 0 (scenes: cylinder, cone) | radius, top_radius, height, sides |
-| Ball (BallPiece) | a ball; with a lower height only its top: a dome, a hill (scenes: ball, hill) | radius, height, sides |
+| Ball (BallPiece) | a ball; with a lower height only its top: a dome | radius, height, sides |
+| Hill (HillPiece) | a natural hill: comes softly out of the ground, no side like another. With a Path3D child a path goes up it (drag its points; the ground is levelled across it) | size, height, top (where: steep on that side), flat_top, uneven, variety, way_width, way_surface |
+| Rock (RockPiece) | one of the carved rocks (crag, tooth, table, boulder, stone); goes on under its origin, so sink it into a slope | model, size |
 | Fence (FencePiece) | a picket fence along x, solid as one thin slab | length, height, spacing |
 | Tree (TreePiece) | a trunk and a crown of clumps (surface = bark, leaves = their colours) | trunk_height, trunk_radius, crown, variety, leaves |
 
@@ -32,7 +34,7 @@ ball: what you stand on is what you see. Round pieces merge with the boxes like 
 ## Surfaces (resources/surfaces/)
 
 What a piece is made of: one file per kind (floor, wall, ramp, platform, block, hook). Change
-the file and every piece with it changes. Also: steel, sky, grass, path, stone, hedge, wood, white_wood,
+the file and every piece with it changes. Also: steel, sky, grass, path, stone, rock, hedge, wood, white_wood,
 bark, leaves_1-4, iron, bronze, water, roof_red, gold, lamp_glow, lily_pad, seat_red, basket,
 sign_green (their materials are in assets/materials). The ones that start with a place's name (blade_, pit_, chapel, the throat folder) are for that place.
 
@@ -81,7 +83,7 @@ Lots of small things sprinkled over a patch: grass tufts or flowers (kind). A ro
 (radius, with an optional clear middle: hole) or a rectangle (size, when radius is 0); count,
 colours, sizes; variety shuffles where they go. Looks only, drawn in one go. Keep places clear
 with ScatterHole children (a circle or a rectangle, pale red in the editor). On a hill (a
-BallPiece cut to a dome, in the same scene) they sit on its slope.
+HillPiece, or a BallPiece cut to a dome, in the same scene) they sit on its slope.
 
 ## Props (scenes/level_kit/props/)
 
@@ -125,8 +127,8 @@ scenes/levels/vertigo/vertigo.tscn, the main place. scripts/levels/vertigo.gd sa
 scenes/levels/vertigo/park.tscn. Open it on its own or
 inside VERTIGO. Groups: Ground (Lawn: a slab whose first hole is the pond; PondFloor), Walls,
 Hedges, Paths (look-only), Statue (bronze looks over an invisible solid body), Fountain (with
-its spray), Gazebo (the bandstand), Pond, Hill, Swings, Benches, Picnics, Fences, Trees, Lamps,
-Flowers, Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Count), Spots,
+its spray), Gazebo (the bandstand), Pond, Hill (its path is the Way under it), Rocks (on the hill), Swings, Benches, Picnics, Fences, Trees, Lamps,
+Flowers (OnTop and ByTheRocks are on the hill), Grass (with its holes), Rainbow, Sign (TIMES CAUGHT, the number is Count), Spots,
 LeprechaunPark (the leprechauns, their splatters, the green-out).
 - **The leprechauns follow the scene:** the lawn and the pond (the Lawn's first hole) are read
   from it when it loads, so moving or resizing those moves where they walk and where they climb

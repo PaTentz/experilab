@@ -16,6 +16,7 @@ func sections() -> Array:
 		section("comicred", "The drawn comic: what you can only dodge burns red in the drawing, as long as it ever did", func() -> void: await _red_checks()).on_main(),
 		section("comicblood", "The drawn comic: who you hurt has a wound where you hit them, punches burst, it stays on them and on you, and a new try is clean", func() -> void: await _blood_checks()).on_main(),
 		section("comiclines", "The drawn comic: the black line round you, enemies, what flies and places: four settings, each reaches only its own", func() -> void: await _line_checks()),
+		section("comicahead", "The drawn comic: who comes later in a fight has its drawings read before it's there, a new try reads none again, and other places let go of them", func() -> void: await _ahead_checks()).on_main(),
 		section("comicfiles", "The drawn comic: every file is whole, draws something there is, and is as new as the game's own", func() -> void: _file_checks()),
 	]
 
@@ -59,7 +60,7 @@ func _all_and_shapes() -> Dictionary:
 
 # Which pieces of it are drawn by hand.
 func _drawn(of: Node) -> Array:
-	return of.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return _comic().pieces._own_of.has(m.material_override))
+	return of.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return _comic().pieces._is_ours(m.material_override))
 
 
 func _spill(at: Vector3) -> void:
@@ -653,6 +654,8 @@ func _whose_checks(f) -> void:
 	w.clean()
 	fx.blood.clear()
 	look.color = slime
+	var pieces: ComicPieces = _comic().pieces
+	pieces._look("player/hand_fist_l")   # (the hunter's: nobody wears it here)
 	var flew := []
 	var out := await _bursts(func() -> void:
 		await _hit_him(f, "cut")
@@ -660,7 +663,7 @@ func _whose_checks(f) -> void:
 	for d in fx.blood._drops:
 		flew.append(d.color)
 	var row: Color = w._sheet.get_pixel(1, w._rows[0].at) if not w._rows.is_empty() else Color.BLACK
-	var yours: Dictionary = _comic().pieces.yours()
+	var yours: Dictionary = pieces.yours()
 	var on_you: Array = ["sword/blade", "player/hand_fist_l"].filter(func(k: String) -> bool: return yours.has(k)).map(func(k: String) -> Variant: return yours[k].get_shader_parameter(&"st_whose"))
 	_check("comic: one that bleeds slime: its wounds, the spray, the splash, the drops, your sword and your fist have its colour", same.call(Vector3(row.r, row.g, row.b)) and out.size() >= 2 and out.any(func(o: Array) -> bool: return o[0]) and out.any(func(o: Array) -> bool: return not o[0])
 		and out.all(func(o: Array) -> bool: return same.call(o[2])) and not flew.is_empty() and flew.all(func(c: Color) -> bool: return c.is_equal_approx(slime)) and on_you.size() == 2 and on_you.all(same), [row, out, flew.size(), on_you])
@@ -784,6 +787,142 @@ func _whole(path: String) -> String:
 	return "\n".join(out)
 
 
+# What isn't in memory yet of what these are drawn with: each piece's paints and its shape.
+func _unread(pieces: ComicPieces, who: String) -> Array:
+	if not pieces._asked.has(who):
+		return [who + ": nobody asked"]
+	return Array(pieces._asked[who][1]).filter(func(key: String) -> bool: return not pieces._looks.has(key) and [ComicPieces.LOOKS + key + ".tres", ComicPieces.OUR_MODELS + key + ".res"].any(
+		func(path: String) -> bool: return ResourceLoader.exists(path) and not BackgroundReader._kept.has(path)))
+
+
+# The drawings of who comes in the wave that this seed picks.
+func _drawn_in_wave(a, with_seed: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = with_seed
+	a.layouts.another(rng)   # (it draws this first, too: EndlessArena._change)
+	var out := {}
+	for e in a.rules.plan.pick(a.rules.start_at, a.rules.points(a.rules.start_at, 1), rng):
+		for who: String in ComicPieces.folders_of(e.scene):
+			out[who] = true
+	return out
+
+
+# As if you had never seen these.
+func _never_seen(pieces: ComicPieces) -> void:
+	for who: String in pieces._asked.keys():
+		if not who in ComicPieces.YOURS:
+			for key: String in pieces._asked[who][1]:
+				BackgroundReader.forget(ComicPieces.LOOKS + key + ".tres")
+				BackgroundReader.forget(ComicPieces.OUR_MODELS + key + ".res")
+				pieces._looks.erase(key)
+			pieces._asked.erase(who)
+
+
+func _ahead_checks() -> void:
+	await _switch_mode(33, 20)
+	_p().invulnerable = true
+	var a = get_first_node_in_group("run").fight
+	var pieces: ComicPieces = _comic().pieces
+	a.rules.start_at = 10   # (enough points for several kinds; who comes is chance, so: a wave with three that are drawn)
+	var with_seed: int = range(1, 200).filter(func(s: int) -> bool: return _drawn_in_wave(a, s).size() >= 3).front()
+	await _until(func() -> bool:   # (what's in your hands is still being read as the place comes in)
+		OS.delay_msec(8)
+		return not BackgroundReader.busy(), 1200)
+	_never_seen(pieces)
+	var in_memory: Array = pieces._looks.keys()
+	a._rng.seed = with_seed
+	a._change()
+	var waits: bool = BackgroundReader.busy() and not BackgroundReader.holds_up()
+	var kinds := {}
+	for e in a._to_come:
+		for who: String in ComicPieces._drawn_in[e.scene.resource_path]:
+			kinds[who] = false
+	var before := in_memory.filter(func(k: String) -> bool: return kinds.has(k.get_base_dir()))
+	var asked: Array = kinds.keys().filter(func(who: String) -> bool: return pieces._asked.has(who))
+	_check("comic ahead: as a wave is picked, what its enemies are drawn with starts being read, and none of it was there before", before.is_empty() and kinds.size() >= 3 and asked.size() == kinds.size(), [before, kinds.keys(), asked])
+	_check("comic ahead: you leave now: the black screen doesn't wait for them", waits, [BackgroundReader._on, BackgroundReader._waiting.size()])
+	# Each one as it comes in, before it's dressed.
+	var late := []
+	var told := {}
+	var come := [0]
+	await _until(func() -> bool:
+		OS.delay_msec(8)   # (a test runs faster than the clock, the disk does not)
+		for arrival in a._arrivals:
+			if not told.has(arrival):
+				told[arrival] = true
+				arrival.came.connect(func(_f: Fighter) -> void:
+					come[0] += 1
+					for who: String in ComicPieces._drawn_in[arrival.file]:
+						kinds[who] = true
+						late.append_array(_unread(pieces, who)))
+		return come[0] > 0 and kinds.values().all(func(seen: bool) -> bool: return seen), 2400)
+	_check("comic ahead: when they come in, all of it is read already", come[0] >= kinds.size() and kinds.values().all(func(seen: bool) -> bool: return seen) and late.is_empty(), [come[0], kinds, late.slice(0, 6)])
+	await _frames(3)
+	# One nobody told of (a friend's game sends it): as its sign comes.
+	_never_seen(pieces)
+	var alone: PackedScene = load("res://scenes/enemies/witness.tscn")
+	a._left = 1e9
+	a.sends(alone, a.global_position + Vector3(0, 1, 6), 1.0, true)
+	var at_its_sign: bool = pieces._asked.has("witness")
+	var there := [null]
+	a._arrivals.back().came.connect(func(_f: Fighter) -> void: there[0] = _unread(pieces, "witness"))
+	await _until(func() -> bool:
+		OS.delay_msec(8)
+		return there[0] != null, 300)
+	_check("comic ahead: one that nobody told of is read as its sign comes", at_its_sign and there[0] == [], [at_its_sign, there[0]])
+	await _frames(3)
+	# A new try, then two other places.
+	var chest: String = Array(pieces._asked["witness"][1]).filter(func(k: String) -> bool: return pieces._looks.has(k) and pieces._looks[k][1] != null)[0]
+	var its_shape: Mesh = pieces._looks[chest][1]
+	var its_paints: String = pieces._looks[chest][0].resource_path
+	a.retry()
+	await _frames(10)
+	var again: bool = pieces._looks.has(chest) and pieces._looks[chest][1] == its_shape
+	await _switch_mode(24, 20)
+	var next_door: bool = pieces._asked.has("witness")
+	await _switch_mode(22, 20)
+	var left: Array = pieces._looks.keys().filter(func(k: String) -> bool: return k.begins_with("witness/"))
+	var kept: Array = BackgroundReader._kept.keys().filter(func(p: String) -> bool: return p.contains("comic/witness/"))
+	_check("comic ahead: a new try has the same drawings, nothing is read again; two places on they're let go of", again and next_door and left.is_empty() and kept.is_empty() and not ResourceLoader.has_cached(its_paints) and not pieces._asked.has("witness"),
+		[again, next_door, left, kept, ResourceLoader.has_cached(its_paints)])
+	# A group of a level that comes in later.
+	_never_seen(pieces)
+	var g := EnemyGroup.new()
+	var e := PackEntry.new()
+	e.fighter = load("res://scenes/enemies/hatchling.tscn")
+	g.pack = [e] as Array[PackEntry]
+	g.trigger = EnemyGroup.Trigger.CALLED
+	root.add_child(g)
+	_check("comic ahead: a group that comes in later has its drawings read as the level starts, by its shapes (a Hatchling is drawn in the Deepmouth's)", pieces._asked.has("deepmouth"), pieces._asked.keys())
+	g.queue_free()
+	# Off: nothing is read for it.
+	_never_seen(pieces)
+	_lab("comic_look", false)
+	ComicLook.expect(alone)
+	var none: bool = not pieces._asked.has("witness")
+	_lab("comic_look", true)
+	_check("comic ahead: with the comic off nothing of it is read", none, pieces._asked.keys())
+	# Off in the middle of a fight: he wears the game's own shapes again, and those are ready to be cut too.
+	var he = get_first_node_in_group("run").fight.all_fighters()[0]
+	var worn := func() -> Array: return he.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null).map(func(m: MeshInstance3D) -> Mesh: return m.mesh)
+	var drawn: Array = worn.call().filter(func(m: Mesh) -> bool: return m.resource_path.begins_with(MODELS))
+	for m: Mesh in drawn:
+		var own := load(ComicPieces.MODELS + m.resource_path.trim_prefix(MODELS)) as Mesh
+		if own.has_meta(&"cut_points"):
+			own.remove_meta(&"cut_points")
+	_lab("comic_look", false)
+	var his: Array = worn.call().filter(func(m: Mesh) -> bool: return ComicPieces.redraws(m))
+	_lab("comic_look", true)
+	# ...and those of who comes in later: the game's own are read as the level starts, though the comic is on.
+	var chest_own := load("res://assets/models/headsman/chest.res") as Mesh
+	chest_own.remove_meta(&"cut_points")
+	FighterWarmup.get_ready(load("res://scenes/enemies/headsman.tscn"))
+	_check("comic ahead: ...and of who comes in later too: they're read as the level starts, though the comic is on", ComicPieces.redraws(chest_own) and chest_own.has_meta(&"cut_points"))
+	_check("comic ahead: switched off in the middle of a fight, the game's own shapes are ready to be cut at once", drawn.size() > 1 and his.size() == drawn.size() and his.all(func(m: Mesh) -> bool: return m.has_meta(&"cut_points")),
+		[drawn.size(), his.size(), his.filter(func(m: Mesh) -> bool: return not m.has_meta(&"cut_points")).size()])
+	await _mode_back(10)
+
+
 func _file_checks() -> void:
 	var bad := []
 	var whose := {}
@@ -809,6 +948,42 @@ func _file_checks() -> void:
 		elif not whose.has(key) and not whose.has(key.replace("blade/", "blade/under/")):
 			bad.append([key, "a shape without its drawing"])
 	_check("comic: every drawing has its sheet and its shape, of something there is", bad.is_empty() and whose.size() > 100, [bad.slice(0, 10), bad.size(), whose.size()])
+	# Cut or burnt, an enemy's shape isn't read back from the graphics card: its points are in its file, and they're that shape's.
+	var tool: GDScript = load("res://tools/comic/drawings/into_game.gd")
+	var not_its := []
+	var with_points := 0
+	for path in _files(MODELS, ".res"):
+		if not tool.gets_cut(path.trim_prefix(MODELS).get_slice("/", 0)):
+			continue
+		var m := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh   # (as it is in its file, not as the game holds it)
+		var kept: Variant = m.get_meta(&"cut_points", null) if m.get_meta(&"cut_shape", null) == BodyCutter._shape_of(m) else null
+		m.remove_meta(&"cut_points")
+		var is_now := BodyCutter.points_of(m)
+		with_points += 1
+		if kept != is_now or is_now.is_empty() or is_now[0]["v"].is_empty():
+			not_its.append(path.trim_prefix(MODELS))
+	_check("comic: the shape of an enemy that gets cut or burnt has its points in its file, and they are that shape's (into_game.gd points=1)", not_its.is_empty() and with_points > 80, [not_its.slice(0, 8), with_points])
+	# Burning: of a finely made one only some of its faces are looked at, yet it burns as much as a rough one of the same size.
+	var fine := PlaneMesh.new()
+	fine.size = Vector2.ONE
+	fine.subdivide_width = 60
+	fine.subdivide_depth = 60
+	var plain := PlaneMesh.new()
+	plain.size = Vector2.ONE
+	var burns := BurntBody.new()
+	burns._look = BurntKillLook.new()
+	burns._look.flakes = 4000
+	var two: Array[MeshInstance3D] = []
+	for m: Mesh in [fine, plain]:
+		two.append(MeshInstance3D.new())
+		two[-1].mesh = m
+		two[-1].position.x = -10.0 if m == fine else 10.0
+	burns._find_spots(two)
+	var on_fine := Array(burns._spots).filter(func(at: Vector3) -> bool: return at.x < 0.0).size() / float(maxi(burns._spots.size(), 1))
+	_check("comic: a finely made body burns as much as a rough one", burns._spots.size() == 4000 and absf(on_fine - 0.5) < 0.05, [burns._spots.size(), on_fine])
+	for m in two:
+		m.free()
+	burns.free()
 	# As new as the game's own shaders: written from what they say now.
 	var w := Writer.new()
 	var old := []

@@ -36,6 +36,21 @@
 [ext_resource type="PackedScene" uid="uid://b1j2qdjfm4e2h" path="res://scenes/npc/leprechaun.tscn" id="32_lep"]
 [ext_resource type="Script" uid="uid://divpct3ky8t83" path="res://scripts/npc/leprechaun_park/park_splats.gd" id="33_splats"]
 [ext_resource type="PackedScene" uid="uid://xctd4ojaqt6o" path="res://scenes/npc/park_catch_screen.tscn" id="34_green"]
+[ext_resource type="Script" uid="uid://b4bp5bgwmn1ab" path="res://scripts/levels/pieces/hill_piece.gd" id="40_hill"]
+[ext_resource type="Script" uid="uid://cd7njsav7sab" path="res://scripts/levels/pieces/rock_piece.gd" id="41_rock"]
+[ext_resource type="Resource" path="res://resources/surfaces/rock.tres" id="42_rock"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_crag.res" id="43_crag"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_tooth.res" id="43_tooth"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_table.res" id="43_table"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_boulder.res" id="43_boulder"]
+[ext_resource type="ArrayMesh" path="res://assets/models/park/rocks_stone.res" id="43_stone"]
+
+[sub_resource type="Curve3D" id="Curve3D_way"]
+_data = {
+"points": PackedVector3Array(0.0, 0, 0.0, 0.0, 0, 0.0, 11.1, 0, 0.49, 0.867, 0, -0.053, -0.867, 0, 0.053, 8.9, 0, -0.3, 0.935, 0, -0.833, -0.935, 0, 0.833, 6.0, 0, 0.8, 1.326, 0, -0.986, -1.326, 0, 0.986, 3.4, 0, 4.6, 1.581, 0, 0.102, -1.581, 0, -0.102, -1.8, 0, 6.6, 0.629, 0, 1.037, -0.629, 0, -1.037, -5.9, 0, 4.0, -0.493, 0, 0.952, 0.493, 0, -0.952, -5.5, 0, 0.5, 0.0, 0, 0.0, 0.0, 0, 0.0, -3.0, 0, -1.6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7e6p"]
 transparency = 1
@@ -926,12 +941,96 @@ surface = ExtResource("15_1dfga")
 solid = false
 
 [node name="Hill" type="Node3D" parent="." unique_id=1712559232]
+editor_description = "The path up it is the Way under it: drag its points. The rocks, its tree (Trees/OnTheHill) and its flowers (Flowers) are placed on it by hand."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 146)
-script = ExtResource("10_kr3jv")
-radius = 17.125
-height = 4.0
-sides = 48
+script = ExtResource("40_hill")
+size = Vector2(25.0, 24.0)
+height = 4.8
+top = Vector2(-2.0, -3.59999990463257)
+flat_top = 0.1
+uneven = 0.5
+variety = 11
+way_surface = ExtResource("7_g65b0")
 surface = ExtResource("3_og5fn")
+
+[node name="Way" type="Path3D" parent="Hill" unique_id=1712559233]
+curve = SubResource("Curve3D_way")
+
+[node name="Rocks" type="Node3D" parent="." unique_id=1712559234]
+
+[node name="Crag" type="Node3D" parent="Rocks" unique_id=1712559240]
+transform = Transform3D(0.99452191591263, 0.0, 0.10452846437693, 0.0, 1.0, 0.0, -0.10452846437693, 0.0, 0.99452191591263, -21.6000003814697, 2.40000009536743, 139.0)
+script = ExtResource("41_rock")
+model = ExtResource("43_crag")
+surface = ExtResource("42_rock")
+
+[node name="Tooth" type="Node3D" parent="Rocks" unique_id=1712559241]
+transform = Transform3D(0.86602538824081, 0.0, -0.5, 0.0, 1.0, 0.0, 0.5, 0.0, 0.86602538824081, -15.0, 1.5, 139.0)
+script = ExtResource("41_rock")
+model = ExtResource("43_tooth")
+size = 0.8
+surface = ExtResource("42_rock")
+
+[node name="Table" type="Node3D" parent="Rocks" unique_id=1712559242]
+transform = Transform3D(0.66913056373596, 0.0, 0.74314486980438, 0.0, 1.0, 0.0, -0.74314486980438, 0.0, 0.66913056373596, -27.0, 0.85000002384186, 140.399993896484)
+script = ExtResource("41_rock")
+model = ExtResource("43_table")
+size = 0.9
+surface = ExtResource("42_rock")
+
+[node name="Foot1" type="Node3D" parent="Rocks" unique_id=1712559243]
+transform = Transform3D(0.49999997019768, 0.0, 0.86602544784546, 0.0, 1.0, 0.0, -0.86602544784546, 0.0, 0.49999997019768, -24.0, -0.15000000596046, 135.199996948242)
+script = ExtResource("41_rock")
+model = ExtResource("43_boulder")
+surface = ExtResource("42_rock")
+
+[node name="Foot2" type="Node3D" parent="Rocks" unique_id=1712559244]
+transform = Transform3D(-0.86602538824081, 0.0, 0.50000005960464, 0.0, 1.0, 0.0, -0.50000005960464, 0.0, -0.86602538824081, -22.3999996185303, -0.10000000149012, 134.600006103516)
+script = ExtResource("41_rock")
+model = ExtResource("43_stone")
+surface = ExtResource("42_rock")
+
+[node name="Fell1" type="Node3D" parent="Rocks" unique_id=1712559245]
+transform = Transform3D(0.90630775690079, 0.0, 0.42261826992035, 0.0, 1.0, 0.0, -0.42261826992035, 0.0, 0.90630775690079, -25.8999996185303, 0.33000001311302, 137.699996948242)
+script = ExtResource("41_rock")
+model = ExtResource("43_table")
+size = 0.8
+surface = ExtResource("42_rock")
+
+[node name="Fell2" type="Node3D" parent="Rocks" unique_id=1712559246]
+transform = Transform3D(0.17364822328091, 0.0, 0.98480772972107, 0.0, 1.0, 0.0, -0.98480772972107, 0.0, 0.17364822328091, -20.6000003814697, 0.64999997615814, 136.399993896484)
+script = ExtResource("41_rock")
+model = ExtResource("43_stone")
+size = 1.15
+surface = ExtResource("42_rock")
+
+[node name="Foot3" type="Node3D" parent="Rocks" unique_id=1712559247]
+transform = Transform3D(-0.93969261646271, 0.0, -0.34202015399933, 0.0, 1.0, 0.0, 0.34202015399933, 0.0, -0.93969261646271, -17.7999992370605, -0.02999999932945, 135.300003051758)
+script = ExtResource("41_rock")
+model = ExtResource("43_boulder")
+size = 0.75
+surface = ExtResource("42_rock")
+
+[node name="Side" type="Node3D" parent="Rocks" unique_id=1712559248]
+transform = Transform3D(0.49999997019768, 0.0, -0.86602544784546, 0.0, 1.0, 0.0, 0.86602544784546, 0.0, 0.49999997019768, -12.0, 1.14999997615814, 140.399993896484)
+script = ExtResource("41_rock")
+model = ExtResource("43_table")
+size = 0.65
+surface = ExtResource("42_rock")
+
+[node name="Bend" type="Node3D" parent="Rocks" unique_id=1712559249]
+transform = Transform3D(-0.50000005960464, 0.0, 0.86602538824081, 0.0, 1.0, 0.0, -0.86602538824081, 0.0, -0.50000005960464, -18.6000003814697, 0.41999998688698, 155.0)
+script = ExtResource("41_rock")
+model = ExtResource("43_boulder")
+size = 0.8
+surface = ExtResource("42_rock")
+
+[node name="Bend2" type="Node3D" parent="Rocks" unique_id=1712559250]
+transform = Transform3D(0.93969261646271, 0.0, 0.34202012419701, 0.0, 1.0, 0.0, -0.34202012419701, 0.0, 0.93969261646271, -17.2999992370605, 0.40999999642372, 155.600006103516)
+script = ExtResource("41_rock")
+model = ExtResource("43_stone")
+size = 0.9
+surface = ExtResource("42_rock")
 
 [node name="Swings" type="Node3D" parent="." unique_id=1008788693]
 editor_description = "Each Swing turns round its top bar. A spot with the act swing (Spots) says which one is sat on."
@@ -1528,6 +1627,15 @@ crown = 1.998748
 variety = 40
 surface = ExtResource("23_3qbmo")
 
+[node name="OnTheHill" type="Node3D" parent="Trees" unique_id=1712559236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 2.92, 143.2)
+script = ExtResource("22_4vdu2")
+trunk_height = 3.7
+trunk_radius = 0.36
+crown = 2.7
+variety = 41
+surface = ExtResource("23_3qbmo")
+
 [node name="Lamps" type="Node3D" parent="." unique_id=2136361707]
 
 [node name="Lamp1" parent="Lamps" unique_id=2142130383 instance=ExtResource("24_reshu")]
@@ -1609,6 +1717,28 @@ kind = 1
 radius = 2.2
 count = 30
 variety = 5
+colors = PackedColorArray(1, 0.4, 0.55, 1, 1, 0.9, 0.3, 1, 0.75, 0.5, 1, 1, 1, 1, 1, 1, 1, 0.55, 0.2, 1)
+min_size = 0.06
+max_size = 0.1
+
+[node name="ByTheRocks" type="Node3D" parent="Flowers" unique_id=1712559260]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.8, 0, 135.4)
+script = ExtResource("25_c77t0")
+kind = 1
+radius = 3.2
+count = 60
+variety = 6
+colors = PackedColorArray(1, 0.4, 0.55, 1, 1, 0.9, 0.3, 1, 0.75, 0.5, 1, 1, 1, 1, 1, 1, 1, 0.55, 0.2, 1)
+min_size = 0.06
+max_size = 0.1
+
+[node name="OnTop" type="Node3D" parent="Flowers" unique_id=1712559261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0, 145.6)
+script = ExtResource("25_c77t0")
+kind = 1
+radius = 2.2
+count = 22
+variety = 7
 colors = PackedColorArray(1, 0.4, 0.55, 1, 1, 0.9, 0.3, 1, 0.75, 0.5, 1, 1, 1, 1, 1, 1, 1, 0.55, 0.2, 1)
 min_size = 0.06
 max_size = 0.1
@@ -1885,7 +2015,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 150)
 script = ExtResource("29_h4b65")
 
 [node name="Wander5" type="Marker3D" parent="Spots" unique_id=220785726]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1.983462, 150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 2.13, 150)
 script = ExtResource("29_h4b65")
 
 [node name="LeprechaunPark" type="Node3D" parent="." unique_id=363141119]

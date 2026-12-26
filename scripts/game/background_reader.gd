@@ -16,6 +16,7 @@ const CALM_FRAMES := 4   ## a level that just came in still reads things of its 
 
 static var _kept := {}                    ## path -> what was read: it stays until somebody forget()s it
 static var _waiting: Array[String] = []   ## asked for, in turn
+static var _later := {}                   ## ...and nobody waits for these yet
 static var _on := ""                      ## being read now
 static var _thread: Thread                ## what reads it; it ends a moment later, once the main thread has run its deferred calls
 static var _begun: Semaphore              ## it has started
@@ -25,14 +26,26 @@ static var _nr := 0                       ## every read has its own
 static var _last_here := -CALM_FRAMES     ## the frame the main thread last read something
 
 
-## Read this ahead, in its turn. Nothing happens if it's read, being read or no file.
-static func ask(path: String) -> void:
-	if path == "" or _kept.has(path) or is_reading(path) or not ResourceLoader.exists(path):
+## Read this ahead, in its turn. Nothing happens if it's read, being read or no file. `later`: for something that comes in later (an enemy of the
+## next wave): what is needed sooner is read before it, and no door waits for it (holds_up).
+static func ask(path: String, later := false) -> void:
+	if path == "" or _kept.has(path):
 		return
-	if ResourceLoader.has_cached(path):   # (somebody has it: hold on to it too)
+	if is_reading(path):
+		if later or not _later.erase(path) or path == _on:
+			return
+		_waiting.erase(path)   # (needed sooner now)
+	elif not ResourceLoader.exists(path):
+		return
+	elif ResourceLoader.has_cached(path):   # (somebody has it: hold on to it too)
 		_kept[path] = here(path)
 		return
-	_waiting.append(path)
+	if later:
+		_later[path] = true
+		_waiting.append(path)
+	else:
+		var before := _waiting.find_custom(func(other: String) -> bool: return _later.has(other))
+		_waiting.insert(before if before != -1 else _waiting.size(), path)
 	var tree := Engine.get_main_loop() as SceneTree
 	if not tree.process_frame.is_connected(_on_frame):
 		tree.process_frame.connect(_on_frame)
@@ -48,6 +61,11 @@ static func busy() -> bool:
 	return _on != "" or not _waiting.is_empty()
 
 
+## Something is on its way that is needed now: a door stays black till it's there. (Not what is for later.)
+static func holds_up() -> bool:
+	return _on != "" and not _later.has(_on) or _waiting.any(func(path: String) -> bool: return not _later.has(path))
+
+
 ## What load() does, safely: this file, here and now. In the game's scripts always this one.
 static func here(path: String) -> Resource:
 	if not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: no waiting in the middle of a fight)
@@ -60,8 +78,10 @@ static func now(path: String) -> Resource:
 	_last_here = Engine.get_process_frames()   # (what is in it reads more as it comes in)
 	if _kept.has(path):
 		return _kept[path]
-	settle()   # (it may be the one that is on)
+	if path == _on or not ResourceLoader.has_cached(path):   # (one that's in memory reads nothing: it doesn't wait for the one that is on)
+		settle()
 	_waiting.erase(path)
+	_later.erase(path)
 	if not _kept.has(path) and ResourceLoader.exists(path):
 		_kept[path] = here(path)
 	return _kept.get(path)
@@ -82,6 +102,7 @@ static func _finish() -> void:
 		_wait_for(Reading.PATH % _nr)
 	if _on != "":
 		_kept[_on] = _got
+		_later.erase(_on)
 		_on = ""
 		_got = null
 
@@ -100,6 +121,7 @@ static func forget(path: String) -> void:
 ## The game closes: nothing new starts, and the read that is on ends in one piece.
 static func stop() -> void:
 	_waiting.clear()
+	_later.clear()
 	settle()
 	while _thread != null and _thread.is_alive():
 		_wait_for(Reading.TURN)   # (it ends once the deferred calls have run)
@@ -125,6 +147,7 @@ static func _begin(path: String) -> void:
 	ResourceLoader.add_resource_format_loader(_reading)
 	_thread = Thread.new()
 	if _thread.start(func() -> void: ResourceLoader.load(Reading.PATH % _nr, "", ResourceLoader.CACHE_MODE_IGNORE)) != OK:
+		_later.erase(path)
 		_on = ""   # (no thread to be had: it's read when it's needed)
 
 

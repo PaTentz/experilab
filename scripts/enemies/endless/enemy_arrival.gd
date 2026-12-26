@@ -18,6 +18,7 @@ var _time := 0.0
 static func start(sign_scene: PackedScene, under: Node3D, who: PackedScene, at: Vector3, time: float, seen := true) -> EnemyArrival:
 	var a := sign_scene.instantiate() as EnemyArrival
 	a._who = who.instantiate() as Fighter
+	ComicLook.expect(who)
 	a.file = who.resource_path
 	a._left = time
 	a._time = time

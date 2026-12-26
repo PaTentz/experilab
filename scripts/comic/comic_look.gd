@@ -109,6 +109,7 @@ func use(info: ModeInfo) -> void:
 	wounds.clean()
 	if on:
 		world.new_place(another)
+		effects.warm()   # (who came by no door, by the Lab say)
 		_put_screen()
 
 
@@ -125,6 +126,8 @@ func _sync() -> void:
 		get_tree().node_added.disconnect(_came)
 		RenderingServer.frame_pre_draw.disconnect(effects.before_picture)
 		world.take_off(get_tree().root)
+		for f in get_tree().get_nodes_in_group("fighters"):   # (they wear the game's own shapes again: ready to be cut)
+			BodyCutter.warm(f)
 		Look.pixels.stands_back = false   # (only now: it paints what the game has there)
 	_put_screen()
 	_show_blood()
@@ -248,3 +251,15 @@ static func own(m: Material) -> Material:
 static func warm(info: ModeInfo) -> void:
 	if _the_one != null and _the_one.comic_look:
 		_the_one.pieces.warm(info)
+		_the_one.effects.warm()
+
+
+## One of these comes into the fight later: its drawings are read ahead. (It has none, or the comic is off: nothing happens.)
+static func expect(who: PackedScene) -> void:
+	if on and who != null:
+		_the_one.pieces.expect(who)
+
+
+## Is this shape of the game never seen now, because the comic has its own for it?
+static func redraws(mesh: Mesh) -> bool:
+	return on and ComicPieces.redraws(mesh)

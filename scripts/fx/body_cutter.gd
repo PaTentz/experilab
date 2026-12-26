@@ -123,16 +123,17 @@ static func whole(root: Node3D, body: Node3D, gravity: float, opacity: float, as
 	return _fall(root, parts, gravity, as_)
 
 
-## Keeps what cutting or burning this body needs ready, so nothing waits for the graphics card when it dies.
-static func warm(body: Node) -> void:
+## Keeps what cutting or burning this body needs ready, so nothing waits for the graphics card when it dies. (`redrawn_too`: the shapes the comic
+## has others for as well. It can be switched off.)
+static func warm(body: Node, redrawn_too := false) -> void:
 	for n in body.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (n as MeshInstance3D).mesh
-		if mesh != null:
+		if mesh != null and (redrawn_too or not ComicLook.redraws(mesh)):   # (else it's the comic's shape that gets cut)
 			points_of(mesh)
 
 
 ## A mesh's points and triangles, read from the graphics card once and kept with it: for each surface
-## {v, n, uv, col, idx}. A sculpted one: only its rougher skin.
+## {v, n, uv, col, idx}. A sculpted one: only its rougher skin. (The comic's shapes have them in their files: tools/comic/drawings/into_game.gd.)
 static func points_of(mesh: Mesh) -> Array:
 	var shape: Variant = _shape_of(mesh)
 	if mesh.has_meta(&"cut_points") and mesh.get_meta(&"cut_shape") == shape:

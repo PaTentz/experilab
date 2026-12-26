@@ -26,8 +26,8 @@ var _stars: Array[WeakRef] = []
 var _laid: Array[WeakRef] = []      # the pools of blood: what draws each
 var _pools := {}                    # a pool's picture -> the material it's drawn with
 var _box := BoxMesh.new()
-var _inked := {}                    # the material of each of INKED (kept: read again from its file it would be as thick as always)
-var _others_inked := []             # ...and of what else does: [a weakref to it, whose]
+var _looks := {}                    # what was read, by its name (kept: the next spark would wait for the disk, and INKED be as thick as always)
+var _others_inked := []             # what else draws its own black line: [a weakref to it, whose]
 
 
 ## Is this one of ours? (Then nothing else is done to it.)
@@ -122,7 +122,7 @@ func _lies(d: Decal) -> void:
 	var of := d.texture_albedo
 	if not _pools.has(of):
 		var look := _look("pool").duplicate() as ShaderMaterial
-		look.set_shader_parameter(&"shape", BackgroundReader.here(POOLS + of.resource_path.get_file().get_basename() + ".png"))
+		look.set_shader_parameter(&"shape", BackgroundReader.now(_drawn_pool(of)))
 		_pools[of] = look
 	var m := MeshInstance3D.new()
 	m.name = "ComicPool"
@@ -152,16 +152,30 @@ func _star_behind(glint: ParryGlint) -> void:
 
 
 func _look(name: String) -> ShaderMaterial:
-	return BackgroundReader.here((LOOKS + name + ".tres").simplify_path()) as ShaderMaterial
+	if not _looks.has(name):
+		_looks[name] = BackgroundReader.now((LOOKS + name + ".tres").simplify_path())
+	return _looks[name]
+
+
+## All of these are read ahead: the first glint, the first pool of blood don't wait for the disk.
+func warm() -> void:
+	for f in ResourceLoader.list_directory(LOOKS):
+		if f.ends_with(".tres"):
+			BackgroundReader.ask(LOOKS + f)
+	for pool: Texture2D in Blood.POOLS + Blood.SPLASHES:
+		BackgroundReader.ask(_drawn_pool(pool))
+	BackgroundReader.ask(DRAWN_DUST)
+
+
+static func _drawn_pool(of: Texture2D) -> String:
+	return POOLS + of.resource_path.get_file().get_basename() + ".png"
 
 
 ## How thick the black line is that these draw round themselves.
 func draw_lines(as_thick: Array[float]) -> void:
 	lines = as_thick
 	for name: String in INKED:
-		if not _inked.has(name):
-			_inked[name] = _look(name)
-		_inked[name].set_shader_parameter(&"line", lines[INKED[name]])
+		_look(name).set_shader_parameter(&"line", lines[INKED[name]])
 	_others_inked = _others_inked.filter(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() != null)
 	for e: Array in _others_inked:
 		((e[0] as WeakRef).get_ref() as ShaderMaterial).set_shader_parameter(&"line", lines[e[1]])
@@ -171,7 +185,7 @@ func draw_lines(as_thick: Array[float]) -> void:
 
 ## This one draws its own black line too, and it's `whose` (ComicWorld).
 func inks(m: ShaderMaterial, whose: ComicWorld.Whose) -> void:
-	if m in _inked.values():
+	if INKED.keys().any(func(name: String) -> bool: return _looks.get(name) == m):
 		return
 	if not _others_inked.any(func(e: Array) -> bool: return (e[0] as WeakRef).get_ref() == m):
 		_others_inked.append([weakref(m), whose])

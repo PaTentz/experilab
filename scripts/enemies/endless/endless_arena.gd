@@ -97,6 +97,7 @@ func _change() -> void:
 	_to_come = WavePlan.each_of(rules.plan.pick(number, points, _rng))
 	var who := {}
 	for e in _to_come:
+		ComicLook.expect(e.scene)
 		var kind := e.scene.resource_path.get_file().get_basename()
 		who[kind] = int(who.get(kind, 0)) + 1
 	Telemetry.log_event("wave", {"n": number, "place": layouts.title(to), "players": players, "points": snappedf(points, 0.1), "who": who})
