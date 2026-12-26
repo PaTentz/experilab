@@ -8,6 +8,8 @@ Only a talk. Nothing is agreed unless it says **Decided**, and nothing gets buil
 - They want to discuss more first. The before and after clip of it wasn't asked for: it waits.
 - **What they want to talk about now (2026-12-27):** "the while fight not only the sword", the guns too. Later on: "many guns and weapons and variations".
 - No answer yet: THE NEXT ONE GETS HIM IN THE FACE (the half you cut off flies into the next one).
+- **Claude's pick for the whole fight (nothing agreed):** THEY SAW THAT. You kill one, everybody near him comes for you at once, and the next wave starts coming in early.
+- **Asked by Claude:** when a fight is at its best, are you hunting them, or are they hunting you?
 
 ## The talk
 **User (2026-12-26):** "i need a new session to discuss, the best optimal ways to make fighting and KILLING feel DOPE, satisftying, AND addictive!! HEHE. how do other games do it and what do people like about them (examples: devil may cry, nier automata, ultrakill, bayonetta, i dont know what else)"
@@ -73,6 +75,43 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - **You learn it until your fingers do the thinking** (Ikaruga, [same blogger](https://gamedeveloper.com/design/ikaruga-practicing-faith)).
 - Not found: how long a chain lasts before it breaks.
 
+**Claude's proposal for the whole fight (nothing agreed): THEY SAW THAT.** You kill one. The ones near him turn their heads, and all of them go for you, nobody waits his turn. Only a few left? The first of the next wave are already coming in. Stop killing and it calms down. So you make the fight as big as you dare.
+- **It never asks what you killed with,** so every weapon that will ever be made has it, and gets its job: the pistol picks one far away and wakes only his corner; the rocket goes into the middle and wakes them all; the gatling has them running down the barrel; explosives go down first and they run over them; the huge mace starts its swing and they arrive as it lands; with fists they come to you.
+- **Why:** today a kill changes nothing for the others, and a wave gets weaker till its last one (numbers below).
+- **Worst:** if it boils all the time it's tiring, two blows can land in the same moment, and it makes Endless harder. With a boss alone it does nothing.
+- **Claude's rules in it, not asked yet:** how near counts (first guess 12 m); each comes for one attack, then he's as careful as before; at most one wave comes early, then the quiet and the new blocks.
+- **Known from:** shoot 'em ups send more to whoever kills fast ([Ikaruga](https://www.shmups.wiki/library/Ikaruga), [Radiant Silvergun](https://www.gamedeveloper.com/design/the-anatomy-of-a-shmup)); Halo's Brutes go wild when one of their pack dies (search results only). Not found in a few quick searches: where you kill deciding how many come, with any weapon.
+- **Near something of theirs:** "we could have new ones respawn when one dies" (about the 30 at most, 2026-12-26).
+- **To feel its worst side with nothing built:** Lab > Enemies > Endless mode > Start At Wave 7, and Lab > Enemies > All enemies > Max Attackers At Once from 3 to 10. Not the idea itself, only: is it great or a mess when nobody waits?
+- **For building:** `Fighters.events.died` says it at every death, `Fighters.near` finds who's close, `Fighters.call_pack` does nearly the same when somebody sees you. Some move in their own way (Cold Cuts, Tapeworm, Crybaby, the Undertaker under the floor): not looked into. The early ones have to come into the old blocks: not looked into.
+
+**Two more, weighed and left for later (not shown to the user):**
+- **YOU'RE COMING WITH ME:** whatever you hit goes the way you are moving. Good for fists and the gatling, wrong for a gun you run forward with (he flies away from you), nothing for bosses.
+- **YOU FIRST:** at zero health you have three seconds; if anybody dies in them, you live. That is Borderlands' rule, and it needs everything to hit twice as hard.
+
+## The whole fight today (2026-12-27)
+Only what the game does, whoever plays. Which weapons they used in the recordings is left out: they were testing.
+- **They queue.** 3 turns to attack up close are shared by everybody, and most big ones take 2 (`Fighters.take_ticket`, `enemy_attackers`). One alone may always attack. 10 may shoot.
+- **A kill changes nothing for the others:** 0.58 attacks a second right after one, 0.57 the rest of the time (8 Endless rounds).
+- **A wave ends at its weakest:** 1.16 attacks a second with eight or more alive, 0.21 with the last one.
+- **Then about 5.4 s till anybody can attack again,** by the settings: 1.5 s breath, the blocks go (1 s) and come (1.5 s), the light before one comes in (1 s), its first rest (0.4 s).
+- **Waves are small at first:** 1 to 6 enemies in waves 1 to 6, 17 to 19 in wave 7 (with ten Milk Teeth), 8 to 10 after it.
+- **What a kill gives you:** the hook ready again, health, points. Nothing that has to do with the next enemy.
+- **Nothing that is on sets an enemy up for another weapon:** none throws up, pulls in or gathers. Only a perfect guard, or a hard hit at the right moment, knocks one down.
+- **Dying in Endless** starts you at wave 1 again; with the Blade you're back in the fight about 3 s later.
+
+## How other games build a whole fight (looked up on the web, 2026-12-27)
+**The makers:**
+- **Being fast kills the danger, unless the enemies are made for it.** DOOM Eternal's first versions had that: nothing could touch you. They made the enemies' attacks much faster, still clear to see ([Martin](https://www.gamedeveloper.com/design/q-a-evolving-the-combat-design-of-id-software-s-i-doom-eternal-i-)).
+- **What you lack, you get by going in,** never by backing off ([DOOM Eternal](https://www.gamedeveloper.com/design/the-aggressive-resource-management-of-i-doom-eternal-i-)). Bloodborne's way of winning health back started as a guard after the hit ([Miyazaki, rough translation](https://gigazine.net/gsc_news/en/20150402-bloodborne-miyazaki-hidetaka-interview)).
+- **Nothing you do stops the fight.** Bayonetta has no guard for that reason ([Kamiya](https://lparchive.org/Bayonetta/Update%2050)).
+- **Enemies take turns** ([DOOM 2016](https://www.gamedeveloper.com/design/cyber-demons-the-ai-of-doom-2016-), [Spider-Man](https://www.gamedeveloper.com/programming/designing-ai-to-do-anything-a-spider-can-in-i-marvel-s-spider-man-i-)), and one feared one in the mix changes the whole fight ([the Marauder](https://www.pcgamer.com/doom-eternals-director-says-the-marauder-is-good-actually/)).
+- **It rises, peaks for a short time, then you breathe.** Fighting without a pause tires, long quiet bores ([Left 4 Dead, slides](https://cdn.fastly.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf)).
+
+**The players. What causes the feeling:** getting good at something that beat you ([Sekiro's last boss](https://www.avclub.com/boss-rush-sekiro-final-boss)); nearly dying and winning (about half of [24 great victories](https://kotaku.com/24-great-video-game-victories-as-told-by-players-1694873715)); an enemy as fast as you that you can read (nearly all about bosses); never stopping.
+**What kills it:** nothing changes, or one trick always works ([DOOM 2016, one long review](https://critpoints.net/2020/03/15/doom-2016-review-guest-post-by-durandal)); no breath or too long (57% of 1,389 prefer DOOM 2016's campaign to Eternal's, 28% the other way: [poll](https://www.resetera.com/threads/its-been-over-three-years-do-you-prefer-doom-2016s-campaign-or-doom-eternals-campaign.742758/)); being told how to fight; hit by what you couldn't see.
+**Not found:** much about Cyber Grind, or about hunting the last enemy. Several pages came through a tool that sums them up.
+
 ## What the game does today (looked up in the code, with their MAIN)
 
 **Good already:**
@@ -86,7 +125,7 @@ So three times the same thing: what they liked, or missed, is what the hit does 
 - 25 of the 28 normal enemies never flinch from an ordinary hit, whatever they're doing (`poise` 0 in their `Feel`). Only Big Mouth, Heartthrob and Tenpin do. (A strong hit on the right part at the right moment does drop some, and so does your perfect guard.)
 - A few answer in their own way: Cold Cuts' slices are knocked along, Potluck sways and dents, the Show of Hands loses hands, the Tapeworm is cut through.
 
-**Their Endless rounds of 25 and 26 December:**
+**Their Endless rounds of 25 and 26 December** (they were testing, so only a hint):
 - 258 cuts landed, 91 of them killed. So 65 of 100 did not.
 - Cuts to kill by health, at running speed: 1 for Rawhide, 2 for Sidekick, Headsman and the Family Reunion, 4 for Cold Cuts and the Tapeworm, 5 for the Scapegoat, 8 for the Windbag and the Show of Hands, 14 for the High Horse, 17 for the Crybaby. Faster means fewer.
 - Between two kills usually 3 to 8 s (the middle of each round; the two rounds with the most kills: about 3 s).
