@@ -34,7 +34,6 @@ func _init(view: ThirdPersonCamera) -> void:
 	_alone.render_priority = 127   # (after a flash that lies over one of them: that would spoil its numbers)
 	_alone.set_shader_parameter(&"layer", Layers.SEEN_THROUGH)
 	_over.shader = BackgroundReader.here(FILES + "laid_over.gdshader") as Shader
-	_over.render_priority = -127   # (right after the last pass over your picture)
 	_over.set_shader_parameter(&"alone", get_texture())
 	for u in _alone.shader.get_shader_uniform_list():
 		if u["type"] != TYPE_OBJECT and not u["name"] in ["where", "layer"]:
@@ -45,6 +44,7 @@ func _init(view: ThirdPersonCamera) -> void:
 	add_child(_sheet(_alone, Layers.SEEN_THROUGH))
 	_over_it = _sheet(_over, Layers.WORLD)
 	add_child(_over_it)
+	_over_it.sorting_use_aabb_center = false   # (it's drawn as if it stood where they do: `draw`)
 	_over_it.visible = false
 
 
@@ -103,7 +103,8 @@ static func give_back(g: GeometryInstance3D) -> void:
 
 
 ## Each frame while somebody is in it, once your camera stands. who: how much of each you still see (0..1), the box round it, its body.
-func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID]) -> void:
+## far: metres off. What's see-through further away than that (a neon sign, a beam of light) is behind them, what's nearer is in front.
+func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID], far: float) -> void:
 	if who.is_empty():
 		if showing:
 			showing = false
@@ -120,6 +121,7 @@ func draw(who: Array[float], boxes: Array[AABB], bodies: Array[RID]) -> void:
 	_eye.h_offset = _view.h_offset
 	_eye.v_offset = _view.v_offset
 	_eye.set_perspective(_view.fov, _view.near, _view.far)
+	_over_it.global_position = _view.global_position - _view.global_basis.z * far
 	_as_the_last_pass()
 	_breathe()
 	_sun_on(boxes[0].get_center(), bodies)

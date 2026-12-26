@@ -273,10 +273,32 @@ func _in_the_picture(third, p) -> void:
 	var lamp := OmniLight3D.new()
 	root.add_child(lamp)
 	await _stays(f, at, 2)
-	var lamps := root.find_children("*", "Light3D", true, false)
+	var lamps := root.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return not l.is_in_group(&"sun"))
 	_check_all("third person, its picture: every lamp falls on them, and nobody is drawn twice", {"lamps": lamps.size() > 1 and lamps.all(func(l: Light3D) -> bool: return l.layers & Layers.SEEN_THROUGH != 0),
 		"only they are in it": s.picture._eye.cull_mask == Layers.SEEN_THROUGH, "the camera behind her leaves them out": third.view.cull_mask & (Layers.SEEN_THROUGH | Layers.BOSS_LIGHT) == 0}, {"lamps": lamps.size()})
 	lamp.queue_free()
+	# The sun throws only the shadows of what a camera sees: under a roof (which this one doesn't see) it would shine right through.
+	var sun := get_first_node_in_group(&"sun") as DirectionalLight3D
+	var roof := StaticBody3D.new()
+	var its := CollisionShape3D.new()
+	its.shape = BoxShape3D.new()
+	(its.shape as BoxShape3D).size = Vector3.ONE * 3.0
+	roof.add_child(its)
+	root.add_child(roof)
+	roof.global_position = at + Vector3.UP * 1.5 + sun.global_basis.z.normalized() * 6.0
+	await _frames(2)
+	await _stays(f, at, 2)
+	var under := sun.layers & Layers.SEEN_THROUGH
+	var for_you := sun.layers & Layers.WORLD
+	sun.shadow_enabled = false   # (it throws none at all: then it's on them too, wherever they are)
+	await _stays(f, at, 2)
+	_check("third person, its picture: under a roof there's no sun on them, as in yours", under == 0 and for_you != 0 and sun.layers & Layers.SEEN_THROUGH != 0, [under, for_you, sun.layers])
+	sun.shadow_enabled = true
+	roof.queue_free()
+	# Neon, beams of light: what's behind them is under their picture, what's in front is over it. They're drawn from far to near.
+	var sheet: MeshInstance3D = s.picture._over_it
+	var off: float = third.view.global_position.distance_to(sheet.global_position)
+	_check("third person, its picture: a light behind them doesn't shine through at once", s.picture._over.render_priority == 0 and not sheet.sorting_use_aabb_center and off > 0.5 and off < third.view.global_position.distance_to(p.global_position), off)
 	# It grows something new meanwhile; something is cut out of it.
 	var hand := MeshInstance3D.new()
 	hand.mesh = BoxMesh.new()
@@ -293,11 +315,11 @@ func _in_the_picture(third, p) -> void:
 	# The comic is switched off and on with it in the way.
 	look.comic_look = false
 	await _stays(f, at, 20)
-	var off := [_held(third, f).size(), hand.transparency, s.picture.showing]
+	var none := [_held(third, f).size(), hand.transparency, s.picture.showing]
 	look.comic_look = true
 	await _stays(f, at, 20)
-	_check("third person, its picture: the comic switched off and on with an enemy in the way", off[0] == 0 and off[1] > 0.5 and not off[2] and _held(third, f).has(hand) and hand.transparency == 0.0 and s.picture.showing,
-		[off, _held(third, f).size(), hand.transparency])
+	_check("third person, its picture: the comic switched off and on with an enemy in the way", none[0] == 0 and none[1] > 0.5 and not none[2] and _held(third, f).has(hand) and hand.transparency == 0.0 and s.picture.showing,
+		[none, _held(third, f).size(), hand.transparency])
 	# It's gone, a piece of it lies about.
 	hand.reparent(root)
 	glass.reparent(root)

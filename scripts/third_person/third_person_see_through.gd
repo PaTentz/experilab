@@ -49,7 +49,7 @@ func look(cam: ThirdPersonCamera, him: Vector3, delta: float) -> void:
 		if fading[f] <= 0.0 and want <= 0.0:
 			_forget(f)
 	if _drawn:
-		_draw(most)
+		_draw(cam, most)
 
 
 # The comic was switched on or off: the other way from now on.
@@ -80,22 +80,33 @@ func _let_go(f: Variant, g: Variant) -> void:
 		(g as GeometryInstance3D).transparency = _parts[f][g]
 
 
-# Its picture: how much of each you see, and where it is.
-func _draw(most: float) -> void:
+# Its picture: how much of each you see, and where it is. What each has in it that's see-through by itself (its glass) is drawn after it.
+func _draw(cam: ThirdPersonCamera, most: float) -> void:
+	var from := cam.global_position
+	var far := 0.0
 	var who: Array[float] = []
 	var boxes: Array[AABB] = []
 	var bodies: Array[RID] = []
 	for f: Fighter in fading:
 		var box := AABB()
+		var glass: Array[Vector3] = []
 		for g: Variant in _parts[f]:
-			if is_instance_valid(g) and _parts[f][g] == IN_PICTURE and (g as GeometryInstance3D).is_visible_in_tree():
-				var its := (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
+			if not is_instance_valid(g) or not (g as GeometryInstance3D).is_visible_in_tree():
+				continue
+			var its := (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
+			if _parts[f][g] == IN_PICTURE:
 				box = its if box == AABB() else box.merge(its)
+			else:
+				glass.append(its.get_center())
 		if box != AABB():
 			who.append(1.0 - float(fading[f]) * most)
 			boxes.append(box)
 			bodies.append(f.get_rid())
-	picture.draw(who, boxes, bodies)
+			far = maxf(far, from.distance_to(box.get_center()))
+			for at in glass:
+				if box.has_point(at):   # (not its beam: that is between it and her)
+					far = maxf(far, from.distance_to(at) + 0.01)
+	picture.draw(who, boxes, bodies, far)
 
 
 ## How see-through each of so many pieces in front of each other must be for all of them together to be `all`: one by one at 0.8, Rawhide's hide, ribs and guts
@@ -109,7 +120,7 @@ func clear() -> void:
 	for f: Variant in fading.keys():
 		_forget(f)
 	if picture != null:
-		picture.draw([] as Array[float], [] as Array[AABB], [] as Array[RID])
+		picture.draw([] as Array[float], [] as Array[AABB], [] as Array[RID], 0.0)
 	_draw_doors()
 
 
