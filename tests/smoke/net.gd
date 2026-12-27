@@ -1901,7 +1901,7 @@ func _friend_moves_checks(p) -> void:
 			var seen := {"slams": false, "dives": false, "cuts": false, "down": 1.0, "lands": 9.0}
 			for i in 90:
 				await _as_you_do(net, said, p, 1)
-				if i == 3:
+				if i == 60:   # (down by then: she slams as long as it is held)
 					Input.action_release("slide")
 				seen.slams = seen.slams or s.slamming
 				seen.dives = seen.dives or s.dives
