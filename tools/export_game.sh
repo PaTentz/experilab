@@ -21,6 +21,13 @@ export BUILD_DIRTY=0; [ -z "$(git status --porcelain --untracked-files=no -- . '
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 COPY=$WORK/project; NEW_GAME=$WORK/game; mkdir "$COPY" "$NEW_GAME"
 git ls-files -z | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' "$f"; done | tar c --null -T - | tar x -C "$COPY" || exit 1
+# Godot makes a shader ready only if some saved material wears it. The comic's are put on while you play, and a friend's PC then made them
+# itself, at the first start of every place. So in the copy each shader gets a material of its own.
+mkdir -p "$COPY/resources/made_ready"; n=0
+while IFS= read -r f; do
+	n=$((n+1)); printf '[gd_resource type="ShaderMaterial" format=3]\n\n[ext_resource type="Shader" path="res://%s" id="1"]\n\n[resource]\nshader = ExtResource("1")\n' "$f" > "$COPY/resources/made_ready/$n.tres"
+done < <(cd "$COPY" && grep -rlE '^[[:space:]]*shader_type[[:space:]]+[a-z_]+' --include='*.gdshader' assets scripts scenes resources prototypes)
+[ $n -gt 0 ] || { echo "No shaders found to make ready?"; exit 1; }
 echo "Reading the project in (a new copy: a minute or two)..."
 "$GODOT" --headless --path "$COPY" --import > "$WORK/import.log" 2>&1
 
