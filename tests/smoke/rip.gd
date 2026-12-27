@@ -193,14 +193,14 @@ func _rip_spill_checks(player) -> void:
 	var finds := [id_of.call(&"slam", &"", &"", PackedStringArray(["slam"])), id_of.call(&"punch", &"hammer", &"uppercut", PackedStringArray(["heavy", "slam"])),
 		id_of.call(&"punch", &"hammer", &"swing", PackedStringArray(["heavy"]))]
 	var home: Vector3 = player.global_position
-	var f = _spawn_fighter(home + Vector3(0, 0, -12))
+	var f = _spawn_fighter(home + Vector3(0, 0, -16))
 	await _frames(3)
 	f.target = player
 	rp.refill()
 	rp._hook_fighters()
 	player.style._hook_fighters()
 	player.style.boosts_heals = false   # (the rank these slams build would multiply the heals measured here: that's checked in 'rip rules')
-	# A slam 12 m away: 3 shards spill and lie there.
+	# A slam 16 m away: 3 shards spill and lie there.
 	_style_found_all(player.style)
 	player.health = 50.0
 	C.arm(null)
@@ -213,7 +213,7 @@ func _rip_spill_checks(player) -> void:
 		near_body = near_body and s.global_position.distance_to(f.global_position) < rp.spill_radius + 0.6
 	var far_heal: float = player.health - 50.0
 	# Walk up to them: they drift in and heal 9.
-	player.global_position = f.global_position + Vector3(0, 0, 2.5)
+	player.global_position = f.global_position + Vector3(0, 0, 7.5)   # (within the 10 m)
 	await create_timer(rp.flight_time + 0.4).timeout
 	var close_heal: float = player.health - 50.0
 	var all_taken: bool = _rip_list().is_empty()

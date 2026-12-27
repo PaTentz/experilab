@@ -270,7 +270,7 @@ script = ExtResource("p_abilities")
 player = NodePath("..")
 
 [node name="Slam" type="Node" parent="Abilities"]
-editor_description = "The ground slam: the slide key in the air drives you straight down and hits what is around you.
+editor_description = "The ground slam: hold the slide key in the air and you drive straight down and hit what is around you where you land.
 File: scripts/abilities/slam.gd
 In the Lab (F1): Movement > Slam
 A number saved in the Lab wins over the one here."

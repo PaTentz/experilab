@@ -1167,7 +1167,7 @@ func _scarecrow_checks(p, third, her) -> void:
 		"bent, or hanging": told.values().all(func(t: Dictionary) -> bool: return t.scarecrow <= t.arms * 0.1)}, told)
 	# Coming down in a slam her sword arm is up, the other isn't, and from behind you see the blade.
 	var slam := {"did": 0, "sword hand": 9.0, "other hand": -9.0, "seen": 180.0}
-	await _plays(p, HIGH + Vector3.UP * 6.0, [[6, "slide", true], [10, "slide", false]], 60, func(_f: int) -> void:
+	await _plays(p, HIGH + Vector3.UP * 6.0, [[6, "slide", true]], 60, func(_f: int) -> void:
 		if not p.slam.active() or p.is_on_floor():
 			return
 		slam.did += 1
@@ -1563,7 +1563,7 @@ func _hold_checks(p, third, her) -> void:
 		g.short = maxf(g.short, her.falls_short[0]))
 	_check_all("another body: up into the guard, in it and down again, the sword never leaves her hand", {"she guards": g.guards > 25, "in her hand": g.off < 0.02, "her arm gets there": g.short < 0.06}, g)
 	var s := {"slams": 0, "tip": INF, "hips": INF, "feet": 0.0, "down": -1}
-	await _plays(p, HIGH, [[8, "slide", true], [12, "slide", false]], 110, func(f: int) -> void:
+	await _plays(p, HIGH, [[8, "slide", true], [40, "slide", false]], 110, func(f: int) -> void:
 		s.slams += int(p.slam.active())
 		if s.slams > 0 and s.down < 0 and p.is_on_floor():
 			s.down = f

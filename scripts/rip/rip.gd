@@ -27,7 +27,7 @@ const BOOK := "res://resources/rip/rip_book.tres"
 @export_range(0.02, 0.5, 0.01, "or_greater", "suffix:m") var shard_size := 0.1
 ## Spilled shards (a slam, a death) lie on the floor; within this distance they drift to you.
 ## More = less walking, less = you have to go right up to the body.
-@export_range(0.5, 15.0, 0.1, "or_greater", "suffix:m") var magnet := 4.0
+@export_range(0.5, 15.0, 0.1, "or_greater", "suffix:m") var magnet := 10.0
 ## Seconds spilled shards lie there before they're gone (at full health they wait for you).
 @export_range(0.5, 30.0, 0.1, "or_greater", "suffix:s") var floor_time := 6.0
 ## How far around the enemy a spill scatters (metres).

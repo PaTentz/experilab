@@ -207,7 +207,7 @@ touches the weapons, and one that isn't fun is thrown away by deleting its file 
 
 - **The cut bullet** (`CutBullet`, Lab > Weapons > Two weapons: the cut bullet): shoot, and cut while the shot's line hangs in the air. Both halves fly where you look, each as strong as the shot
   (`GunShot.half`). A half's hit carries the cut's plane, so who it kills falls apart the way your blade went. It isn't the blade touching him, though (`BladeCut.by_bullet`): it wounds like a bullet,
-  puts no blood on your sword and doesn't cut the Tapeworm through.
+  puts no blood on your sword and doesn't cut the Tapeworm through. The style meter names it when a half hits (CUT BULLET).
 
 ## Weapon events
 

@@ -1,11 +1,13 @@
 class_name Slam
 extends Ability
-## The ground slam: the slide key in mid-air drives you straight down; landing hits everything
-## around you (the same from any height, more off the hook's rope). Hold slide and a way to go as you land
+## The ground slam: hold the slide key in mid-air and you drive straight down; landing hits everything
+## around you (the same from any height, more off the hook's rope). Let go before you land and it's over: you fall as if
+## you hadn't slammed (slam_hold). Hold slide and a way to go as you land
 ## and you're in a slide at once. Off the grapple rope it keeps at least half the swing and dives harder.
 
 @export_group("Slam")
-@export var slam_enabled := true          ## press the slide key in mid-air to slam down
+@export var slam_enabled := true          ## the slide key in mid-air slams you down
+@export var slam_hold := true             ## you slam only as long as you hold the key: let go in the air and you fall normally again, with no hit when you land. Off: one press slams you all the way down. (The sword's dive always goes all the way.)
 @export var slam_min_height := 1.2       ## you must be at least this high (metres) to slam
 @export var slam_speed := 38.0   ## how fast you drop during a slam, in m/s, always this fast: after a long fall, when you already fall faster, a slam slows you down to it (kept so, 2026-12-23)
 @export_range(0.0, 1.0, 0.05) var slam_keep_horizontal := 1.0 ## how much of your sideways speed you keep when a slam starts. 1 = all of it (you come down at an angle), 0 = straight down. Off the grapple rope you always keep at least half
@@ -19,6 +21,8 @@ extends Ability
 var last_slam_frame := -1   ## physics frame of the last slam landing (Player: what you stand on breaks from the slam, not from your weight)
 var _slamming := false
 var _extra := 0.0          ## a slam off the rope dives faster (more shockwave)
+var _by_key := false       ## the slide key started it (not the sword's dive): letting go ends it (slam_hold)
+var _own_fall := 0.0       ## how fast you'd be going up or down by now without the slam: what letting go gives you back
 var _top := -INF            ## the highest you have been since you left the floor (how big the floor breaks)
 
 
@@ -37,6 +41,14 @@ func tick(_delta: float, on_floor: bool) -> void:
 		_top = player.global_position.y
 	else:
 		_top = maxf(_top, player.global_position.y)
+	if _slamming and _by_key and slam_hold and not on_floor and not Input.is_action_pressed("slide"):   # (touched the floor already: it lands)
+		_let_go()
+
+
+## You let go of the key in the air: you fall as you would have without the slam (never back up).
+func _let_go() -> void:
+	_slamming = false
+	player.velocity.y = minf(_own_fall, 0.0)
 
 
 func active() -> bool:
@@ -46,6 +58,7 @@ func active() -> bool:
 func try_start(on_floor: bool, _hvel: Vector3, _wish: Vector3) -> void:
 	if not on_floor and Input.is_action_just_pressed("slide") and can_slam():
 		start()
+		_by_key = true
 
 
 ## Allowed to slam now: on, not already, not mid-dash, high enough (the sword's plunge asks too).
@@ -60,6 +73,8 @@ func can_slam() -> bool:
 ## Start diving down now, keeping this share of your sideways speed (the sword's plunge starts one too, with its own).
 func start(keep := slam_keep_horizontal) -> void:
 	_slamming = true
+	_by_key = false
+	_own_fall = player.velocity.y
 	_extra = 0.0
 	var grapple := player.grapple
 	if grapple.carries_you() and grapple.rope_slam:   # off the rope: keep half the swing, dive harder
@@ -77,7 +92,10 @@ func holds_fall() -> bool:
 	return _slamming
 
 
-func fall(_delta: float, _hvel: Vector3) -> Vector3:
+func fall(delta: float, _hvel: Vector3) -> Vector3:
+	_own_fall -= player.pull_now() * delta
+	if player.max_fall_speed > 0.0:
+		_own_fall = maxf(_own_fall, -player.max_fall_speed)
 	player.velocity.y = -(slam_speed + _extra)
 	return Vector3(player.velocity.x, 0.0, player.velocity.z)   # (what start() left you; the step's own copy is from before it)
 

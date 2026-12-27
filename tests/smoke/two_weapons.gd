@@ -326,7 +326,9 @@ func _cut_bullet_checks(player) -> void:
 	player.did.connect(func(what: StringName) -> void: cuts[0] += int(what == &"bullet_cut"))
 
 	# Shoot, then cut.
+	player.style.reset()
 	await _shoot_and(player, first, 6, true, first)
+	var named: Array = player.style.feed.filter(func(e: Dictionary) -> bool: return String(e["text"]).ends_with("CUT BULLET")).map(func(e: Dictionary) -> int: return e["count"])
 	var whole: Array = hits.filter(func(h: Dictionary) -> bool: return h.what != &"half")
 	var halves: Array = hits.filter(func(h: Dictionary) -> bool: return h.what == &"half")
 	_check_all("cut bullet: shoot, then cut: the bullet hits as ever, and both halves hit too, each like the whole one, along your cut", {
@@ -335,6 +337,7 @@ func _cut_bullet_checks(player) -> void:
 		"where you aim, though the slash turns the view": halves.all(func(h: Dictionary) -> bool: return absf(h.at.x - whole[0].at.x) < 0.1)}, {"hits": hits})
 
 	# They go where you look as you cut, not where you shot.
+	_check("cut bullet: the style meter names it, once for both halves (CUT BULLET)", named == [1], player.style.feed)
 	hits.clear()
 	await _shoot_and(player, first, 6, true, second)
 	_check("cut bullet: the halves fly where you look when you cut", hits.size() == 3 and hits[0].who == first and hits[1].who == second and hits[2].who == second, hits)

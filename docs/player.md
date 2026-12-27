@@ -48,7 +48,7 @@ moment, the upper one goes first. `abilities.gd` says at its top which pairs mat
 
 | Move | What it is | Lab: Movement > |
 |---|---|---|
-| Slam | the slide key in the air: straight down | Slam |
+| Slam | the slide key held in the air: straight down. Let go and you fall normally (Hold To Slam) | Slam |
 | Dash | the dash and the perfect dodge | Dash |
 | Mantle | climbing a ledge | Climbing ledges |
 | Slide | slide and crouch | Slide and crouch |

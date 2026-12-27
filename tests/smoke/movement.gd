@@ -929,7 +929,7 @@ func _move_fix_checks(player) -> void:
 	for k: float in [1.0, 0.25, 0.0]:
 		p.slam.slam_keep_horizontal = k
 		var at := {}
-		await _mt_run(p, high, 14, [[5, "press", "slide"], [7, "release", "slide"]], func(f: int) -> void:
+		await _mt_run(p, high, 14, [[5, "press", "slide"]], func(f: int) -> void:
 			if f == 2:
 				p.velocity = Vector3(0, 0, -16)
 			if f == 5:
@@ -1103,6 +1103,7 @@ func _move_trace_checks(player) -> void:
 	var spot := Vector3(700, 0.05, 700)
 	var high := Vector3(700, 7.0, 700)
 	var traces := {}
+	p.slam.slam_hold = false   # (recorded with one press slamming all the way; holding it: _slam_hold_checks)
 	p.slam.slam_slide_normal = false   # (recorded with the fall becoming slide speed; the normal slide: _instant_checks)
 	p.slide.slide_instant_stop = false   # (recorded with the slide's speed fading; the instant stop: _instant_checks)
 	# Dash: on the ground forward, twice in a row (both charges), then recharging.
@@ -1866,10 +1867,12 @@ func _instant_checks(p) -> void:
 	await _mt_run(p, spot, 60, [[0, "press", "move_forward"], [30, "press", "slide"]], func(f: int) -> void: soft[f] = p.head.position.y)
 	p.slide.slide_view_time = 0.0
 	_check("instant slide: Slide View Time 0.2: halfway down in the middle of it, there at its end", soft[36] < p.eye_stand - 0.2 and soft[36] > p.eye_slide + 0.2 and is_equal_approx(soft[46], p.eye_slide), [soft[36], soft[46]])
+	await _slam_hold_checks(p, spot)
 	# A slam with the key held (the user, 2026-12-22: "when i reach the ground it instantly continues to a slide. without being affect by my falling speed"):
 	# sliding the step after it touches the floor, as fast from 6 m as from 30; let go before you land, no slide; nor with no WASD pressed
 	# ("if i fall with slam, without pressing any WASD key, it still goes into slide").
 	var slams := {}
+	p.slam.slam_hold = false   # (let go, it goes on all the way down)
 	for from_up: float in [6.0, 30.0]:
 		for how: String in ["run", "still", "let go"]:
 			var hands := [[3, "press", "slide"]]
@@ -1882,6 +1885,7 @@ func _instant_checks(p) -> void:
 					hit = i
 					break
 			slams["%s %d" % [how, from_up]] = [hit, snappedf(Vector2(fell[hit + 1][Col.VX], fell[hit + 1][Col.VZ]).length(), 0.1), snappedf(Vector2(fell[hit + 4][Col.VX], fell[hit + 4][Col.VZ]).length(), 0.1)]   # (it touches the floor in one step, lands at the start of the next)
+	p.slam.slam_hold = true
 	_check("a slam with the slide held: a normal slide at once, as fast from 6 m as from 30; let go before you land, or no WASD pressed: none",
 		["run 6", "run 30"].all(func(k: String) -> bool: return slams[k][0] > 0 and absf(slams[k][1] - top_speed) < 0.2 and absf(slams[k][2] - top_speed) < 0.3)
 		and ["still 6", "still 30", "let go 6", "let go 30"].all(func(k: String) -> bool: return slams[k][1] < 0.1 and slams[k][2] < 0.1) and slams["run 30"][0] > slams["run 6"][0], [top_speed, slams])
@@ -1893,6 +1897,35 @@ func _instant_checks(p) -> void:
 	await _mt_reset(p, spot)
 	if root.has_node("MoveTraceFloor"):
 		root.get_node("MoveTraceFloor").queue_free()
+
+
+## The slam lasts as long as the key is held (the user, 2026-12-27: "make the slam work with hold not toggle").
+func _slam_hold_checks(p, spot: Vector3) -> void:
+	var from := spot + Vector3(0, 30.0, 0)
+	var landed := [0]
+	var count := func(_fall: float) -> void: landed[0] += 1
+	p.slammed.connect(count)
+	var plain: Array = await _mt_run(p, from, 120, [])
+	var by_slam: int = landed[0]
+	var let_go: Array = await _mt_run(p, from, 120, [[10, "press", "slide"], [25, "release", "slide"]])
+	var after_let_go: int = landed[0]
+	var again: Array = await _mt_run(p, from, 80, [[10, "press", "slide"], [14, "release", "slide"], [24, "press", "slide"]])
+	var after_again: int = landed[0]
+	var rising: Array = await _mt_run(p, spot, 60, [[2, "press", "jump"], [14, "press", "slide"], [16, "release", "slide"]])
+	p.slam.slam_hold = false
+	await _mt_run(p, from, 60, [[10, "press", "slide"], [14, "release", "slide"]])
+	p.slam.slam_hold = true
+	var one_press: int = landed[0] - after_again
+	# The sword's dive is no key held down: it goes all the way.
+	await _mt_run(p, from, 60, [], func(f: int) -> void:
+		if f == 10: p.slam.start())
+	var dive: int = landed[0] - after_again - one_press
+	p.slammed.disconnect(count)
+	_check_all("a slam lasts as long as you hold the key: let go in the air and you fall as if you hadn't, no hit as you land; hold again and it slams again", {
+		"no key, no slam": by_slam == 0, "held it dives": let_go[20][Col.VY] < -37.0, "let go it's a fall again": absf(let_go[30][Col.VY] - plain[30][Col.VY]) < 1.0, "no hit": after_let_go == 0,
+		"held again": again[18][Col.VY] > -20.0 and again[30][Col.VY] < -37.0 and after_again == 1, "never back up": rising[13][Col.VY] > 1.0 and rising[18][Col.VY] < 0.0 and rising[18][Col.VY] > -10.0,
+		"switched off, one press is enough": one_press == 1, "the sword's dive goes all the way": dive == 1},
+		{"let go": [let_go[20], let_go[30], plain[30]], "again": [again[18], again[30]], "rising": [rising[13], rising[18]], "landed": [by_slam, after_let_go, after_again, one_press, dive]})
 
 
 # SolidDef, at the owner's own speeds: next to an ordinary wall of the same size, and coming up under you as you run.

@@ -10,7 +10,7 @@ extends Resource
 const EVENTS := {
 	"kill": "you finished an enemy (detail \"crit\": on its head or a weak spot)",
 	"multi_kill": "another one right after it (Multi Kill Window in the Lab)",
-	"hit": "a hit that is a move of its own (detail: which: \"hook\", \"slam\", \"parry\" = a shot you sent back)",
+	"hit": "a hit that is a move of its own (detail: which: \"hook\", \"slam\", \"parry\" = a shot you sent back, \"half\" = half of a bullet you cut in two)",
 	"perfect_dodge": "you dashed through a hit at the last moment",
 	"perfect_guard": "your guard came up just as it hit",
 	"punch_parry": "you punched a blow or a shot away in time",
@@ -40,6 +40,9 @@ const EVENTS := {
 
 ## Things (thing) that only answer an enemy: they count as different, but never push your other things out.
 const ANSWERS: Array[String] = ["guard"]
+
+## What dealt a hit (HitInfo.action) that can be a move of its own, whatever weapon it came from: what two weapons do together.
+const ACTIONS: Array[String] = ["half"]   # (CutBullet.HALF)
 
 ## Its name in the book (and what repeats merge by).
 @export var id := &""
@@ -83,6 +86,7 @@ static func details_of(what: String) -> PackedStringArray:
 			for k in HitKinds.all():
 				if k.style_move:
 					out.append(k.style_verb)
+			out.append_array(ACTIONS)
 		"reaction":
 			for r in ConditionBook.main().reactions:
 				out.append(String(r.id))

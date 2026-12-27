@@ -56,6 +56,7 @@ ranks drain faster. The lowest rank heals the normal amount; a rank only ever ad
 - **Moves, modifiers, ranks, words, points**: `resources/style/style_book.tres`.
 - **A new move**: a new entry in its `moves`, on one of the events in `StyleMoveDef.EVENTS`. No code. Give it a `hint`: the codex shows that until you have done it.
 - **A new event** (something the game doesn't tell the meter yet): emit it with `player.did`, or call `StyleMeter.event`, and add its name to `EVENTS`.
+- **Something two weapons do together**, paid when it hits: event `hit`, `detail` = the hit's action; add that action to `StyleMoveDef.ACTIONS` (`half`: a bullet you cut in two).
 - **A new modifier**: an entry in `mods`. When it counts is a `StateCheck` ([your_state.md](your_state.md)), or a distance.
 - **How fast it all goes**: Lab > Health & style > Style meter: points and ranks. **How it looks**: Style meter: on screen.
 

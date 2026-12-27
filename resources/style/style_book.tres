@@ -192,7 +192,7 @@ detail = "slam"
 words = PackedStringArray("SLAM")
 points = 40.0
 verb = &"slam"
-hint = "Slam down (crouch in the air) onto an enemy."
+hint = "Slam down (hold crouch in the air) onto an enemy."
 
 [sub_resource type="Resource" id="move_perfect_dodge"]
 script = ExtResource("3_move")
@@ -288,6 +288,15 @@ event = "bullet_chain"
 words = PackedStringArray("BULLET CHAIN")
 points = 40.0
 hint = "Toss several bullets with the pistol (right mouse) and hit one: it bounces off each of the others before it hits an enemy. Points for every bounce."
+
+[sub_resource type="Resource" id="move_cut_bullet"]
+script = ExtResource("3_move")
+id = &"cut_bullet"
+event = "hit"
+detail = "half"
+words = PackedStringArray("CUT BULLET")
+points = 60.0
+hint = "Hold a gun and a blade at once: shoot, cut your own bullet in two right after, and hit an enemy with a half."
 
 [sub_resource type="Resource" id="move_airburst"]
 script = ExtResource("3_move")
@@ -413,16 +422,16 @@ hint = "Win a fight."
 script = ExtResource("2_rank")
 words = PackedStringArray("DRIP")
 color = Color(0.56, 0.55, 0.52, 1)
-points = 60.0
-drain = 6.0
+points = 120.0
+drain = 12.0
 
 [sub_resource type="Resource" id="rank_c"]
 script = ExtResource("2_rank")
 letter = "C"
 words = PackedStringArray("CRUEL")
 color = Color(0.84, 0.79, 0.67, 1)
-points = 160.0
-drain = 9.0
+points = 320.0
+drain = 18.0
 heal_mult = 1.2
 
 [sub_resource type="Resource" id="rank_b"]
@@ -430,8 +439,8 @@ script = ExtResource("2_rank")
 letter = "B"
 words = PackedStringArray("BERSERK")
 color = Color(0.8, 0.61, 0.29, 1)
-points = 300.0
-drain = 12.0
+points = 600.0
+drain = 24.0
 heal_mult = 1.4
 
 [sub_resource type="Resource" id="rank_a"]
@@ -439,8 +448,8 @@ script = ExtResource("2_rank")
 letter = "A"
 words = PackedStringArray("ANIMAL")
 color = Color(0.86, 0.43, 0.14, 1)
-points = 480.0
-drain = 16.0
+points = 960.0
+drain = 32.0
 heal_mult = 1.6
 
 [sub_resource type="Resource" id="rank_s"]
@@ -448,8 +457,8 @@ script = ExtResource("2_rank")
 letter = "S"
 words = PackedStringArray("SLAUGHTER")
 color = Color(0.82, 0.13, 0.08, 1)
-points = 700.0
-drain = 21.0
+points = 1400.0
+drain = 42.0
 heal_mult = 1.8
 
 [sub_resource type="Resource" id="rank_ss"]
@@ -457,8 +466,8 @@ script = ExtResource("2_rank")
 letter = "SS"
 words = PackedStringArray("SKULL SPLITTER")
 color = Color(0.95, 0.06, 0.09, 1)
-points = 960.0
-drain = 27.0
+points = 1920.0
+drain = 54.0
 heal_mult = 2.0
 
 [sub_resource type="Resource" id="rank_sss"]
@@ -466,21 +475,21 @@ script = ExtResource("2_rank")
 letter = "SSS"
 words = PackedStringArray("SUPERSONIC SKULL SMASHER")
 color = Color(0.62, 0.02, 0.06, 1)
-points = 1260.0
-drain = 34.0
+points = 2520.0
+drain = 68.0
 heal_mult = 2.25
 
 [sub_resource type="Resource" id="rank_x"]
 script = ExtResource("2_rank")
 letter = "X"
 words = PackedStringArray("X-TERMINATE")
-points = 1600.0
-drain = 42.0
+points = 3200.0
+drain = 84.0
 heal_mult = 2.5
 
 [resource]
 script = ExtResource("1_book")
 ranks = Array[ExtResource("2_rank")]([SubResource("rank_d"), SubResource("rank_c"), SubResource("rank_b"), SubResource("rank_a"), SubResource("rank_s"), SubResource("rank_ss"), SubResource("rank_sss"), SubResource("rank_x")])
-moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_rip"), SubResource("move_perfect_guard"), SubResource("move_riposte"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_kickback"), SubResource("move_ignited"), SubResource("move_bullet_chain"), SubResource("move_airburst"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_crash"), SubResource("move_phase"), SubResource("move_won")])
+moves = Array[ExtResource("3_move")]([SubResource("move_kill"), SubResource("move_headshot_kill"), SubResource("move_multi_kill"), SubResource("move_hook_punch"), SubResource("move_returned"), SubResource("move_slam"), SubResource("move_perfect_dodge"), SubResource("move_parry"), SubResource("move_rip"), SubResource("move_perfect_guard"), SubResource("move_riposte"), SubResource("move_shots_cleared"), SubResource("move_perfect_reload"), SubResource("move_slingshot"), SubResource("move_kickback"), SubResource("move_ignited"), SubResource("move_bullet_chain"), SubResource("move_cut_bullet"), SubResource("move_airburst"), SubResource("move_shatter"), SubResource("move_spike"), SubResource("move_chain_shock"), SubResource("move_flash_freeze"), SubResource("move_flare"), SubResource("move_steam"), SubResource("move_thaw"), SubResource("move_critical"), SubResource("move_part_broken"), SubResource("move_windup_cut"), SubResource("move_crash"), SubResource("move_phase"), SubResource("move_won")])
 mods = Array[ExtResource("4_mod")]([SubResource("mod_airborne"), SubResource("mod_on_the_wall"), SubResource("mod_on_the_rope"), SubResource("mod_at_speed"), SubResource("mod_sliding"), SubResource("mod_point_blank"), SubResource("mod_from_far"), SubResource("mod_last_second"), SubResource("mod_clutch")])
 freshness = Array[ExtResource("6_fresh")]([SubResource("fresh_fresh"), SubResource("fresh_used"), SubResource("fresh_stale"), SubResource("fresh_dead")])

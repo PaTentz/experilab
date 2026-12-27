@@ -56,6 +56,7 @@ func _number_checks(player, main) -> void:
 	m.reset()
 	_style_found_all(m)
 	_number_row_checks(player, m)
+	_cut_bullet_checks(player, m)
 	_number_kill_checks(player, m)
 	_number_score_checks(player, m, main)
 	await _malfunction_checks(player, m, main)
@@ -152,6 +153,28 @@ func _number_row_checks(player, m) -> void:
 		[first, second, move, on_wall, worn])
 
 
+## Your own bullet, cut in two (what two weapons do together): named once a cut, only when a half hits, and a thing of its own.
+func _cut_bullet_checks(player, m) -> void:
+	m.reset()
+	m._since_fight = 0.0
+	player.did.emit(&"bullet_cut")   # (cut, and nobody hit)
+	var at_nothing: Array = [m.points, m.feed.size()]
+	m._clock += 1.0
+	_lands(m, player, "pistol/fire")
+	_lands(m, player, "pistol/half")
+	var paid: float = m.points   # (the second different thing: x1.5)
+	m._clock += 0.05
+	_lands(m, player, "sword/slash")   # (the blade lands between the halves)
+	m._clock += 0.02
+	_lands(m, player, "pistol/half")
+	var said: Array = m.feed.map(func(e) -> String: return "%s x%d" % [e["text"], e["count"]])
+	var number: float = m.number()
+	m._clock += 1.0
+	_lands(m, player, "pistol/half")
+	_check("style: your own bullet cut in two: CUT BULLET, 60 points, once a cut however many halves hit, nothing for cutting at the air; shot, half and blade are three different things (x2)",
+		at_nothing == [0.0, 0] and is_equal_approx(paid, 90.0) and said == ["CUT BULLET x1"] and number == 2.0 and m.feed.any(func(e) -> bool: return e["text"] == "CUT BULLET" and e["count"] == 2), [at_nothing, paid, said, number, m.feed])
+
+
 func _number_kill_checks(player, m) -> void:
 	var small = _spawn_fighter(player.global_position + Vector3(0, 0, -6), {"max_health": 4.0})
 	var normal = _spawn_fighter(player.global_position + Vector3(3, 0, -6), {"max_health": 19.0})
@@ -175,7 +198,7 @@ func _number_kill_checks(player, m) -> void:
 	for line: Dictionary in m.feed:
 		if String(line["text"]).contains("MULTI KILL"):
 			said += int(line["count"])
-	_check("style kills: one slam through ten small ones is one SLAM and one MULTI KILL, not nine: 620 points, an A", said == 1 and is_equal_approx(ten, 620.0) and m.letter() == "A", [said, ten, m.feed])
+	_check("style kills: one slam through ten small ones is one SLAM and one MULTI KILL, not nine: 620 points, a B", said == 1 and is_equal_approx(ten, 620.0) and m.letter() == "B", [said, ten, m.feed])
 	small.queue_free()
 	normal.queue_free()
 	m.reset()

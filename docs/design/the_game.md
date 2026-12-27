@@ -326,7 +326,7 @@ Not shown to them yet when they agreed, so still only Claude's: combinations by 
 ## The new style meter is in, and an idea for its look (2026-12-26, evening)
 
 **Built** (how it works: [style_meter.md](../style_meter.md)): the number beside the letter, XXX on G, the points at the end of a fight. Off again: Lab > Health & style > Style meter: points and ranks > Different Things Pay More.
-What an S takes is a first guess from their recordings (4,000 with the Blade, 10,000 in the endless mode): to be tuned after they have played.
+What an S takes is a first guess from their recordings (4,000 with the Blade, 10,000 in the endless mode; 50,000 there since 2026-12-27): to be tuned after they have played.
 
 **Claude's idea for the look (nothing agreed): the blood she takes fills the letter, and her hair.** The letter is pale and fills up with dark blood from below, where the thin bar is now: full = the next letter. Her white hair
 soaks up the same blood from the tips: more with every rank, all of it at X. She stops, and both run dry again. At XXX the blood runs over the letter's edge and her body jerks.
@@ -340,4 +340,12 @@ soaks up the same blood from the tips: more with every rank, all of it at X. She
 - **The words (2026-12-27):** "IF YOU HAVE BETTER SUGGESTIONS i am open...", "does it indeed feel escalating?", "so nothing else changes for the better?". Claude's, and their "ok": DRIP (was DECENT), CRUEL, BERSERK, ANIMAL (was
   ATROCIOUS, which also means "really bad"), SLAUGHTER, SKULL SPLITTER, SUPERSONIC SKULL SMASHER, X-TERMINATE (was X-TREME). They tell what happens to her: the first blood, she likes it, loses control, nothing human left, everything dies.
   XXX is X-TERMINATE three times: an order stuck in her head.
+- **"we have done a lot more talking about the style, here, is that all implemented? :O" (2026-12-27).** Then, to building the two small missing parts: "build them and while you are at it make the slam work with hold not toggle." Built:
+  - Cutting your own bullet is a named move, CUT BULLET, 60 points (Claude's number), once a cut and only when a half hits somebody. Shot, half and blade were three different things already.
+  - What the dead leave comes to her from 10 m (was 4). Still only when she's hurt, and it only heals.
+  - The slam lasts as long as the key is held. Let go in the air and she falls as if she hadn't slammed, no hit (Lab > Movement > Slam > Hold To Slam). The sword's dive goes all the way, as before.
+  - **X was too easy** (Claude found it in the recordings; the user: "yes it was too easy", then "Yes, twice"). In a 14 minute Endless fight they were at X 40% of the time and XXX was ready more than 20 times. The reason: kills
+    pay too much for what a rank costs (not that AT SPEED, SLIDING and POINT BLANK multiply: added up it would be the same). So every rank costs twice as much and drains twice as fast, and so does XXX (X: 3200, XXX: 2560 more).
+    The same fight played over with that: X 18% of it, XXX ready about once. An S in Endless takes 50,000. No boss fight with the new meter to check it on yet.
+  - Not built: faster with each rank, the points saved up, blood in her hair.
 - **What others do:** hair or a body that changes with power is old (Devil May Cry's Devil Trigger, Dragon Ball), clothes that get bloody are Bloodborne's. That it's the meter itself, filling and drying, is ours as far as I know.

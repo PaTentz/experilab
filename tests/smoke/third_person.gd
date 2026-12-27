@@ -737,10 +737,10 @@ func _broken_off_checks(him, p) -> void:
 	var over: float = him._turned.y.y
 	Input.action_press("slide")
 	var slammed := await _until(func() -> bool: return p.slam.active(), 20)
-	Input.action_release("slide")
 	await _frames(12)
 	var after: float = him._turned.y.y
 	var still: bool = him.flipping()
 	var falling: bool = p.slam.active()
+	Input.action_release("slide")
 	await _until(func() -> bool: return p.is_on_floor(), 90)
 	_check_all("third person: a slam ends his turn in the air", {"he was over": over < 0.3, "he slammed": slammed and falling, "it ended": not still and after > 0.8}, {"upright then": over, "after": after})

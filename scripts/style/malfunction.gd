@@ -24,8 +24,8 @@ const ACTIVE_TWITCH := 0.45       ## ...and while it's on
 
 ## She can malfunction (XXX). Off: at X the meter just stays full, as before.
 @export var on := true
-## Points past X until she's ready (you don't see them fill). More = it comes less often. X itself takes 1600.
-@export_range(0.0, 10000.0, 10.0, "or_greater") var over_points := 1280.0
+## Points past X until she's ready (you don't see them fill). More = it comes less often. X itself takes 3200.
+@export_range(0.0, 10000.0, 10.0, "or_greater") var over_points := 2560.0
 ## How long it lasts, in seconds.
 @export_range(0.5, 60.0, 0.5, "or_greater", "suffix:s") var lasts := 8.0
 ## How far away an enemy can be for her to throw herself at it, in metres.

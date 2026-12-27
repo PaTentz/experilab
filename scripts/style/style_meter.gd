@@ -123,8 +123,8 @@ var row: PackedStringArray = []
 var _landed := {}             ## thing -> when it last landed as a new blow
 var _blow := 0                ## counts your blows
 var _health_was := 0.0        ## your health a moment ago
-var _multi_blow := -1         ## the blow that had its MULTI KILL...
-var _move_blow := -1          ## ...and the one that was named as a move (SLAM)
+var _multi_blow := -1         ## the blow that had its MULTI KILL
+var _named := {}              ## a hit that is a move of its own (slam, half a cut bullet) -> when it was last named: one blow is named once
 
 
 func setup() -> void:
@@ -407,6 +407,7 @@ func reset() -> void:
 func forget_row() -> void:
 	row.clear()
 	_landed.clear()
+	_named.clear()
 
 
 # ---------------------------------------------------------------- what it hears
@@ -438,9 +439,10 @@ func _on_fighter_hit(hit: HitInfo, r: HitResult, f: Fighter = null) -> void:
 			ms.append_array(book.moves_for("multi_kill"))
 		_last_kill = _clock
 	var kind := HitKinds.of(hit.kind)
-	if kind.style_move and not (different_on and _move_blow == _blow):   # (a hook, a slam, a parry: moves of their own; one blow is one, however many it hits)
-		_move_blow = _blow
-		ms.append_array(book.moves_for("hit", [kind.style_verb]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
+	var own := kind.style_verb if kind.style_move else String(hit.action) if StyleMoveDef.ACTIONS.has(String(hit.action)) else ""
+	if own != "" and not (different_on and _clock - float(_named.get(own, -1.0e6)) < SAME_BLOW):   # (a hook, a slam, a parry, half a cut bullet: moves of their own; one blow is one, however many it hits)
+		_named[own] = _clock
+		ms.append_array(book.moves_for("hit", [own]).filter(func(m: StyleMoveDef) -> bool: return m.detail != ""))
 	if not ms.is_empty():
 		score(ms, hit.at, flags, thing)
 	if thing != "":
