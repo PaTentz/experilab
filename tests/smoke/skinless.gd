@@ -1099,6 +1099,7 @@ func _pit_walls_checks() -> void:
 	p.invulnerable = true
 	p.run_speed = 15.0
 	p.jump_velocity = 12.0
+	p.instant_air = TuningFiles.main_preset(root.get_node("Lab").preset_folder).get("Player", {}).get("instant_air", false)   # (as MAIN has it: the bot holds a key. Off, with the Air Steering of 0 that goes with it on, whoever stops in the air never gets going again)
 	for f in a.all_fighters():
 		f.queue_free()
 	var space: PhysicsDirectSpaceState3D = a.get_world_3d().direct_space_state

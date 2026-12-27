@@ -1,8 +1,6 @@
 {
   "Assault rifle": {
     "ads_enabled": true,
-    "ads_recoil_mult": 0.699000033200718,
-    "ads_spread_mult": 0.34900001657661,
     "crosshair": 2.0,
     "drops_casing": false,
     "fire_rate": 15.0000002235174,
@@ -10,18 +8,16 @@
     "kick_back": 0.0699999984353781,
     "kick_return": 36.0,
     "kick_up": 0.0,
-    "pattern_reset_time": 0.249000011826865,
     "recoil_climb": 0.0,
     "recoil_climb_shots": 0.0,
     "recoil_wiggle": -0.00000999999974737,
     "spread_air": 0.00077999998029554,
     "spread_first": 0.00028999999267398,
-    "spread_max": 0.00089999997726408,
-    "spread_ramp_shots": 5.0
+    "spread_max": 0.00089999997726408
   },
   "Assault rifle grenade": {
-    "air_blast_damage": 7.5,
     "air_blast_radius": 12.0000001788139,
+    "air_hit_damage": 75.0,
     "blast_radius": 6.00000008940696,
     "gravity": 20.0,
     "life": 10.0000001490116,
@@ -29,13 +25,9 @@
     "shoot_after": 0.0500000007450581,
     "shoot_size": 0.500000007450581,
     "speed": 30.0,
-    "trail_time": 0.450000006705523,
     "trail_width": 0.700000010430813
   },
   "Assault rifle grenade air explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -44,15 +36,11 @@
     "count": 300.0,
     "max_distance": 14.0000002086162,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "speed": 89.1,
     "time": 0.800000011920928,
     "upward": 10.3
   },
   "Assault rifle grenade explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -61,7 +49,6 @@
     "count": 300.0,
     "max_distance": 8.00000011920928,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "speed": 44.6,
     "time": 0.800000011920928,
     "upward": 5.1
@@ -83,9 +70,6 @@
     "width": 5.0000000745058
   },
   "Barrel explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -94,16 +78,12 @@
     "count": 300.0,
     "max_distance": 7.7,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Bomb launcher": {
     "in_loadout": false
   },
   "Bomb launcher explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -112,7 +92,6 @@
     "count": 300.0,
     "max_distance": 6.9,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Boomerang": {
@@ -127,23 +106,33 @@
   "Chainsaw": {
     "in_loadout": false
   },
+  "Comic look": {
+    "comic_line_you": 0.0
+  },
   "Dash": {
     "dash_add_speed": 10.0,
-    "dash_charges_max": 3.0,
+    "dash_charges_max": 3,
     "dash_cooldown": 0.200000002980232,
     "dash_exit_speed": 10.0000001490116,
     "dash_keep": 0.0,
+    "dash_only": true,
     "dash_speed": 60.0000008940696,
     "dash_time": 0.150000007124618,
     "dodge_like_parry": false,
     "perfect_dodge_window": 0.150000007124618
   },
   "Double jump": {
-    "double_jump": false
+    "double_jump_fall": 0.7,
+    "double_jump_hang": 0.2,
+    "double_jump_hang_speed": 0.1,
+    "double_jump_height": 6.0,
+    "double_jump_rise_time": 0.5,
+    "double_jump_steer": 1.0
   },
   "FX": {
-    "number_size": 25.0,
-    "pop_opacity": 0.100000001490116
+    "pop_opacity": 0.100000001490116,
+    "slowmo_key": true,
+    "slowmo_key_speed": 0.150000007124618
   },
   "Fight UI": {
     "bar_at_top": true,
@@ -159,9 +148,6 @@
     "in_loadout": false
   },
   "Fire bow explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -170,7 +156,6 @@
     "count": 300.0,
     "max_distance": 4.3,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Grapple": {
@@ -183,11 +168,12 @@
     "gravity_scale": 0.0,
     "hold_to_hang": false,
     "hook_speed": 180.0,
-    "min_range": 2.5000000372529,
+    "min_range": 4.10000006109476,
     "press_buffer": 0.299999993294477,
     "pull_accel": 150.000002235174,
+    "pull_steer": 0.0,
     "release_distance": 3.99999991059303,
-    "steer_accel": 0.0
+    "swing_steer": 0.0
   },
   "Gun motion": {
     "breathing": 5.99999986588955,
@@ -200,16 +186,7 @@
     "sway_spring": 35.9999992847443,
     "view_fov": 110.0
   },
-  "Gunner Dummy: kill sparks": {
-    "count": 449.0
-  },
-  "Gunner Dummy: sword kill": {
-    "slide_speed": 2.10000003129244
-  },
   "Gunner falling star explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -218,13 +195,9 @@
     "count": 300.0,
     "max_distance": 3.1,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Gunner oil glob explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -233,13 +206,9 @@
     "count": 300.0,
     "max_distance": 4.3,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Gunner rock explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -248,7 +217,6 @@
     "count": 300.0,
     "max_distance": 4.3,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "HUD": {
@@ -264,14 +232,14 @@
     "ring_thickness": 2.0,
     "small_cross_size": 2.0,
     "small_cross_thickness": 0.75,
-    "speed_lines_clear_center": 0.449999989941716,
+    "speed_lines_clear_center": 0.35,
     "speed_lines_color": "#ffffffc8",
     "speed_lines_count": 40.0,
     "speed_lines_fade": 0.50000000745058,
     "speed_lines_from": 12.0000001788139,
     "speed_lines_full": 60.0000008940696,
     "speed_lines_strength": 1.19999997317791,
-    "speed_lines_thickness": 3.50000005215407
+    "speed_lines_thickness": 1.5
   },
   "HUD colors": {
     "health": "#ca3500ff",
@@ -285,14 +253,10 @@
   "Hasp: explosion kill": {
     "enabled": false
   },
-  "Hasp: kill sparks": {
-    "count": 449.0
-  },
-  "Hatchling: sword kill": {
-    "slide_speed": 2.10000003129244
-  },
-  "Headsman: sword kill": {
-    "slide_speed": 2.10000003129244
+  "Healing": {
+    "hits_heal_per_damage": 2.5,
+    "rally_fade": 2.99999993294477,
+    "rally_hold": 1.49999996647239
   },
   "Lab": {
     "show_stats": true
@@ -313,17 +277,14 @@
     "mantle_keep_speed": 1.20000001788139,
     "mantle_nod_deg": 1.99999995529652,
     "mantle_rest": 0.200000002980232,
-    "mantle_time": 0.120000005699694
+    "mantle_time": 0.120000005699694,
+    "mantle_time_by_height": true
   },
   "Melee": {
-    "glint": false,
-    "parry_attacks": false,
+    "can_parry": false,
     "parry_window": 0.149999996647239
   },
   "Mine explosion": {
-    "explosion_core_size": 0.450000006705523,
-    "explosion_fade_out": 0.900000013411044,
-    "explosion_grow_time": 0.209999995306134,
     "explosion_ring": 0.150000002235174,
     "explosion_ring_width": 0.0199999995529652,
     "explosion_smoke_time": 1.00000001490116
@@ -332,7 +293,6 @@
     "count": 300.0,
     "max_distance": 6.0,
     "size": 4.00000005960464,
-    "slow_down": 1.40000002086162,
     "time": 0.800000011920928
   },
   "Movement feel": {
@@ -345,7 +305,7 @@
   },
   "Pistol": {
     "crosshair": 2.0,
-    "fire_rate": 1.99999995529652,
+    "fire_rate": 2.0,
     "kick_back": 0.0399999991059303,
     "kick_return": 10.0,
     "kick_up": 25.0,
@@ -362,7 +322,6 @@
     "flash_randomness": 0.299999993294477,
     "flash_size": 2.70000004023314,
     "flash_softness": 0.500000007450581,
-    "flash_spike_count": 4.0,
     "flash_spikes": 1.00000001490116,
     "length": 0.0,
     "speed": 20.0,
@@ -374,27 +333,24 @@
     "in_loadout": false
   },
   "Player": {
-    "air_brake": 500.0,
-    "air_steer": 500.0,
+    "air_brake": 140.0,
+    "air_steer": 0.0,
     "air_wish_cap": 9.99999977648258,
     "attack_float_fall": 1.0,
     "attack_float_time": 0.100000001490116,
     "bhop_grace": 0.480000022798776,
     "eye_slide": 0.80000003799796,
     "eye_stand": 1.69999996200204,
-    "fall_gravity": 0.600000008940697,
+    "fall_gravity": 0.700000010430813,
     "ground_accel": 640.000009536742,
     "ground_decel": 480.000007152557,
-    "jump_height": 4.99999989196658,
-    "jump_rise_time": 0.399999992921948,
+    "hang_gravity": 0.2,
+    "hang_speed": 0.1,
+    "instant_air": true,
+    "jump_height": 5.99999986961484,
+    "jump_rise_time": 0.499999990686774,
     "overspeed_decel": 144.000002145767,
     "run_speed": 9.99999977648258
-  },
-  "Practice targets: kill sparks": {
-    "count": 449.0
-  },
-  "Practice targets: sword kill": {
-    "slide_speed": 2.10000003129244
   },
   "Punch hit sparks": {
     "splinters": true
@@ -410,12 +366,17 @@
     "length": 12.0,
     "width": 10.0000001490116
   },
+  "Slam": {
+    "slam_keep_horizontal": 0.0,
+    "slam_slide_max": 25.000000372529
+  },
   "Slide": {
     "slide_boost": 14.9899996649474,
     "slide_boost_cooldown": 0.100000004749745,
     "slide_friction": 0.0,
     "slide_jump_bonus": 5.99999986588955,
-    "slide_steer": 0.0
+    "slide_steer": 0.0,
+    "slide_view_time": 0.0999999977648258
   },
   "Sniper": {
     "in_loadout": false
@@ -426,8 +387,12 @@
   "Sound": {
     "volume": 0.259999994188547
   },
+  "Speed damage": {
+    "speed_memory": 0.0
+  },
   "Switching": {
-    "swap_time": 0.0999999977648258
+    "swap_time": 0.0999999977648258,
+    "two_weapons": true
   },
   "Sword": {
     "body_dip": 0.0999999977648258,
@@ -448,45 +413,44 @@
     "cut2_line": 8.0,
     "cut_arc": 239.999995976686,
     "cut_time": 0.0399999991059303,
+    "dash_slash": false,
     "far_windup": 0.0,
     "finisher_arc": 239.999995976686,
     "finisher_line": 2.0,
     "follow_through": 0.399999991059303,
+    "grapple_strike": false,
+    "guard_look": 1.0,
     "guard_perfect_window": 0.150000007124618,
     "guard_rearm": 0.20000000949949,
+    "guard_spin_time": 0.0500000007450581,
     "hand_move": 0.999999977648258,
     "hand_sweep": 0.599999990314245,
+    "perfect_damage_mult": 0.0,
+    "perfect_heal": 0.0,
+    "plunge": false,
     "plunge_keep": 0.100000001490116,
-    "plunge_pitch": 34.98999944143,
+    "slide_sweep": false,
     "speed_curve": 0.999999977648258,
     "speed_swing": 4.99999988824129,
     "step_bob": 2.99999993294477,
     "tip_lead": 0.999999977648258,
-    "trail_time": 0.129000006127171,
     "view_down": -0.0600000098347665,
     "view_right": -0.0500000100582839,
     "view_size": 1.20000001043081
   },
-  "Test Dummy: kill sparks": {
-    "count": 449.0
-  },
   "Threat ring": {
     "hit_cracks": false
   },
-  "Undertaker: sword kill": {
-    "slide_speed": 2.10000003129244
-  },
   "Wall-run": {
-    "wall_jump_up": 15.9999996423721,
+    "wall_jump_up": 22.0,
+    "wall_kick": 14.9999996647239,
     "wall_kick_free": 0.80000001192093,
+    "wall_kick_steer": 0.0,
     "wallrun_max_fall": 0.5,
     "wallrun_max_time": 2.99999993294477,
     "wallrun_start_up": 4.0
   },
   "Winch: explosion kill": {
     "enabled": false
-  },
-  "Winch: kill sparks": {
-    "count": 449.0
   }
 }
